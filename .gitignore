@@ -46,3 +46,56 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+
+
+#-----------------------------
+# =========================
+# Python / Django
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual env
+venv/
+env/
+ENV/
+.venv/
+
+# Django
+db.sqlite3
+media/
+staticfiles/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+api/.env
+
+# =========================
+# Tests / Coverage
+# =========================
+
+.coverage
+htmlcov/
+.pytest_cache/
+
+coverage/
+*.lcov
+
+# =========================
+# PostgreSQL dumps
+# =========================
+
+*.sql
+!db/database.sql
+*.dump
+*.backup
+
+# =========================
+# Temporary files
+# =========================
+*.tmp
+*.swo
