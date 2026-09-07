@@ -17,6 +17,8 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+from apps.health.views import health_check
+
 urlpatterns = [
     path('admin/', admin.site.urls),
 
@@ -31,4 +33,5 @@ urlpatterns = [
     path('api/deliveries/', include('apps.deliveries.urls')),
     # WHEN/WHY: branding (restaurant name) + admin maintenance (wipe DB).
     path('api/system/', include('apps.system.urls')),
+    path('api/health/', health_check, name="health_check"),
 ]

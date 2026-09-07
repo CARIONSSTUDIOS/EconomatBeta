@@ -37,7 +37,7 @@ DEBUG = os.getenv("DEBUG") == "True"
 # list now comes from .env — e.g. ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    for host in os.getenv("ALLOWED_HOSTS", "192.168.1.15").split(",")
     if host.strip()
 ]
 
@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'apps.deliveries',
     # WHEN/WHY: configurable branding (restaurant name) + admin maintenance (wipe).
     'apps.system',
+    'apps.health'
 ]
 
 # WHY: single source of truth for the default product/restaurant name. Used when
@@ -189,11 +190,7 @@ STATIC_URL = 'static/'
 # WHEN/WHY: the frontend moved from Vite (5173) to Next.js. The Next.js dev
 # server (3000) and the chosen preview port (3144) are allowed so the browser /
 # adapter routes can call this API. 5173 kept for backward compatibility.
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "http://localhost:3144",
-]
+CORS_ALLOWED_ORIGINS = []
 
 from datetime import timedelta
 SIMPLE_JWT = {

@@ -50,6 +50,14 @@ python api/manage.py reset_sessions --email admin@economat.sn
 # Curl commands
 ###
 
+##  System health
+###
+```bash
+curl -s -X POST http://localhost:8000/api/health/
+```
+###
+
+
 ## User Management CURL commands
 ###
 
