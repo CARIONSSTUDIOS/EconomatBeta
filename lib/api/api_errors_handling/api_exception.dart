@@ -1,0 +1,18 @@
+enum ApiError {
+  emptyFields,
+  invalidCredentials,
+  noToken,
+  serverUnreachable,
+  userFetchFailed,
+  logoutFailed,
+  timeout,
+  network,
+  unknown,
+  brandingFetchFailed,
+}
+
+class ApiException implements Exception {
+  const ApiException(this.error, {this.statusCode});
+  final ApiError error;
+  final int? statusCode;
+}

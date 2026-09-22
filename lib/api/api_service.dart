@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:economat/api/api_errors_handling/api_exception.dart';
+import 'package:economat/api/utils/branding.dart';
 import 'package:http/http.dart' as http;
 
 
@@ -7,7 +9,7 @@ class ApiService {
   // Replace the HTTPS or fixed IP later
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://192.168.1.15:8000',
+    defaultValue: 'http://192.168.1.3:8000',
   );
 
   static Future<void> checkConnection() async {
@@ -16,8 +18,20 @@ class ApiService {
         .timeout(const Duration(seconds: 8));
 
     if (response.statusCode != 200) {
-      throw Exception('Unreachable server (code ${response.statusCode}).');
+      throw ApiException(ApiError.serverUnreachable, statusCode: response.statusCode);
     }
+  }
+
+  static Future<Branding> getBrand() async {
+    final response = await http
+        .get(Uri.parse('$baseUrl/api/system/branding/'))
+        .timeout(const Duration(seconds: 8));
+    
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.brandingFetchFailed, statusCode: response.statusCode);
+    }
+
+    return Branding.fromJson(_decode(response.body));
   }
 
   static Future<Map<String, dynamic>> login({
@@ -25,30 +39,41 @@ class ApiService {
     required String password,
   }) async {
     final response = await http
-        .post(
-      Uri.parse('$baseUrl/api/accounts/login/'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'email': email,
-        'password': password,
-      }),
-    )
-        .timeout(const Duration(seconds: 10));
+      .post(
+        Uri.parse('$baseUrl/api/accounts/login/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'password': password,
+        }),
+      )
+      .timeout(const Duration(seconds: 10));
 
     final body = _decode(response.body);
 
     if (response.statusCode != 200) {
-      throw Exception(
-        body['detail']?.toString() ?? 'Email or Password incorrect.',
-      );
+      throw const ApiException(ApiError.invalidCredentials);
     }
 
     final token = body['access']?.toString();
     if (token == null || token.isEmpty) {
-      throw Exception("The server did not return a connexion token.");
+      throw const ApiException(ApiError.noToken);
     }
 
     return body;
+  }
+
+  static Future<void> logout(String token) async {
+    final response = await http
+      .post(
+        Uri.parse('$baseUrl/api/accounts/logout/'),
+      headers: {'Authorization': 'Bearer $token'},
+      )
+      .timeout(const Duration(seconds: 10));
+
+    if (response.statusCode != 200) {
+      throw const ApiException(ApiError.logoutFailed);
+    }
   }
 
   static Future<Map<String, dynamic>> getCurrentUser(String token) async {
@@ -62,9 +87,7 @@ class ApiService {
     final body = _decode(response.body);
 
     if (response.statusCode != 200) {
-      throw Exception(
-        body['detail']?.toString() ?? 'Unable to retrieve user\'s information.',
-      );
+      throw const ApiException(ApiError.userFetchFailed);
     }
 
     return body;

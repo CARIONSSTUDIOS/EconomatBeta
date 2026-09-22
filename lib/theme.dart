@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+const kInk = Color(0xFF111111);
+const kLine = Color(0xFFDCDCD8);
+const kMuted = Color(0xFF8A8A86);
+
+ThemeData buildTheme() {
+  const border = OutlineInputBorder(
+    borderRadius: BorderRadius.zero,
+    borderSide: BorderSide(color: kLine),
+  );
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(seedColor: kInk).copyWith(primary: kInk),
+    scaffoldBackgroundColor: const Color(0xFFFCFBF9),
+  );
+  return base.copyWith(
+    textTheme: GoogleFonts.interTextTheme(base.textTheme),
+    inputDecorationTheme: const InputDecorationTheme(
+      isDense: true,
+      contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      border: border,
+      enabledBorder: border,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.zero,
+        borderSide: BorderSide(color: kInk),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: kInk,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(48),
+        shape: const RoundedRectangleBorder(),
+        textStyle: const TextStyle(
+            fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2),
+      ),
+    ),
+  );
+}

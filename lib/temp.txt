@@ -1,0 +1,28 @@
+Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                TextButton(onPressed: () => setState(() => showLogin = true),
+                    child: Text(t.signin),
+                ),
+                TextButton(onPressed: () => setState(() => showLogin = false),
+                    child: Text(t.signup),
+                ),
+              ],
+            ),
+            // Bloc display right under, without changing the page
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: showLogin ? const LoginForm() : const SignUpForm(),
+            ),
+            TextButton(
+              onPressed: () {
+                localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr');
+              },
+              child: Text(localeNotifier.value.languageCode == 'fr' ? 'EN' : 'FR'),
+            ),
+          ],
+        ),
+      ),

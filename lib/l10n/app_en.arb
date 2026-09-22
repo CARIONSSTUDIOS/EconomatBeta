@@ -1,0 +1,39 @@
+{
+    "signin" : "SIGN IN",
+    "signup" : "REQUEST",
+    "password" : "PASSWORD",
+    "login" : "SIGN IN",
+    "name" : "NAME",
+    "requested_role" : "REQUESTED ROLE",
+    "manager" : "MANAGER",
+    "send_request" : "SEND REQUEST",
+    "email": "E-MAIL",
+
+    "enter_name" : "Your name",
+    "enter_mail" : "Enter your e-mail address",
+    "enter_password" : "Enter your password",
+
+    "brandEyebrow": "Economat",
+    "brandSubtitle": "Connexion to the internal system",
+    "featureLots": "Lots",
+    "featureLotsSub": "Traceability",
+    "featureQr": "QR",
+    "featureQrSub": "1 Label per physical lot",
+    "featureFefo": "FEFO",
+    "featureFefoSub": "Active Rules",
+    "errorBrandingFetchFailed": "Unable to load visual identity.",
+
+    "errorEmptyFields": "Fill up all the fields.",
+    "errorInvalidCredentials": "E-mail or password incorrect.",
+    "errorNoToken": "The server didn't return a connexion token.",
+    "errorServerUnreachable": "Server unreachable (code {code}).",
+    "@errorServerUnreachable": {
+      "placeholders": { "code": { "type": "int" } }
+    },
+    "errorUserFetchFailed": "Unable to retrieve user's information.",
+    "errorLogoutFailed": "Unable to close the session.",
+    "errorTimeout": "Server request timed out.",
+    "errorNetwork": "Network connexion problem.",
+    "errorUnknown": "Unknown error.",
+    "errorBrandingFetchFailed" : "Unable to retrieve company name."
+}

@@ -1,0 +1,39 @@
+{
+    "signin" : "CONNEXION",
+    "signup" : "DEMANDE",
+    "password" : "MOT DE PASSSE",
+    "login" : "SE CONNECTER",
+    "name" : "NOM",
+    "requested_role" : "ROLE DEMANDE",
+    "manager" : "GESTIONNAIRE",
+    "send_request" : "ENVOYER LA DEMANDE",
+    "email": "E-MAIL",
+
+    "enter_name" : "Votre nom",
+    "enter_mail" : "Entrez votre addresse e-mail",
+    "enter_password" : "Entrez votre mot de passe",
+
+    "brandEyebrow": "Économat",
+    "brandSubtitle": "Connexion au système interne",
+    "featureLots": "Lots",
+    "featureLotsSub": "Traçabilité",
+    "featureQr": "QR",
+    "featureQrSub": "1 étiquette par lot physique",
+    "featureFefo": "FEFO",
+    "featureFefoSub": "Règles actives",
+    "errorBrandingFetchFailed": "Impossible de charger l'identité visuelle.",
+
+    "errorEmptyFields": "Remplis tous les champs.",
+    "errorInvalidCredentials": "Email ou mot de passe incorrect.",
+    "errorNoToken": "Le serveur n'a pas renvoyé de jeton de connexion.",
+    "errorServerUnreachable": "Serveur inaccessible (code {code}).",
+    "@errorServerUnreachable": {
+      "placeholders": { "code": { "type": "int" } }
+    },
+    "errorUserFetchFailed": "Impossible de récupérer les informations de l'utilisateur.",
+    "errorLogoutFailed": "Impossible de fermer la session.",
+    "errorTimeout": "Le serveur met trop de temps à répondre.",
+    "errorNetwork": "Problème de connexion réseau.",
+    "errorUnknown": "Erreur inconnue.",
+    "errorBrandingFetchFailed" : "Impossible de récupérer le nom de l'entreprise"
+}

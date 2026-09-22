@@ -1,0 +1,26 @@
+import 'dart:async';
+import 'dart:io';
+import '../../l10n/app_localizations.dart';
+import 'api_exception.dart';
+
+extension ApiErrorL10n on AppLocalizations {
+  String apiError(Object error) {
+    if (error is ApiException) {
+      return switch (error.error) {
+        ApiError.emptyFields => errorEmptyFields,
+        ApiError.invalidCredentials => errorInvalidCredentials,
+        ApiError.noToken => errorNoToken,
+        ApiError.serverUnreachable => errorServerUnreachable(error.statusCode ?? 0),
+        ApiError.userFetchFailed => errorUserFetchFailed,
+        ApiError.logoutFailed => errorLogoutFailed,
+        ApiError.timeout => errorTimeout,
+        ApiError.network => errorNetwork,
+        ApiError.unknown => errorUnknown,
+        ApiError.brandingFetchFailed => errorBrandingFetchFailed,
+      };
+    }
+    if (error is TimeoutException) return errorTimeout;
+    if (error is SocketException) return errorNetwork;
+    return errorUnknown;
+  }
+}

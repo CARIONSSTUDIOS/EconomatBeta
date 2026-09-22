@@ -1,7 +1,11 @@
+import 'package:economat/api/utils/branding.dart';
+import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
+import 'api/locale_notifier.dart';
 import 'api/api_service.dart';
-import 'pages/login.dart';
-
+import 'pages/auth_page.dart';
 
 void main() {
   runApp(const EconomatApp());
@@ -12,11 +16,21 @@ class EconomatApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Economat',
-      theme: ThemeData(colorSchemeSeed: Colors.indigo),
-      home: const ConnectionCheckPage(),
-      debugShowCheckedModeBanner: false,
+    return ValueListenableBuilder<Locale>(
+        valueListenable: localeNotifier,
+        builder: (_, locale, _) => MaterialApp(
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const ConnectionCheckPage(),
+          theme: buildTheme(),
+          debugShowCheckedModeBanner: false,
+        ),
     );
   }
 }
@@ -47,10 +61,16 @@ class _ConnectionCheckPageState extends State<ConnectionCheckPage> {
     try {
       await ApiService.checkConnection();
 
+      try {
+        brandingNotifier.value = await ApiService.getBrand();
+      } catch (_) {
+        // No branding : display the page without a name
+      }
+
       if (!mounted) return;
 
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginPage()),
+        MaterialPageRoute(builder: (_) => const AuthPage()),
       );
     } catch (error) {
       if (!mounted) return;
