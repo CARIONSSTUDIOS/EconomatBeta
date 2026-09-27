@@ -16,7 +16,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signup => 'DEMANDE';
 
   @override
-  String get password => 'MOT DE PASSSE';
+  String get password => 'MOT DE PASSE';
 
   @override
   String get login => 'SE CONNECTER';
@@ -103,4 +103,185 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errorUnknown => 'Erreur inconnue.';
+
+  @override
+  String get errorSessionExpired =>
+      'Votre session a été ouverte sur un autre appareil. Reconnectez-vous.';
+
+  @override
+  String get retry => 'Réessayer';
+
+  @override
+  String get logout => 'Se déconnecter';
+
+  @override
+  String get dashboardServiceLabel => 'Service';
+
+  @override
+  String get dashboardMorning => 'Matin';
+
+  @override
+  String get dashboardNoon => 'Midi';
+
+  @override
+  String get dashboardAfternoon => 'Après-midi';
+
+  @override
+  String get dashboardEvening => 'Soir';
+
+  @override
+  String get dashboardTagline => 'Ce qu\'il faut décider ou vérifier.';
+
+  @override
+  String get stockCoverageLabel => 'Couverture stock';
+
+  @override
+  String get accountsLabel => 'Comptes';
+
+  @override
+  String get scanModeLabel => 'Mode scan';
+
+  @override
+  String get stockCoverageOk => 'Sous contrôle';
+
+  @override
+  String get stockCoverageWatch => 'À surveiller';
+
+  @override
+  String get stockCoverageCritical => 'Critique';
+
+  @override
+  String get accountsUpToDate => 'À jour';
+
+  @override
+  String get accountsActionNeeded => 'Action requise';
+
+  @override
+  String get scanAvailable => 'Disponible';
+
+  @override
+  String get scanRestricted => 'Restreint';
+
+  @override
+  String get kpiThresholdAlerts => 'Alertes seuil';
+
+  @override
+  String kpiUrgent(int n) {
+    return '$n urgent(s)';
+  }
+
+  @override
+  String get kpiTodayDeliveries => 'Livraisons du jour';
+
+  @override
+  String kpiBatchesCreated(int n) {
+    return '$n lot(s) créé(s)';
+  }
+
+  @override
+  String get kpiTodayScans => 'Scans du jour';
+
+  @override
+  String kpiActivations(int n) {
+    return '$n activation(s)';
+  }
+
+  @override
+  String get kpiTodayOutbound => 'Sorties du jour';
+
+  @override
+  String get kpiUnitsOut => 'unités sorties';
+
+  @override
+  String get operationalPriority => 'Priorité opérationnelle';
+
+  @override
+  String get remaining => 'Restant';
+
+  @override
+  String get threshold => 'Seuil';
+
+  @override
+  String watchExpiredDetail(String code, int days) {
+    return 'Lot $code, expiré depuis $days jour(s). Le niveau critique impose de traiter immédiatement.';
+  }
+
+  @override
+  String watchExpiringDetail(String code, int days) {
+    return 'Lot $code, expire dans $days jour(s).';
+  }
+
+  @override
+  String get watchQueue => 'File de surveillance';
+
+  @override
+  String watchQueueOpen(int n) {
+    return '$n ouvert(s)';
+  }
+
+  @override
+  String get watchQueueEmpty => 'Rien à signaler.';
+
+  @override
+  String get expiredProduct => 'Produit expiré';
+
+  @override
+  String get expiringSoon => 'Expire bientôt';
+
+  @override
+  String get blockingTag => 'BLOQUANT';
+
+  @override
+  String get recentActivity => 'Activité récente';
+
+  @override
+  String get traceability => 'Traçabilité';
+
+  @override
+  String get noRecentActivity => 'Aucune activité récente.';
+
+  @override
+  String get movementEntry => 'Entrée stock';
+
+  @override
+  String get movementExit => 'Sortie enregistrée';
+
+  @override
+  String get movementLoss => 'Perte enregistrée';
+
+  @override
+  String get movementDeletion => 'Suppression';
+
+  @override
+  String get movementActivation => 'Lot activé';
+
+  @override
+  String get movementCorrection => 'Correction';
+
+  @override
+  String get activeRules => 'Règles actives';
+
+  @override
+  String get noCategories => 'Aucune catégorie.';
+
+  @override
+  String get categoryModeStandard => 'Standard';
+
+  @override
+  String get categoryModeFefo => 'FEFO';
+
+  @override
+  String get categoryModeMultiLots => 'Multi-lots';
+
+  @override
+  String get navDashboard => 'Tableau de bord';
+
+  @override
+  String get navDelivery => 'Livraison';
+
+  @override
+  String get navStock => 'Stock';
+
+  @override
+  String get navScan => 'Scan';
 }

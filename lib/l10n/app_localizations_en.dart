@@ -100,4 +100,185 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorUnknown => 'Unknown error.';
+
+  @override
+  String get errorSessionExpired =>
+      'Your session has been opened on another device. Please log in again.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get logout => 'Logout';
+
+  @override
+  String get dashboardServiceLabel => 'Service';
+
+  @override
+  String get dashboardMorning => 'Morning';
+
+  @override
+  String get dashboardNoon => 'Noon';
+
+  @override
+  String get dashboardAfternoon => 'Afternoon';
+
+  @override
+  String get dashboardEvening => 'Evening';
+
+  @override
+  String get dashboardTagline => 'What needs to be decided or verified.';
+
+  @override
+  String get stockCoverageLabel => 'Stock coverage';
+
+  @override
+  String get accountsLabel => 'Accounts';
+
+  @override
+  String get scanModeLabel => 'Scan mode';
+
+  @override
+  String get stockCoverageOk => 'Under control';
+
+  @override
+  String get stockCoverageWatch => 'To monitor';
+
+  @override
+  String get stockCoverageCritical => 'Critique';
+
+  @override
+  String get accountsUpToDate => 'Up to date';
+
+  @override
+  String get accountsActionNeeded => 'Action required';
+
+  @override
+  String get scanAvailable => 'Available';
+
+  @override
+  String get scanRestricted => 'Restricted';
+
+  @override
+  String get kpiThresholdAlerts => 'Threshold alerts';
+
+  @override
+  String kpiUrgent(int n) {
+    return '$n urgent(s)';
+  }
+
+  @override
+  String get kpiTodayDeliveries => 'Today\'s deliveries';
+
+  @override
+  String kpiBatchesCreated(int n) {
+    return '$n batch(es) created';
+  }
+
+  @override
+  String get kpiTodayScans => 'Today\'s scans';
+
+  @override
+  String kpiActivations(int n) {
+    return '$n activation(s)';
+  }
+
+  @override
+  String get kpiTodayOutbound => 'Today\'s releases';
+
+  @override
+  String get kpiUnitsOut => 'units released';
+
+  @override
+  String get operationalPriority => 'Operational priority';
+
+  @override
+  String get remaining => 'Remaining';
+
+  @override
+  String get threshold => 'Threshold';
+
+  @override
+  String watchExpiredDetail(String code, int days) {
+    return 'Batch $code, expired $days day(s) ago. The critical level requires immediate action.';
+  }
+
+  @override
+  String watchExpiringDetail(String code, int days) {
+    return 'Batch $code, expires in $days day(s).';
+  }
+
+  @override
+  String get watchQueue => 'Monitoring queue';
+
+  @override
+  String watchQueueOpen(int n) {
+    return '$n open';
+  }
+
+  @override
+  String get watchQueueEmpty => 'Nothing to report.';
+
+  @override
+  String get expiredProduct => 'Expired product';
+
+  @override
+  String get expiringSoon => 'Expires soon';
+
+  @override
+  String get blockingTag => 'BLOCKING';
+
+  @override
+  String get recentActivity => 'Recent activity';
+
+  @override
+  String get traceability => 'Traceability';
+
+  @override
+  String get noRecentActivity => 'No recent activity.';
+
+  @override
+  String get movementEntry => 'Stock entry';
+
+  @override
+  String get movementExit => 'Exit recorded';
+
+  @override
+  String get movementLoss => 'Recorded loss';
+
+  @override
+  String get movementDeletion => 'Suppression';
+
+  @override
+  String get movementActivation => 'Lot activated';
+
+  @override
+  String get movementCorrection => 'Correction';
+
+  @override
+  String get activeRules => 'Active rules';
+
+  @override
+  String get noCategories => 'No categories.';
+
+  @override
+  String get categoryModeStandard => 'Standard';
+
+  @override
+  String get categoryModeFefo => 'FEFO';
+
+  @override
+  String get categoryModeMultiLots => 'Multi-batches';
+
+  @override
+  String get navDashboard => 'Dashboard';
+
+  @override
+  String get navDelivery => 'Delivery';
+
+  @override
+  String get navStock => 'Stock';
+
+  @override
+  String get navScan => 'Scan';
 }

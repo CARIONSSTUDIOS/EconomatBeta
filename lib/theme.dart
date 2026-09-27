@@ -28,7 +28,32 @@ ThemeData buildTheme() {
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            side: BorderSide(color: kInk),
+          ),
+        ),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2),
+        ),
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.hovered)) return Colors.white;
+          return kInk;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.hovered)) return kInk;
+          return Colors.white;
+        }),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent), // Prevents the gray effect above
+      ),
+    ),
+  );
+}
+
+/*
+style: ElevatedButton.styleFrom(
         backgroundColor: kInk,
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(48),
@@ -36,6 +61,4 @@ ThemeData buildTheme() {
         textStyle: const TextStyle(
             fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2),
       ),
-    ),
-  );
-}
+ */

@@ -17,6 +17,7 @@ extension ApiErrorL10n on AppLocalizations {
         ApiError.network => errorNetwork,
         ApiError.unknown => errorUnknown,
         ApiError.brandingFetchFailed => errorBrandingFetchFailed,
+        ApiError.sessionExpired => errorSessionExpired,
       };
     }
     if (error is TimeoutException) return errorTimeout;

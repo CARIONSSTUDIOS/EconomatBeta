@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @password.
   ///
   /// In fr, this message translates to:
-  /// **'MOT DE PASSSE'**
+  /// **'MOT DE PASSE'**
   String get password;
 
   /// No description provided for @login.
@@ -277,6 +277,342 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Erreur inconnue.'**
   String get errorUnknown;
+
+  /// No description provided for @errorSessionExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre session a été ouverte sur un autre appareil. Reconnectez-vous.'**
+  String get errorSessionExpired;
+
+  /// No description provided for @retry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get retry;
+
+  /// No description provided for @logout.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se déconnecter'**
+  String get logout;
+
+  /// No description provided for @dashboardServiceLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Service'**
+  String get dashboardServiceLabel;
+
+  /// No description provided for @dashboardMorning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Matin'**
+  String get dashboardMorning;
+
+  /// No description provided for @dashboardNoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Midi'**
+  String get dashboardNoon;
+
+  /// No description provided for @dashboardAfternoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Après-midi'**
+  String get dashboardAfternoon;
+
+  /// No description provided for @dashboardEvening.
+  ///
+  /// In fr, this message translates to:
+  /// **'Soir'**
+  String get dashboardEvening;
+
+  /// No description provided for @dashboardTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qu\'il faut décider ou vérifier.'**
+  String get dashboardTagline;
+
+  /// No description provided for @stockCoverageLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Couverture stock'**
+  String get stockCoverageLabel;
+
+  /// No description provided for @accountsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes'**
+  String get accountsLabel;
+
+  /// No description provided for @scanModeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode scan'**
+  String get scanModeLabel;
+
+  /// No description provided for @stockCoverageOk.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sous contrôle'**
+  String get stockCoverageOk;
+
+  /// No description provided for @stockCoverageWatch.
+  ///
+  /// In fr, this message translates to:
+  /// **'À surveiller'**
+  String get stockCoverageWatch;
+
+  /// No description provided for @stockCoverageCritical.
+  ///
+  /// In fr, this message translates to:
+  /// **'Critique'**
+  String get stockCoverageCritical;
+
+  /// No description provided for @accountsUpToDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'À jour'**
+  String get accountsUpToDate;
+
+  /// No description provided for @accountsActionNeeded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Action requise'**
+  String get accountsActionNeeded;
+
+  /// No description provided for @scanAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Disponible'**
+  String get scanAvailable;
+
+  /// No description provided for @scanRestricted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restreint'**
+  String get scanRestricted;
+
+  /// No description provided for @kpiThresholdAlerts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Alertes seuil'**
+  String get kpiThresholdAlerts;
+
+  /// No description provided for @kpiUrgent.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} urgent(s)'**
+  String kpiUrgent(int n);
+
+  /// No description provided for @kpiTodayDeliveries.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livraisons du jour'**
+  String get kpiTodayDeliveries;
+
+  /// No description provided for @kpiBatchesCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} lot(s) créé(s)'**
+  String kpiBatchesCreated(int n);
+
+  /// No description provided for @kpiTodayScans.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scans du jour'**
+  String get kpiTodayScans;
+
+  /// No description provided for @kpiActivations.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} activation(s)'**
+  String kpiActivations(int n);
+
+  /// No description provided for @kpiTodayOutbound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sorties du jour'**
+  String get kpiTodayOutbound;
+
+  /// No description provided for @kpiUnitsOut.
+  ///
+  /// In fr, this message translates to:
+  /// **'unités sorties'**
+  String get kpiUnitsOut;
+
+  /// No description provided for @operationalPriority.
+  ///
+  /// In fr, this message translates to:
+  /// **'Priorité opérationnelle'**
+  String get operationalPriority;
+
+  /// No description provided for @remaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restant'**
+  String get remaining;
+
+  /// No description provided for @threshold.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil'**
+  String get threshold;
+
+  /// No description provided for @watchExpiredDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot {code}, expiré depuis {days} jour(s). Le niveau critique impose de traiter immédiatement.'**
+  String watchExpiredDetail(String code, int days);
+
+  /// No description provided for @watchExpiringDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot {code}, expire dans {days} jour(s).'**
+  String watchExpiringDetail(String code, int days);
+
+  /// No description provided for @watchQueue.
+  ///
+  /// In fr, this message translates to:
+  /// **'File de surveillance'**
+  String get watchQueue;
+
+  /// No description provided for @watchQueueOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} ouvert(s)'**
+  String watchQueueOpen(int n);
+
+  /// No description provided for @watchQueueEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à signaler.'**
+  String get watchQueueEmpty;
+
+  /// No description provided for @expiredProduct.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produit expiré'**
+  String get expiredProduct;
+
+  /// No description provided for @expiringSoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expire bientôt'**
+  String get expiringSoon;
+
+  /// No description provided for @blockingTag.
+  ///
+  /// In fr, this message translates to:
+  /// **'BLOQUANT'**
+  String get blockingTag;
+
+  /// No description provided for @recentActivity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activité récente'**
+  String get recentActivity;
+
+  /// No description provided for @traceability.
+  ///
+  /// In fr, this message translates to:
+  /// **'Traçabilité'**
+  String get traceability;
+
+  /// No description provided for @noRecentActivity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune activité récente.'**
+  String get noRecentActivity;
+
+  /// No description provided for @movementEntry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrée stock'**
+  String get movementEntry;
+
+  /// No description provided for @movementExit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sortie enregistrée'**
+  String get movementExit;
+
+  /// No description provided for @movementLoss.
+  ///
+  /// In fr, this message translates to:
+  /// **'Perte enregistrée'**
+  String get movementLoss;
+
+  /// No description provided for @movementDeletion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suppression'**
+  String get movementDeletion;
+
+  /// No description provided for @movementActivation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot activé'**
+  String get movementActivation;
+
+  /// No description provided for @movementCorrection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Correction'**
+  String get movementCorrection;
+
+  /// No description provided for @activeRules.
+  ///
+  /// In fr, this message translates to:
+  /// **'Règles actives'**
+  String get activeRules;
+
+  /// No description provided for @noCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune catégorie.'**
+  String get noCategories;
+
+  /// No description provided for @categoryModeStandard.
+  ///
+  /// In fr, this message translates to:
+  /// **'Standard'**
+  String get categoryModeStandard;
+
+  /// No description provided for @categoryModeFefo.
+  ///
+  /// In fr, this message translates to:
+  /// **'FEFO'**
+  String get categoryModeFefo;
+
+  /// No description provided for @categoryModeMultiLots.
+  ///
+  /// In fr, this message translates to:
+  /// **'Multi-lots'**
+  String get categoryModeMultiLots;
+
+  /// No description provided for @navDashboard.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tableau de bord'**
+  String get navDashboard;
+
+  /// No description provided for @navDelivery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livraison'**
+  String get navDelivery;
+
+  /// No description provided for @navStock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stock'**
+  String get navStock;
+
+  /// No description provided for @navScan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scan'**
+  String get navScan;
 }
 
 class _AppLocalizationsDelegate

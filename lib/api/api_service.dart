@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
+import 'package:economat/api/models/dashboard_models.dart';
+import 'package:economat/api/session.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:http/http.dart' as http;
 
@@ -9,14 +11,58 @@ class ApiService {
   // Replace the HTTPS or fixed IP later
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://192.168.1.3:8000',
+    defaultValue: 'http://192.168.1.9:8000',
   );
+
+  static Map<String, String> _authHeaders() {
+    final token = sessionController.value?.accessToken;
+    return {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  /// Single entry point for all authenticated requests. The backend
+  /// returns a 401 status on ANY endpoint whenever the token's `sid`
+  /// no longer matches the user's active session (due to logout,
+  /// a newer login taking over, or inactivity timeout).
+  /// The local session is then cleared: main.dart listens for this change
+  /// and redirects to the login page from any screen.
+
+  static Future<http.Response> _send(Future<http.Response> Function() request) async {
+    final response = await request().timeout(const Duration(seconds: 10));
+    if (response.statusCode == 401 && sessionController.value != null) {
+      sessionController.value = null;
+      throw const ApiException(ApiError.sessionExpired);
+    }
+    return response;
+  }
+
+  static Future<http.Response> _get(String path) => _send(() => http.get(Uri.parse('$baseUrl$path'), headers: _authHeaders()));
+
+  static Future<http.Response> _post(String path, [Object? body]) => _send(() => http.post(
+    Uri.parse('$baseUrl$path'),
+    headers: _authHeaders(),
+    body: body == null ? null : jsonEncode(body),
+  ));
+
+  static Future<List<dynamic>> _getList(String path) async {
+    final response = await _get(path);
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.unknown, statusCode: response.statusCode);
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    return decoded is List ? decoded : [];
+  }
+
+  // ---------------------------------------------------------------------
+  // Unauthenticated
+  // ---------------------------------------------------------------------
 
   static Future<void> checkConnection() async {
     final response = await http
-        .get(Uri.parse('$baseUrl/api/health/'))
-        .timeout(const Duration(seconds: 8));
-
+      .get(Uri.parse('$baseUrl/api/health/'))
+      .timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) {
       throw ApiException(ApiError.serverUnreachable, statusCode: response.statusCode);
     }
@@ -24,80 +70,77 @@ class ApiService {
 
   static Future<Branding> getBrand() async {
     final response = await http
-        .get(Uri.parse('$baseUrl/api/system/branding/'))
-        .timeout(const Duration(seconds: 8));
-    
+      .get(Uri.parse('$baseUrl/api/system/branding/'))
+      .timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) {
       throw ApiException(ApiError.brandingFetchFailed, statusCode: response.statusCode);
     }
-
-    return Branding.fromJson(_decode(response.body));
+    return Branding.fromJson(_decode(utf8.decode(response.bodyBytes)));
   }
 
-  static Future<Map<String, dynamic>> login({
-    required String email,
-    required String password,
-  }) async {
+  /// Login returns the access token, refresh token, and full user object directly
+  /// (role, permissions...): no need for a second call to /me/.
+  static Future<AuthSession> login({required String email, required String password}) async {
     final response = await http
       .post(
         Uri.parse('$baseUrl/api/accounts/login/'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': email,
-          'password': password,
-        }),
+        body: jsonEncode({'email': email, 'password': password}),
       )
       .timeout(const Duration(seconds: 10));
 
-    final body = _decode(response.body);
+    final body = _decode(utf8.decode(response.bodyBytes));
 
     if (response.statusCode != 200) {
       throw const ApiException(ApiError.invalidCredentials);
     }
 
-    final token = body['access']?.toString();
-    if (token == null || token.isEmpty) {
+    final access = body['access']?.toString();
+    final refresh = body['refresh']?.toString();
+    final userJson = body['user'] as Map<String, dynamic>?;
+    if (access == null || access.isEmpty || userJson == null) {
       throw const ApiException(ApiError.noToken);
     }
 
-    return body;
+    return AuthSession(
+      accessToken: access,
+      refreshToken: refresh ?? '',
+      user: CurrentUser.fromJson(userJson),
+    );
   }
 
-  static Future<void> logout(String token) async {
-    final response = await http
-      .post(
-        Uri.parse('$baseUrl/api/accounts/logout/'),
-      headers: {'Authorization': 'Bearer $token'},
-      )
-      .timeout(const Duration(seconds: 10));
-
+  // ---------------------------------------------------------------------
+  // Authenticated (automatically uses the current session)
+  // ---------------------------------------------------------------------
+  static Future<void> logout() async {
+    final response = await _post('/api/accounts/logout/');
     if (response.statusCode != 200) {
       throw const ApiException(ApiError.logoutFailed);
     }
   }
 
-  static Future<Map<String, dynamic>> getCurrentUser(String token) async {
-    final response = await http
-        .get(
-      Uri.parse('$baseUrl/api/accounts/me/'),
-      headers: {'Authorization': 'Bearer $token'},
-    )
-        .timeout(const Duration(seconds: 10));
+  static Future<List<Article>> getArticles() async => (await _getList('/api/articles/')).map((e) => Article.fromJson(e)).toList();
+  static Future<List<Category>> getCategories() async => (await _getList('/api/categories/')).map((e) => Category.fromJson(e)).toList();
+  static Future<List<Batch>> getBatches() async => (await _getList('/api/batches/')).map((e) => Batch.fromJson(e)).toList();
+  static Future<List<AlertItem>> getAlerts() async => (await _getList('/api/alerts/')).map((e) => AlertItem.fromJson(e)).toList();
+  static Future<List<MovementItem>> getMovements() async => (await _getList('/api/movements/')).map((e) => MovementItem.fromJson(e)).toList();
+  static Future<List<DeliveryItem>> getDeliveries() async => (await _getList('/api/deliveries/')).map((e) => DeliveryItem.fromJson(e)).toList();
 
-    final body = _decode(response.body);
-
-    if (response.statusCode != 200) {
-      throw const ApiException(ApiError.userFetchFailed);
+  /// Server-side admin-only (GET /api/accounts/). Returns 0 without error
+  /// for non-admin roles: this does not block the dashboard.
+  static Future<int> getPendingAccountsCount() async {
+    try {
+      final list = await _getList('/api/accounts/');
+      return list.where((u) => (u as Map)['status'] == 'pending').length;
+    } on ApiException catch (e) {
+      if (e.error == ApiError.sessionExpired) rethrow;
+      return 0;
     }
-
-    return body;
   }
 
   static Map<String, dynamic> _decode(String responseBody) {
     if (responseBody.isEmpty) return {};
-
     final decoded = jsonDecode(responseBody);
-
-    return decoded is Map<String, dynamic>? decoded : {};
+    return decoded is Map<String, dynamic> ? decoded : {};
   }
 }

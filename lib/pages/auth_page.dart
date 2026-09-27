@@ -1,5 +1,6 @@
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
+import 'package:economat/api/session.dart';
 import 'package:economat/components/widgets/auth_widgets.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
@@ -71,7 +72,7 @@ class _LoginFormState extends State<LoginForm> {
   }
 
   Future<void> login() async {
-    if (emailController.text.trim().isEmpty || passwordController.text.trim().isEmpty) {
+    if (emailController.text.trim().isEmpty || passwordController.text.isEmpty) {
       setState(() => error = ApiException(ApiError.emptyFields));
       return;
     }
@@ -82,20 +83,11 @@ class _LoginFormState extends State<LoginForm> {
     });
 
     try {
-      final loginData = await ApiService.login(
+      final session = await ApiService.login(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
-
-      final token = loginData['access'] as String;
-      final user = await ApiService.getCurrentUser(token);
-
-      if (!mounted) return;
-
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => UserPage(user:user, token: token),
-        ),
-      );
+      sessionController.value = session; // -> main.dart bascule vers AppShell
     } catch (e) {
       if (!mounted) return;
       setState(() => error = e);
@@ -123,7 +115,7 @@ class _LoginFormState extends State<LoginForm> {
         const SizedBox(height: 32),
         FieldLabel(t.password),
         PasswordField(
-          controller: passwordController, onSubmitted: (_) => login(),),
+          controller: passwordController, onSubmitted: (_) => login()),
         if (error != null) ...[
           const SizedBox(height: 16),
           Text(
@@ -263,7 +255,7 @@ class _AuthPageState extends State<AuthPage> {
                       ),
                       const SizedBox(height: 32),
                       AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 250),
+                        duration: const Duration(milliseconds: 0),
                         child: showLogin ? const LoginForm() : const SignUpForm(),
                       ),
                     ]),
@@ -292,67 +284,6 @@ class _AuthPageState extends State<AuthPage> {
                 );
               }),
             )],
-        ),
-      ),
-    );
-  }
-}
-
-
-class UserPage extends StatefulWidget {
-  final Map<String, dynamic> user;
-  final String token;
-  const UserPage({super.key, required this.user, required this.token});
-
-  @override
-  State<UserPage> createState() => _UserPageState();
-}
-
-class _UserPageState extends State<UserPage> {
-  bool isLoading = false;
-  String? errorMessage;
-  Object? error;
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  Future<void> logout() async {
-    setState(() => isLoading = true);
-    try {
-      await ApiService.logout(widget.token);
-
-      if (!mounted) return;
-
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => AuthPage(),
-        ),
-      );
-    } catch (e) {
-      setState(() => error = e);
-    } finally {
-      if (mounted) setState(() => isLoading = false);
-    }
-  }
-
-
-  @override
-  Widget build(BuildContext context) {
-    final name = widget.user['name']?.toString() ?? '';
-    final role = widget.user['role']?.toString() ?? '';
-
-    return Scaffold(
-      appBar: AppBar(title: const Text("My Account")),
-      body: Center(
-        child: Column(
-          children: [
-            Text(
-              'Hi, ${name.isEmpty ? 'user' : name} ! ${role.isEmpty ? 'unknown' : role}',
-              style: const TextStyle(fontSize: 24),
-            ),
-            ElevatedButton(onPressed: isLoading ? null : logout, child: Text("LOG OUT")),
-          ],
         ),
       ),
     );

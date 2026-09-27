@@ -9,6 +9,7 @@ enum ApiError {
   network,
   unknown,
   brandingFetchFailed,
+  sessionExpired,
 }
 
 class ApiException implements Exception {
