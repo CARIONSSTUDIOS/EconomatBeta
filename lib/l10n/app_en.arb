@@ -109,5 +109,30 @@
     "navDashboard": "Dashboard",
     "navDelivery": "Delivery",
     "navStock": "Stock",
-    "navScan": "Scan"
+    "navScan": "Scan",
+
+
+
+    "roleAdmin": "Administrator",
+    "roleSteward": "Steward",
+    "roleCook": "Cook",
+    "usersManagement": "User management",
+    "settings": "Settings",
+
+    "alertsEyebrow": "Alerts",
+    "actionQueue": "Action queue",
+    "nextAction": "Next action",
+    "tabBlocking": "Blocking",
+    "tabUrgent": "Urgent",
+    "tabAttention": "Attention",
+    "kpiToWatch": "To monitor",
+    "allTab": "All",
+    "noAlerts": "No alert.",
+    "expiryShort": "Exp.",
+    "outOfStockTag": "Out of stock",
+    "lowStockTag": "Low stock",
+    "outOfStockDetail": "{name} is out of stock.",
+    "@outOfStockDetail": { "placeholders": { "name": { "type": "String" } } },
+    "lowStockDetail": "{name} : {qty} {unit} remaining, below the minimum threshold.",
+    "@lowStockDetail": { "placeholders": { "name": {"type":"String"}, "qty": {"type":"int"}, "unit": {"type":"String"} } }
 }

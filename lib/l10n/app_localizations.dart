@@ -613,6 +613,120 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Scan'**
   String get navScan;
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Administrateur'**
+  String get roleAdmin;
+
+  /// No description provided for @roleSteward.
+  ///
+  /// In fr, this message translates to:
+  /// **'Économe'**
+  String get roleSteward;
+
+  /// No description provided for @roleCook.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cuisinier'**
+  String get roleCook;
+
+  /// No description provided for @usersManagement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gestion des utilisateurs'**
+  String get usersManagement;
+
+  /// No description provided for @settings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paramètres'**
+  String get settings;
+
+  /// No description provided for @alertsEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Alertes'**
+  String get alertsEyebrow;
+
+  /// No description provided for @actionQueue.
+  ///
+  /// In fr, this message translates to:
+  /// **'File d\'action'**
+  String get actionQueue;
+
+  /// No description provided for @nextAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochaine action'**
+  String get nextAction;
+
+  /// No description provided for @tabBlocking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bloquant'**
+  String get tabBlocking;
+
+  /// No description provided for @tabUrgent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Urgent'**
+  String get tabUrgent;
+
+  /// No description provided for @tabAttention.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attention'**
+  String get tabAttention;
+
+  /// No description provided for @kpiToWatch.
+  ///
+  /// In fr, this message translates to:
+  /// **'À surveiller'**
+  String get kpiToWatch;
+
+  /// No description provided for @allTab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout'**
+  String get allTab;
+
+  /// No description provided for @noAlerts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune alerte.'**
+  String get noAlerts;
+
+  /// No description provided for @expiryShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exp.'**
+  String get expiryShort;
+
+  /// No description provided for @outOfStockTag.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rupture'**
+  String get outOfStockTag;
+
+  /// No description provided for @lowStockTag.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stock faible'**
+  String get lowStockTag;
+
+  /// No description provided for @outOfStockDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} est en rupture de stock.'**
+  String outOfStockDetail(String name);
+
+  /// No description provided for @lowStockDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} : {qty} {unit} restant(s), sous le seuil minimum.'**
+  String lowStockDetail(String name, int qty, String unit);
 }
 
 class _AppLocalizationsDelegate

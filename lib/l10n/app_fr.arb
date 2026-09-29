@@ -109,5 +109,30 @@
     "navDashboard": "Tableau de bord",
     "navDelivery": "Livraison",
     "navStock": "Stock",
-    "navScan": "Scan"
+    "navScan": "Scan",
+
+
+
+    "roleAdmin": "Administrateur",
+    "roleSteward": "Économe",
+    "roleCook": "Cuisinier",
+    "usersManagement": "Gestion des utilisateurs",
+    "settings": "Paramètres",
+
+    "alertsEyebrow": "Alertes",
+    "actionQueue": "File d'action",
+    "nextAction": "Prochaine action",
+    "tabBlocking": "Bloquant",
+    "tabUrgent": "Urgent",
+    "tabAttention": "Attention",
+    "kpiToWatch": "À surveiller",
+    "allTab": "Tout",
+    "noAlerts": "Aucune alerte.",
+    "expiryShort": "Exp.",
+    "outOfStockTag": "Rupture",
+    "lowStockTag": "Stock faible",
+    "outOfStockDetail": "{name} est en rupture de stock.",
+    "@outOfStockDetail": { "placeholders": { "name": { "type": "String" } } },
+    "lowStockDetail": "{name} : {qty} {unit} restant(s), sous le seuil minimum.",
+    "@lowStockDetail": { "placeholders": { "name": {"type":"String"}, "qty": {"type":"int"}, "unit": {"type":"String"} } }
 }

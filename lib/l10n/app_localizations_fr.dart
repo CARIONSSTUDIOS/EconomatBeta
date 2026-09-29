@@ -284,4 +284,65 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get navScan => 'Scan';
+
+  @override
+  String get roleAdmin => 'Administrateur';
+
+  @override
+  String get roleSteward => 'Économe';
+
+  @override
+  String get roleCook => 'Cuisinier';
+
+  @override
+  String get usersManagement => 'Gestion des utilisateurs';
+
+  @override
+  String get settings => 'Paramètres';
+
+  @override
+  String get alertsEyebrow => 'Alertes';
+
+  @override
+  String get actionQueue => 'File d\'action';
+
+  @override
+  String get nextAction => 'Prochaine action';
+
+  @override
+  String get tabBlocking => 'Bloquant';
+
+  @override
+  String get tabUrgent => 'Urgent';
+
+  @override
+  String get tabAttention => 'Attention';
+
+  @override
+  String get kpiToWatch => 'À surveiller';
+
+  @override
+  String get allTab => 'Tout';
+
+  @override
+  String get noAlerts => 'Aucune alerte.';
+
+  @override
+  String get expiryShort => 'Exp.';
+
+  @override
+  String get outOfStockTag => 'Rupture';
+
+  @override
+  String get lowStockTag => 'Stock faible';
+
+  @override
+  String outOfStockDetail(String name) {
+    return '$name est en rupture de stock.';
+  }
+
+  @override
+  String lowStockDetail(String name, int qty, String unit) {
+    return '$name : $qty $unit restant(s), sous le seuil minimum.';
+  }
 }

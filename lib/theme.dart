@@ -49,16 +49,19 @@ ThemeData buildTheme() {
         overlayColor: const WidgetStatePropertyAll(Colors.transparent), // Prevents the gray effect above
       ),
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      indicatorColor: const Color(0xFFF4F4F2),
+      elevation: 0,
+      iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+        size: 22,
+        color: states.contains(WidgetState.selected) ? kInk : kMuted,
+      )),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+        fontSize: 10,
+        fontWeight: FontWeight.w600,
+        color: states.contains(WidgetState.selected) ? kInk : kMuted,
+      )),
+    ),
   );
 }
-
-/*
-style: ElevatedButton.styleFrom(
-        backgroundColor: kInk,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(48),
-        shape: const RoundedRectangleBorder(),
-        textStyle: const TextStyle(
-            fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2),
-      ),
- */

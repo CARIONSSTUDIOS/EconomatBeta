@@ -291,3 +291,75 @@ class DashboardData {
     );
   }
 }
+
+
+///---------------------------------------------------
+/// Alerts
+///---------------------------------------------------
+
+enum ActionSeverity { blocking, urgent, attention }
+
+class ActionItem {
+  const ActionItem({
+    required this.severity, required this.articleName, required this.unit, required this.kind, this.batchCode, this.remaining, this.threshold, this.daysLeft, this.expiryDate
+  });
+  final ActionSeverity severity;
+  final String articleName;
+  final String unit;
+  final String kind;
+  final String? batchCode;
+  final int? remaining;
+  final int? threshold;
+  final int? daysLeft;
+  final DateTime? expiryDate;
+}
+
+/// "Action queue" summary: combines expiration (batches) and thresholds (items).
+/// Assumption (the mockup does not specify the exact rule):
+/// - BLOCKING = batch already expired (blocks dispatch)
+/// - URGENT   = item completely out of stock (stock = 0)
+/// - ATTENTION = expiring soon (not yet expired) OR low but non-zero stock
+
+List<ActionItem> buildActionItems({required List<Article> articles, required List<Batch> batches}) {
+  final articleById = { for (final a in articles) a.id: a };
+  final items = <ActionItem>[];
+
+  final today = DateTime.now();
+  final todayDate = DateTime(today.year, today.month, today.day);
+  for (final batch in batches) {
+    if (batch.expiryDate == null || batch.quantity <= 0) continue;
+    final article = articleById[batch.articleId];
+    final shelfLife = article?.shelfLifeDays ?? 7;
+    final warningDays = (shelfLife ~/ 2) < 1 ? 1 : shelfLife ~/2;
+    final daysLeft = batch.expiryDate!.difference(todayDate).inDays;
+    if (daysLeft > warningDays) continue;
+    items.add(ActionItem(
+      severity: daysLeft < 0 ? ActionSeverity.blocking : ActionSeverity.attention,
+      articleName: article?.name ?? '-',
+      unit: article?.unit ?? '',
+      kind: daysLeft < 0 ? 'expired' : 'expiring',
+      batchCode: batch.code ?? 'LOT-${batch.id}',
+      remaining: batch.quantity,
+      expiryDate: batch.expiryDate,
+    ));
+  }
+
+  for (final article in articles) {
+    if (article.stockQuantity > article.minThreshold) continue;
+    items.add(ActionItem(
+      severity: article.stockQuantity == 0 ? ActionSeverity.urgent : ActionSeverity.attention,
+      articleName: article.name,
+      unit: article.unit,
+      kind: article.stockQuantity == 0 ? 'outOfStock' : 'lowStock',
+      remaining: article.stockQuantity,
+      threshold: article.minThreshold,
+    ));
+  }
+
+  const rank = {ActionSeverity.blocking: 0, ActionSeverity.urgent: 1, ActionSeverity.attention: 2};
+  items.sort((a, b) {
+    final byRank = rank[a.severity]!.compareTo(rank[b.severity]!);
+    return byRank != 0 ? byRank : (a.daysLeft ?? 999).compareTo(b.daysLeft ?? 999);
+  });
+  return items;
+}
