@@ -5,6 +5,8 @@ import 'package:economat/api/locale_notifier.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/pages/alerts_panel.dart';
 import 'package:economat/pages/dashboard_page.dart';
+import 'package:economat/pages/profile_panel.dart';
+import 'package:economat/components/widgets/user_avatar.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
 
@@ -45,6 +47,13 @@ class _AppShellState extends State<AppShell> {
   Future<void> _openAlerts() async {
     await showAlertsPanel(context);
     _refreshAlertsBadge();
+  }
+
+  Future<void> _openProfile() async {
+    await showProfilePanel(context, onLogout: () {
+      Navigator.of(context).pop(); // Closes the panel first
+      _logout();
+    });
   }
 
   Future<void> _logout() async {
@@ -104,7 +113,7 @@ class _AppShellState extends State<AppShell> {
                       )),
                     ),
                     const SizedBox(width: 8),
-                    if (user != null) _ProfileMenu(user: user, onLogout: _logout),
+                    if (user != null) _ProfileMenu(user: user, onTap: _openProfile),
                   ],
                   if (!wide) ...[
                     const SizedBox(width: 12),
@@ -139,7 +148,7 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    if (user != null) _ProfileMenu(user: user, onLogout: _logout),
+                    if (user != null) _ProfileMenu(user: user, onTap: _openProfile),
                   ],
                 ]),
               ),
@@ -226,10 +235,10 @@ class _BellButton extends StatelessWidget {
 }
 
 class _ProfileMenu extends StatelessWidget {
-  const _ProfileMenu ({required this.user, required this.onLogout});
+  const _ProfileMenu({required this.user, required this.onTap});
   final CurrentUser user;
-  final VoidCallback onLogout;
-  
+  final VoidCallback onTap;
+
   static String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
@@ -250,18 +259,13 @@ class _ProfileMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final photo = user.photoUrl;
-    return PopupMenuButton<String>(
-      onSelected: (v) {
-        if (v == 'logout') onLogout();
-      },
-      itemBuilder: (_) => [
-        PopupMenuItem(value: 'logout', child: Text(t.logout)),
-      ],
+    return InkWell(
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(border: Border.all(color: kLine)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          _avatar(photo, _initials(user.name)),
+          UserAvatar(photoUrl: photo, initials: initialsOf(user.name), size: 32),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(user.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),

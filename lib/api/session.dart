@@ -23,6 +23,7 @@ class CurrentUser {
     required this.name,
     required this.email,
     required this.role,
+    required this.status,
     required this.permissions,
     this.photoUrl,
   });
@@ -31,6 +32,7 @@ class CurrentUser {
   final String name;
   final String email;
   final String role;
+  final String status;  // 'pending' | 'active' | 'rejected' | 'disabled'
   final List<String> permissions;
   final String? photoUrl;
 
@@ -39,6 +41,7 @@ class CurrentUser {
     name: json['name']?.toString() ?? '',
     email: json['email']?.toString() ?? '',
     role: json['role']?.toString() ?? '',
+    status: json['status']?.toString() ?? 'active',
     permissions: (json['permissions'] as List?)?.map((e) => e.toString()).toList() ?? const [],
     photoUrl: json['photo_url']?.toString(),
   );

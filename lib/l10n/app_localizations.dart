@@ -727,6 +727,210 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{name} : {qty} {unit} restant(s), sous le seuil minimum.'**
   String lowStockDetail(String name, int qty, String unit);
+
+  /// No description provided for @profileEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil'**
+  String get profileEyebrow;
+
+  /// No description provided for @changePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer photo'**
+  String get changePhoto;
+
+  /// No description provided for @deletePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get deletePhoto;
+
+  /// No description provided for @cropPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rogner la photo'**
+  String get cropPhoto;
+
+  /// No description provided for @zoomLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Zoom'**
+  String get zoomLabel;
+
+  /// No description provided for @horizontalLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Horizontal'**
+  String get horizontalLabel;
+
+  /// No description provided for @verticalLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vertical'**
+  String get verticalLabel;
+
+  /// No description provided for @cancel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get cancel;
+
+  /// No description provided for @validate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider'**
+  String get validate;
+
+  /// No description provided for @role.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rôle'**
+  String get role;
+
+  /// No description provided for @status.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statut'**
+  String get status;
+
+  /// No description provided for @rights.
+  ///
+  /// In fr, this message translates to:
+  /// **'Droits'**
+  String get rights;
+
+  /// No description provided for @activeRights.
+  ///
+  /// In fr, this message translates to:
+  /// **'Droits actifs'**
+  String get activeRights;
+
+  /// No description provided for @passwordSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get passwordSection;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actuel'**
+  String get currentPassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau'**
+  String get newPassword;
+
+  /// No description provided for @modify.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get modify;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe modifié.'**
+  String get passwordChanged;
+
+  /// No description provided for @statusActive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actif'**
+  String get statusActive;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get statusPending;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rejeté'**
+  String get statusRejected;
+
+  /// No description provided for @statusDisabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivé'**
+  String get statusDisabled;
+
+  /// No description provided for @permEditStock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier stock'**
+  String get permEditStock;
+
+  /// No description provided for @permEditLots.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier lots'**
+  String get permEditLots;
+
+  /// No description provided for @permEditThresholds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier seuils'**
+  String get permEditThresholds;
+
+  /// No description provided for @permEditExpirationDates.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier expirations'**
+  String get permEditExpirationDates;
+
+  /// No description provided for @permValidateDeliveries.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider livraisons'**
+  String get permValidateDeliveries;
+
+  /// No description provided for @permActivateLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer lot'**
+  String get permActivateLot;
+
+  /// No description provided for @permManageCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gérer catégories'**
+  String get permManageCategories;
+
+  /// No description provided for @permViewAllAlerts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir alertes'**
+  String get permViewAllAlerts;
+
+  /// No description provided for @permManageUsers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gérer utilisateurs'**
+  String get permManageUsers;
+
+  /// No description provided for @permApproveAccounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Approuver comptes'**
+  String get permApproveAccounts;
+
+  /// No description provided for @errorProfileUpdateFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de mettre à jour le profil.'**
+  String get errorProfileUpdateFailed;
+
+  /// No description provided for @errorPasswordChangeFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de modifier le mot de passe. Vérifiez le mot de passe actuel.'**
+  String get errorPasswordChangeFailed;
 }
 
 class _AppLocalizationsDelegate

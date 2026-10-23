@@ -10,6 +10,8 @@ enum ApiError {
   unknown,
   brandingFetchFailed,
   sessionExpired,
+  profileUpdateFailed,
+  passwordChangeFailed,
 }
 
 class ApiException implements Exception {

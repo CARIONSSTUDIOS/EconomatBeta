@@ -11,7 +11,7 @@ class ApiService {
   // Replace the HTTPS or fixed IP later
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://192.168.1.9:8000',
+    defaultValue: 'http://192.168.1.3:8000',
   );
 
   static Map<String, String> _authHeaders() {
@@ -44,6 +44,12 @@ class ApiService {
     Uri.parse('$baseUrl$path'),
     headers: _authHeaders(),
     body: body == null ? null : jsonEncode(body),
+  ));
+
+  static Future<http.Response> _patch(String path, Object body) => _send(() => http.patch(
+    Uri.parse('$baseUrl$path'),
+    headers: _authHeaders(),
+    body: jsonEncode(body),
   ));
 
   static Future<List<dynamic>> _getList(String path) async {
@@ -142,5 +148,43 @@ class ApiService {
     if (responseBody.isEmpty) return {};
     final decoded = jsonDecode(responseBody);
     return decoded is Map<String, dynamic> ? decoded : {};
+  }
+
+  /// Edit ONLY the photo here (name/email cannot be edited on this
+  /// screen). Update the result in sessionController so that CurrentUser
+  /// remains in sync everywhere (bottom bar, dashboard, etc.) without requiring a re-login.
+  static Future<void> updateSelfPhoto(String photoUrl) async {
+    final response = await _patch('/api/accounts/me/', {'photo_url': photoUrl});
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.profileUpdateFailed, statusCode: response.statusCode);
+    }
+    final updated = CurrentUser.fromJson(_decode(utf8.decode(response.bodyBytes)));
+    final current = sessionController.value;
+    if (current != null) {
+      sessionController.value = AuthSession(accessToken: current.accessToken, refreshToken: current.refreshToken, user: updated);
+    }
+  }
+
+  /// The backend rotates the session (issuing new access/refresh tokens) following a
+  /// password change; we must capture these immediately—otherwise, the
+  /// next call will fail with a 401 error, unnecessarily logging the user out.
+  static Future<void> changeOwnPassword({required String current, required String newPassword}) async {
+    final response = await _send(() => http.post(
+      Uri.parse('$baseUrl/api/accounts/change-password/'),
+      headers: _authHeaders(),
+      body: jsonEncode({'current_password': current, 'new_password': newPassword}),
+    ));
+
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.passwordChangeFailed, statusCode: response.statusCode);
+    }
+
+    final body = _decode(utf8.decode(response.bodyBytes));
+    final access = body['access']?.toString();
+    final refresh = body['refresh']?.toString();
+    final session = sessionController.value;
+    if (session != null && access != null) {
+      sessionController.value = AuthSession(accessToken: access, refreshToken: refresh ?? session.refreshToken, user: session.user);
+    }
   }
 }

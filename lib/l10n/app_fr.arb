@@ -134,5 +134,45 @@
     "outOfStockDetail": "{name} est en rupture de stock.",
     "@outOfStockDetail": { "placeholders": { "name": { "type": "String" } } },
     "lowStockDetail": "{name} : {qty} {unit} restant(s), sous le seuil minimum.",
-    "@lowStockDetail": { "placeholders": { "name": {"type":"String"}, "qty": {"type":"int"}, "unit": {"type":"String"} } }
+    "@lowStockDetail": { "placeholders": { "name": {"type":"String"}, "qty": {"type":"int"}, "unit": {"type":"String"} } },
+
+
+
+    "profileEyebrow": "Profil",
+    "changePhoto": "Changer photo",
+    "deletePhoto": "Supprimer",
+    "cropPhoto": "Rogner la photo",
+    "zoomLabel": "Zoom",
+    "horizontalLabel": "Horizontal",
+    "verticalLabel": "Vertical",
+    "cancel": "Annuler",
+    "validate": "Valider",
+    "role": "Rôle",
+    "status": "Statut",
+    "rights": "Droits",
+    "activeRights": "Droits actifs",
+    "passwordSection": "Mot de passe",
+    "currentPassword": "Actuel",
+    "newPassword": "Nouveau",
+    "modify": "Modifier",
+    "passwordChanged": "Mot de passe modifié.",
+
+    "statusActive": "Actif",
+    "statusPending": "En attente",
+    "statusRejected": "Rejeté",
+    "statusDisabled": "Désactivé",
+
+    "permEditStock": "Modifier stock",
+    "permEditLots": "Modifier lots",
+    "permEditThresholds": "Modifier seuils",
+    "permEditExpirationDates": "Modifier expirations",
+    "permValidateDeliveries": "Valider livraisons",
+    "permActivateLot": "Activer lot",
+    "permManageCategories": "Gérer catégories",
+    "permViewAllAlerts": "Voir alertes",
+    "permManageUsers": "Gérer utilisateurs",
+    "permApproveAccounts": "Approuver comptes",
+
+    "errorProfileUpdateFailed": "Impossible de mettre à jour le profil.",
+    "errorPasswordChangeFailed": "Impossible de modifier le mot de passe. Vérifiez le mot de passe actuel."
 }

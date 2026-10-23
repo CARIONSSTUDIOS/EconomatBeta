@@ -345,4 +345,108 @@ class AppLocalizationsFr extends AppLocalizations {
   String lowStockDetail(String name, int qty, String unit) {
     return '$name : $qty $unit restant(s), sous le seuil minimum.';
   }
+
+  @override
+  String get profileEyebrow => 'Profil';
+
+  @override
+  String get changePhoto => 'Changer photo';
+
+  @override
+  String get deletePhoto => 'Supprimer';
+
+  @override
+  String get cropPhoto => 'Rogner la photo';
+
+  @override
+  String get zoomLabel => 'Zoom';
+
+  @override
+  String get horizontalLabel => 'Horizontal';
+
+  @override
+  String get verticalLabel => 'Vertical';
+
+  @override
+  String get cancel => 'Annuler';
+
+  @override
+  String get validate => 'Valider';
+
+  @override
+  String get role => 'Rôle';
+
+  @override
+  String get status => 'Statut';
+
+  @override
+  String get rights => 'Droits';
+
+  @override
+  String get activeRights => 'Droits actifs';
+
+  @override
+  String get passwordSection => 'Mot de passe';
+
+  @override
+  String get currentPassword => 'Actuel';
+
+  @override
+  String get newPassword => 'Nouveau';
+
+  @override
+  String get modify => 'Modifier';
+
+  @override
+  String get passwordChanged => 'Mot de passe modifié.';
+
+  @override
+  String get statusActive => 'Actif';
+
+  @override
+  String get statusPending => 'En attente';
+
+  @override
+  String get statusRejected => 'Rejeté';
+
+  @override
+  String get statusDisabled => 'Désactivé';
+
+  @override
+  String get permEditStock => 'Modifier stock';
+
+  @override
+  String get permEditLots => 'Modifier lots';
+
+  @override
+  String get permEditThresholds => 'Modifier seuils';
+
+  @override
+  String get permEditExpirationDates => 'Modifier expirations';
+
+  @override
+  String get permValidateDeliveries => 'Valider livraisons';
+
+  @override
+  String get permActivateLot => 'Activer lot';
+
+  @override
+  String get permManageCategories => 'Gérer catégories';
+
+  @override
+  String get permViewAllAlerts => 'Voir alertes';
+
+  @override
+  String get permManageUsers => 'Gérer utilisateurs';
+
+  @override
+  String get permApproveAccounts => 'Approuver comptes';
+
+  @override
+  String get errorProfileUpdateFailed =>
+      'Impossible de mettre à jour le profil.';
+
+  @override
+  String get errorPasswordChangeFailed =>
+      'Impossible de modifier le mot de passe. Vérifiez le mot de passe actuel.';
 }

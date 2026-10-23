@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 const kInk = Color(0xFF111111);
 const kLine = Color(0xFFDCDCD8);
 const kMuted = Color(0xFF8A8A86);
+const kDanger = Color(0xFFA44333);
 
 ThemeData buildTheme() {
   const border = OutlineInputBorder(
@@ -63,5 +64,41 @@ ThemeData buildTheme() {
         color: states.contains(WidgetState.selected) ? kInk : kMuted,
       )),
     ),
+  );
+}
+
+/// Shared style for all "outline" buttons: white background in the default state,
+/// fills with color on hover/press (with white text), and appears grayed out when disabled.
+/// [borderColor]/[textColor] control the color in the default state; [hoverColor]
+/// controls the fill color on hover (defaults to 'kInk' — use
+/// 'kDanger' for destructive actions like "Log out" or "Delete").
+ButtonStyle hoverFillStyle({
+  Color borderColor = kInk,
+  Color textColor = kInk,
+  Color? hoverColor,
+}) {
+  final fillOnHover = hoverColor ?? kInk;
+  return ButtonStyle(
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
+    minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
+    shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
+    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+    textStyle: const WidgetStatePropertyAll(
+      TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.2),
+    ),
+    side: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) return const BorderSide(color: kLine);
+      return BorderSide(color: borderColor);
+    }),
+    backgroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) return const Color(0xFFF4F4F2);
+      if (states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)) return fillOnHover;
+      return Colors.white;
+    }),
+    foregroundColor: WidgetStateProperty.resolveWith((states) {
+      if (states.contains(WidgetState.disabled)) return kMuted;
+      if (states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)) return Colors.white;
+      return textColor;
+    }),
   );
 }

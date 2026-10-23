@@ -134,5 +134,45 @@
     "outOfStockDetail": "{name} is out of stock.",
     "@outOfStockDetail": { "placeholders": { "name": { "type": "String" } } },
     "lowStockDetail": "{name} : {qty} {unit} remaining, below the minimum threshold.",
-    "@lowStockDetail": { "placeholders": { "name": {"type":"String"}, "qty": {"type":"int"}, "unit": {"type":"String"} } }
+    "@lowStockDetail": { "placeholders": { "name": {"type":"String"}, "qty": {"type":"int"}, "unit": {"type":"String"} } },
+
+
+
+    "profileEyebrow": "Profile",
+    "changePhoto": "Change photo",
+    "deletePhoto": "Delete",
+    "cropPhoto": "Crop the photo",
+    "zoomLabel": "Zoom",
+    "horizontalLabel": "Horizontal",
+    "verticalLabel": "Vertical",
+    "cancel": "Cancel",
+    "validate": "Validate",
+    "role": "Role",
+    "status": "Status",
+    "rights": "Rights",
+    "activeRights": "Active rights",
+    "passwordSection": "Password",
+    "currentPassword": "Current",
+    "newPassword": "New",
+    "modify": "Modify",
+    "passwordChanged": "Password changed.",
+
+    "statusActive": "Active",
+    "statusPending": "Pending",
+    "statusRejected": "Rejected",
+    "statusDisabled": "Disabled",
+
+    "permEditStock": "Edit stock",
+    "permEditLots": "Edit lots",
+    "permEditThresholds": "Edit thresholds",
+    "permEditExpirationDates": "Edit expirations",
+    "permValidateDeliveries": "Validate deliveries",
+    "permActivateLot": "Activate lot",
+    "permManageCategories": "Manage categories",
+    "permViewAllAlerts": "View alerts",
+    "permManageUsers": "Manage users",
+    "permApproveAccounts": "Approve accounts",
+
+    "errorProfileUpdateFailed": "Unable to update the profile.",
+    "errorPasswordChangeFailed": "Unable to change the password. Check the current password."
 }

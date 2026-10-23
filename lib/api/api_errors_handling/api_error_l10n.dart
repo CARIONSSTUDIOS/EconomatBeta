@@ -18,6 +18,8 @@ extension ApiErrorL10n on AppLocalizations {
         ApiError.unknown => errorUnknown,
         ApiError.brandingFetchFailed => errorBrandingFetchFailed,
         ApiError.sessionExpired => errorSessionExpired,
+        ApiError.profileUpdateFailed => errorProfileUpdateFailed,
+        ApiError.passwordChangeFailed => errorPasswordChangeFailed,
       };
     }
     if (error is TimeoutException) return errorTimeout;
