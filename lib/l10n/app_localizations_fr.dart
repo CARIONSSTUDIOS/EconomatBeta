@@ -449,4 +449,71 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errorPasswordChangeFailed =>
       'Impossible de modifier le mot de passe. Vérifiez le mot de passe actuel.';
+
+  @override
+  String get accountsEyebrow => 'Utilisateurs';
+
+  @override
+  String get accountsTitle => 'Accès et permissions';
+
+  @override
+  String accountsCount(int n) {
+    return '$n comptes';
+  }
+
+  @override
+  String get noAccounts => 'Aucun compte.';
+
+  @override
+  String get closeLabel => 'Fermer';
+
+  @override
+  String get approveLabel => 'Approuver';
+
+  @override
+  String get refuseLabel => 'Refuser';
+
+  @override
+  String get disableLabel => 'Désactiver';
+
+  @override
+  String get enableLabel => 'Activer';
+
+  @override
+  String get genericDelete => 'Supprimer';
+
+  @override
+  String get customPermissions => 'Permissions personnalisées';
+
+  @override
+  String get adminFullAccessNote =>
+      'L\'admin conserve l\'accès complet par défaut.';
+
+  @override
+  String rightsCount(int n) {
+    return '$n droits';
+  }
+
+  @override
+  String get refuseAccountTitle => 'Refuser la demande ?';
+
+  @override
+  String refuseAccountMessage(String name) {
+    return 'La demande de $name sera définitivement supprimée.';
+  }
+
+  @override
+  String get deleteAccountTitle => 'Supprimer le compte ?';
+
+  @override
+  String deleteAccountMessage(String name) {
+    return 'Le compte de $name sera définitivement supprimé.';
+  }
+
+  @override
+  String get errorAccountUpdateFailed =>
+      'Impossible de mettre à jour ce compte.';
+
+  @override
+  String get errorAccountDeleteFailed => 'Impossible de supprimer ce compte.';
 }

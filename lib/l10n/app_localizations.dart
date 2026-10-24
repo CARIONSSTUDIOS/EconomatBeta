@@ -931,6 +931,120 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible de modifier le mot de passe. Vérifiez le mot de passe actuel.'**
   String get errorPasswordChangeFailed;
+
+  /// No description provided for @accountsEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateurs'**
+  String get accountsEyebrow;
+
+  /// No description provided for @accountsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès et permissions'**
+  String get accountsTitle;
+
+  /// No description provided for @accountsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} comptes'**
+  String accountsCount(int n);
+
+  /// No description provided for @noAccounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun compte.'**
+  String get noAccounts;
+
+  /// No description provided for @closeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer'**
+  String get closeLabel;
+
+  /// No description provided for @approveLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Approuver'**
+  String get approveLabel;
+
+  /// No description provided for @refuseLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get refuseLabel;
+
+  /// No description provided for @disableLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactiver'**
+  String get disableLabel;
+
+  /// No description provided for @enableLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer'**
+  String get enableLabel;
+
+  /// No description provided for @genericDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get genericDelete;
+
+  /// No description provided for @customPermissions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Permissions personnalisées'**
+  String get customPermissions;
+
+  /// No description provided for @adminFullAccessNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'admin conserve l\'accès complet par défaut.'**
+  String get adminFullAccessNote;
+
+  /// No description provided for @rightsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} droits'**
+  String rightsCount(int n);
+
+  /// No description provided for @refuseAccountTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser la demande ?'**
+  String get refuseAccountTitle;
+
+  /// No description provided for @refuseAccountMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'La demande de {name} sera définitivement supprimée.'**
+  String refuseAccountMessage(String name);
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le compte ?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le compte de {name} sera définitivement supprimé.'**
+  String deleteAccountMessage(String name);
+
+  /// No description provided for @errorAccountUpdateFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de mettre à jour ce compte.'**
+  String get errorAccountUpdateFailed;
+
+  /// No description provided for @errorAccountDeleteFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de supprimer ce compte.'**
+  String get errorAccountDeleteFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -8,7 +8,7 @@ const kAllAppPermissions = [
   'activate_lot', 'view_all_alerts', 'manage_categories',
 ];
 
-const kRoleDefaultPermission = <String, List<String>> {
+const kRoleDefaultPermissions = <String, List<String>> {
   'admin': kAllAppPermissions,
   'econome': [
     'edit_stock', 'edit_lots', 'edit_thresholds', 'edit_expiration_dates',
@@ -48,7 +48,7 @@ class CurrentUser {
 
   bool get isAdmin => role == 'admin';
 
-  List<String> get effectivePermissions => permissions.isNotEmpty ? permissions : (kRoleDefaultPermission[role] ?? const []);
+  List<String> get effectivePermissions => permissions.isNotEmpty ? permissions : (kRoleDefaultPermissions[role] ?? const []);
 
   bool hasAnyPermission(List<String> wanted) {
     if (isAdmin) return true;

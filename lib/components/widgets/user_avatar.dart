@@ -51,7 +51,7 @@ class _PhotoImage extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
       );
     }
 
@@ -60,7 +60,7 @@ class _PhotoImage extends StatelessWidget {
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
       loadingBuilder: (context, child, progress) => progress == null ? child : const SizedBox.shrink(),
     );
   }

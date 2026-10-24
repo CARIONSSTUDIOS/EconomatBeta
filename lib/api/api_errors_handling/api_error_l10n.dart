@@ -20,6 +20,8 @@ extension ApiErrorL10n on AppLocalizations {
         ApiError.sessionExpired => errorSessionExpired,
         ApiError.profileUpdateFailed => errorProfileUpdateFailed,
         ApiError.passwordChangeFailed => errorPasswordChangeFailed,
+        ApiError.accountUpdateFailed => errorAccountUpdateFailed,
+        ApiError.accountDeleteFailed => errorAccountDeleteFailed,
       };
     }
     if (error is TimeoutException) return errorTimeout;

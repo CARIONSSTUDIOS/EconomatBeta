@@ -174,5 +174,31 @@
     "permApproveAccounts": "Approuver comptes",
 
     "errorProfileUpdateFailed": "Impossible de mettre à jour le profil.",
-    "errorPasswordChangeFailed": "Impossible de modifier le mot de passe. Vérifiez le mot de passe actuel."
+    "errorPasswordChangeFailed": "Impossible de modifier le mot de passe. Vérifiez le mot de passe actuel.",
+
+
+
+    "accountsEyebrow": "Utilisateurs",
+    "accountsTitle": "Accès et permissions",
+    "accountsCount": "{n} comptes",
+    "@accountsCount": { "placeholders": { "n": { "type": "int" } } },
+    "noAccounts": "Aucun compte.",
+    "closeLabel": "Fermer",
+    "approveLabel": "Approuver",
+    "refuseLabel": "Refuser",
+    "disableLabel": "Désactiver",
+    "enableLabel": "Activer",
+    "genericDelete": "Supprimer",
+    "customPermissions": "Permissions personnalisées",
+    "adminFullAccessNote": "L'admin conserve l'accès complet par défaut.",
+    "rightsCount": "{n} droits",
+    "@rightsCount": { "placeholders": { "n": { "type": "int" } } },
+    "refuseAccountTitle": "Refuser la demande ?",
+    "refuseAccountMessage": "La demande de {name} sera définitivement supprimée.",
+    "@refuseAccountMessage": { "placeholders": { "name": { "type": "String" } } },
+    "deleteAccountTitle": "Supprimer le compte ?",
+    "deleteAccountMessage": "Le compte de {name} sera définitivement supprimé.",
+    "@deleteAccountMessage": { "placeholders": { "name": { "type": "String" } } },
+    "errorAccountUpdateFailed": "Impossible de mettre à jour ce compte.",
+    "errorAccountDeleteFailed": "Impossible de supprimer ce compte."
 }

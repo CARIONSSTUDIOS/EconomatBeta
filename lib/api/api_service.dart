@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
+import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/dashboard_models.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/utils/branding.dart';
@@ -185,6 +186,31 @@ class ApiService {
     final session = sessionController.value;
     if (session != null && access != null) {
       sessionController.value = AuthSession(accessToken: access, refreshToken: refresh ?? session.refreshToken, user: session.user);
+    }
+  }
+
+
+  static Future<List<ManagedUser>> getUsers() async => (await _getList('/api/accounts/')).map((e) => ManagedUser.fromJson(e as Map<String, dynamic>)).toList();
+
+  static Future<ManagedUser> updateUser(int id, {String? role, List<String>? permissions, String? status}) async {
+    final body = <String, dynamic>{};
+    if (role != null) body['role'] = role;
+    if (permissions != null) body['permissions'] = permissions;
+    if (status != null) body['status'] = status;
+
+    final response = await _patch('/api/accounts/$id/', body);
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.accountUpdateFailed, statusCode: response.statusCode);
+    }
+    return ManagedUser.fromJson(_decode(utf8.decode(response.bodyBytes)));
+  }
+
+  /// Used for both "Deleting" and "Declining" a request
+  /// (declining a pending request = deleting the PENDING account).
+  static Future<void> deleteUser(int id) async {
+    final response = await _send(() => http.delete(Uri.parse('$baseUrl/api/accounts/$id/'), headers: _authHeaders()));
+    if (response.statusCode != 204) {
+      throw ApiException(ApiError.accountDeleteFailed, statusCode: response.statusCode);
     }
   }
 }

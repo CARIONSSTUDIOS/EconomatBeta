@@ -3,6 +3,7 @@ import 'package:economat/api/session.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/api/locale_notifier.dart';
 import 'package:economat/l10n/app_localizations.dart';
+import 'package:economat/pages/accounts_panel.dart';
 import 'package:economat/pages/alerts_panel.dart';
 import 'package:economat/pages/dashboard_page.dart';
 import 'package:economat/pages/profile_panel.dart';
@@ -20,6 +21,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int index = 0;
   int unreadAlerts = 0;
+  int pendingAccountsCount = 0;
 
   final _pages = const [
     DashboardPage(),
@@ -32,6 +34,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     _refreshAlertsBadge();
+    _refreshAccountsBadge();
   }
 
   Future<void> _refreshAlertsBadge() async {
@@ -44,9 +47,26 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  Future<void> _refreshAccountsBadge() async {
+    final user = sessionController.value?.user;
+    if (user?.isAdmin != true) return;
+    try {
+      final count = await ApiService.getPendingAccountsCount();
+      if (!mounted) return;
+      setState(() => pendingAccountsCount = count);
+    } catch (_) {
+      // No big deal for a simple badge
+    }
+  }
+
   Future<void> _openAlerts() async {
     await showAlertsPanel(context);
     _refreshAlertsBadge();
+  }
+
+  Future<void> _openAccounts() async {
+    await showAccountsPanel(context);
+    _refreshAccountsBadge();
   }
 
   Future<void> _openProfile() async {
@@ -98,11 +118,9 @@ class _AppShellState extends State<AppShell> {
                     _BellButton(count: unreadAlerts, onTap: _openAlerts),
                     const SizedBox(width: 8),
                     if (user?.isAdmin == true) ...[
-                      _SquareIconButton(
-                        icon: Icons.group_outlined,
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => _PlaceholderScaffold(title: t.usersManagement),
-                        )),
+                      _AccountsButton(
+                        count: pendingAccountsCount,
+                        onTap: _openAccounts,
                       ),
                       const SizedBox(width: 8),
                     ],
@@ -121,6 +139,7 @@ class _AppShellState extends State<AppShell> {
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         reverse: true,
+                        clipBehavior: Clip.none,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           _IconChip(
                             label: localeNotifier.value.languageCode.toUpperCase(),
@@ -130,11 +149,9 @@ class _AppShellState extends State<AppShell> {
                           _BellButton(count: unreadAlerts, onTap: _openAlerts),
                           const SizedBox(width: 8),
                           if (user?.isAdmin == true) ...[
-                            _SquareIconButton(
-                              icon: Icons.group_outlined,
-                              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => _PlaceholderScaffold(title: t.usersManagement),
-                              )),
+                            _AccountsButton(
+                              count: pendingAccountsCount,
+                              onTap: _openAccounts,
                             ),
                             const SizedBox(width: 8),
                           ],
@@ -207,6 +224,33 @@ class _SquareIconButton extends StatelessWidget {
   );
 }
 
+class _AccountsButton extends StatelessWidget {
+  const _AccountsButton({required this.count, required this.onTap});
+  final int count;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(border: Border.all(color: kLine)),
+      child: Badge(
+        backgroundColor: kPending,
+        textColor: Colors.white,
+        smallSize: 12, // ignoré ici (pas de dot), laissé pour cohérence
+        largeSize: 19, // <- c'est CE paramètre qui change la taille du badge numéroté
+        alignment: Alignment.topRight,
+        offset: const Offset(15, -15),
+        label: Text(count > 9 ? '9+' : '$count', style: const TextStyle(fontSize: 12)),
+        isLabelVisible: count > 0,
+        child: const Icon(Icons.group_outlined, size: 18, color: kInk),
+      ),
+    ),
+  );
+}
+
 class _BellButton extends StatelessWidget {
   const _BellButton ({required this.count, required this.onTap});
   final int count;
@@ -239,15 +283,6 @@ class _ProfileMenu extends StatelessWidget {
   final CurrentUser user;
   final VoidCallback onTap;
 
-  static String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-
-  static String _absoluteUrl(String url) => url.startsWith('http') ? url : '${ApiService.baseUrl}$url';
-
   static String _roleLabel(AppLocalizations t, String role) => switch (role) {
     'admin' => t.roleAdmin,
     'econome' => t.roleSteward,
@@ -275,31 +310,6 @@ class _ProfileMenu extends StatelessWidget {
           const Icon(Icons.keyboard_arrow_down, size: 18, color: kMuted),
         ]),
       ),
-    );
-  }
-
-  static Widget _avatar(String? photo, String initials) {
-    return SizedBox(
-      width: 32,
-      height: 32,
-      child: Stack(children: [
-        Container(
-          decoration: const BoxDecoration(color: kInk, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Text(initials, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-        ),
-        if (photo != null && photo.isNotEmpty)
-          ClipOval(
-            child: Image.network(
-              _absoluteUrl(photo),
-              width: 32,
-              height: 32,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              loadingBuilder: (context, child, progress) => progress == null ? child : const SizedBox.shrink(),
-            ),
-          ),
-      ]),
     );
   }
 }

@@ -5,6 +5,7 @@ const kInk = Color(0xFF111111);
 const kLine = Color(0xFFDCDCD8);
 const kMuted = Color(0xFF8A8A86);
 const kDanger = Color(0xFFA44333);
+const kPending = Color(0xFFD99A3B);
 
 ThemeData buildTheme() {
   const border = OutlineInputBorder(

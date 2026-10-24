@@ -174,5 +174,31 @@
     "permApproveAccounts": "Approve accounts",
 
     "errorProfileUpdateFailed": "Unable to update the profile.",
-    "errorPasswordChangeFailed": "Unable to change the password. Check the current password."
+    "errorPasswordChangeFailed": "Unable to change the password. Check the current password.",
+
+
+
+    "accountsEyebrow": "Users",
+    "accountsTitle": "Access and permissions",
+    "accountsCount": "{n} account(s)",
+    "@accountsCount": { "placeholders": { "n": { "type": "int" } } },
+    "noAccounts": "No accounts.",
+    "closeLabel": "Close",
+    "approveLabel": "Approve",
+    "refuseLabel": "Reject",
+    "disableLabel": "Disable",
+    "enableLabel": "Enable",
+    "genericDelete": "Delete",
+    "customPermissions": "Custom permissions",
+    "adminFullAccessNote": "The admin keeps full acess by default.",
+    "rightsCount": "{n} rights",
+    "@rightsCount": { "placeholders": { "n": { "type": "int" } } },
+    "refuseAccountTitle": "Decline the request?",
+    "refuseAccountMessage": "The request from {name} will be permanently deleted.",
+    "@refuseAccountMessage": { "placeholders": { "name": { "type": "String" } } },
+    "deleteAccountTitle": "Delete the account ?",
+    "deleteAccountMessage": "The account for {name} will be permanently deleted.",
+    "@deleteAccountMessage": { "placeholders": { "name": { "type": "String" } } },
+    "errorAccountUpdateFailed": "Unable to update this account.",
+    "errorAccountDeleteFailed": "Unable to delete this account."
 }

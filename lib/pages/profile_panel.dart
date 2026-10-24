@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
@@ -21,7 +22,25 @@ Future<void> showProfilePanel(BuildContext context, {required VoidCallback onLog
     barrierColor: Colors.black.withAlpha(90),
     barrierDismissible: false,
     transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (_, _, _) => _ProfilePanel(onLogout: onLogout),
+    pageBuilder: (_, _, _) {
+      return Stack(
+        children: [
+          // Screen blur behind the panel
+          Positioned.fill(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: 8,
+                sigmaY: 8,
+              ),
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.15),
+              ),
+            ),
+          ),
+          _ProfilePanel(onLogout: onLogout),
+        ],
+      );
+    },
     transitionBuilder: (_, anim, _, child) {
       final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
       return FadeTransition(

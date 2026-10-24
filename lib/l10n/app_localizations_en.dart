@@ -445,4 +445,69 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorPasswordChangeFailed =>
       'Unable to change the password. Check the current password.';
+
+  @override
+  String get accountsEyebrow => 'Users';
+
+  @override
+  String get accountsTitle => 'Access and permissions';
+
+  @override
+  String accountsCount(int n) {
+    return '$n account(s)';
+  }
+
+  @override
+  String get noAccounts => 'No accounts.';
+
+  @override
+  String get closeLabel => 'Close';
+
+  @override
+  String get approveLabel => 'Approve';
+
+  @override
+  String get refuseLabel => 'Reject';
+
+  @override
+  String get disableLabel => 'Disable';
+
+  @override
+  String get enableLabel => 'Enable';
+
+  @override
+  String get genericDelete => 'Delete';
+
+  @override
+  String get customPermissions => 'Custom permissions';
+
+  @override
+  String get adminFullAccessNote => 'The admin keeps full acess by default.';
+
+  @override
+  String rightsCount(int n) {
+    return '$n rights';
+  }
+
+  @override
+  String get refuseAccountTitle => 'Decline the request?';
+
+  @override
+  String refuseAccountMessage(String name) {
+    return 'The request from $name will be permanently deleted.';
+  }
+
+  @override
+  String get deleteAccountTitle => 'Delete the account ?';
+
+  @override
+  String deleteAccountMessage(String name) {
+    return 'The account for $name will be permanently deleted.';
+  }
+
+  @override
+  String get errorAccountUpdateFailed => 'Unable to update this account.';
+
+  @override
+  String get errorAccountDeleteFailed => 'Unable to delete this account.';
 }

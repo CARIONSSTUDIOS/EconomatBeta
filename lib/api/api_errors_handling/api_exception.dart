@@ -12,6 +12,8 @@ enum ApiError {
   sessionExpired,
   profileUpdateFailed,
   passwordChangeFailed,
+  accountUpdateFailed,
+  accountDeleteFailed,
 }
 
 class ApiException implements Exception {
