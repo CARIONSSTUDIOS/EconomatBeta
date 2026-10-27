@@ -22,10 +22,30 @@ enum ApiError {
   nameAlreadyUsed,
   invalidEmail,
   exportFailed,
+  // Login: account exists but cannot sign in (server answers 403 + status).
+  accountPending,
+  accountRejected,
+  accountDisabled,
+  // Login / request: server throttle (429).
+  tooManyAttempts,
+  // Account request ("Demande").
+  emailAlreadyUsed,
+  registerFailed,
+  // Password change: the server explains why in `detail`.
+  currentPasswordIncorrect,
+  passwordTooShort,
+  passwordRejected,
 }
 
 class ApiException implements Exception {
-  const ApiException(this.error, {this.statusCode});
+  const ApiException(this.error, {this.statusCode, this.detail});
   final ApiError error;
   final int? statusCode;
+
+  /// Raw server message (DRF `detail` / field error), shown when the app has
+  /// no translation for it (e.g. Django password validator messages).
+  final String? detail;
+
+  @override
+  String toString() => 'ApiException(${error.name}, status: $statusCode, detail: $detail)';
 }

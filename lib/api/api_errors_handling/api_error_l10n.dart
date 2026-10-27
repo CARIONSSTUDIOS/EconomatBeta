@@ -30,6 +30,17 @@ extension ApiErrorL10n on AppLocalizations {
         ApiError.nameAlreadyUsed => errorNameAlreadyUsed,
         ApiError.invalidEmail => errorInvalidEmail,
         ApiError.exportFailed => errorExportFailed,
+        ApiError.accountPending => errorAccountPending,
+        ApiError.accountRejected => errorAccountRejected,
+        ApiError.accountDisabled => errorAccountDisabled,
+        ApiError.tooManyAttempts => errorTooManyAttempts,
+        ApiError.emailAlreadyUsed => errorEmailAlreadyUsed,
+        ApiError.registerFailed => errorRegisterFailed,
+        ApiError.currentPasswordIncorrect => errorCurrentPasswordIncorrect,
+        ApiError.passwordTooShort => errorPasswordTooShort,
+        ApiError.passwordRejected => error.detail != null
+            ? errorPasswordRejected(error.detail!)
+            : errorPasswordChangeFailed,
       };
     }
     if (error is TimeoutException) return errorTimeout;

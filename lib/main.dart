@@ -1,4 +1,5 @@
 import 'package:economat/api/session.dart';
+import 'package:economat/api/session_lifecycle.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,8 @@ class EconomatApp extends StatefulWidget {
 }
 
 class _EconomatAppState extends State<EconomatApp> {
+  bool _wasLoggedIn = false;
+
   @override
   void initState() {
     super.initState();
@@ -37,9 +40,18 @@ class _EconomatAppState extends State<EconomatApp> {
   /// invalidation (see ApiService._send), from anywhere.
   void _onSessionChanged() {
     final loggedIn = sessionController.value != null;
+    // Token rotation (password change) or user refresh (photo) also notify:
+    // only react when the user actually logs in or out.
+    if (loggedIn == _wasLoggedIn) return;
+    _wasLoggedIn = loggedIn;
+    if (loggedIn) {
+      SessionLifecycle.instance.start();
+    } else {
+      SessionLifecycle.instance.stop();
+    }
     navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => loggedIn ? const AppShell() : const AuthPage()),
-      (route) => false,
+          (route) => false,
     );
   }
 
@@ -116,30 +128,30 @@ class _ConnectionCheckPageState extends State<ConnectionCheckPage> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: isChecking
-            ? const Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Connexion to the server...'),
-                ],
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.cloud_off, size: 64, color: Colors.red),
-                  const SizedBox(height: 16),
-                  const Text("Connexion to the server impossible", style: TextStyle(fontSize: 20)),
-                  const SizedBox(height: 8),
-                  Text(errorMessage ?? 'Unknown error', textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: checkServer,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
-                  ),
-                ],
+              ? const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Connexion to the server...'),
+            ],
+          )
+              : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off, size: 64, color: Colors.red),
+              const SizedBox(height: 16),
+              const Text("Connexion to the server impossible", style: TextStyle(fontSize: 20)),
+              const SizedBox(height: 8),
+              Text(errorMessage ?? 'Unknown error', textAlign: TextAlign.center),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: checkServer,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
               ),
+            ],
+          ),
         ),
       ),
     );

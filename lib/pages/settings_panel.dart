@@ -19,31 +19,31 @@ import 'package:flutter/services.dart';
 
 Future<void> showSettingsPanel(BuildContext context) {
   return showGeneralDialog(
-    context: context,
-    barrierLabel: 'Settings',
-    barrierColor: Colors.black.withAlpha(90),
-    barrierDismissible: false,
-    transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (_, _, _) => Stack(children: [
-      // Screen blur behind the panel
-      Positioned.fill(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: Container(color: Colors.black.withValues(alpha: 0.15)),
+      context: context,
+      barrierLabel: 'Settings',
+      barrierColor: Colors.black.withAlpha(90),
+      barrierDismissible: true, // enables Esc (the tap-outside is handled by the panel)
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (_, _, _) => Stack(children: [
+        // Screen blur behind the panel
+        Positioned.fill(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: Container(color: Colors.black.withValues(alpha: 0.15)),
+          ),
         ),
-      ),
-      const _SettingsPanel(),
-    ]),
-    transitionBuilder: (_, anim, _, child) {
-      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
-          child: child,
-        ),
-      );
-    }
+        const _SettingsPanel(),
+      ]),
+      transitionBuilder: (_, anim, _, child) {
+        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
+            child: child,
+          ),
+        );
+      }
   );
 }
 
@@ -152,6 +152,8 @@ class _SettingsPanelState extends State<_SettingsPanel> {
     // Same rights as the server-side checks (suppliers & categories views).
     final canSuppliers = user.hasAnyPermission(const ['validate_deliveries']);
     final canCategories = user.hasAnyPermission(const ['manage_categories', 'edit_thresholds']);
+    // Web: backup is gated by manage_users, identity/danger zone by the admin role.
+    final canBackup = user.hasAnyPermission(const ['manage_users']);
     final pad = wide ? 32.0 : 20.0;
 
     return Column(children: [
@@ -195,10 +197,13 @@ class _SettingsPanelState extends State<_SettingsPanel> {
               _SupplierBook(key: ValueKey('suppliers-$dataGeneration'), wide: wide),
             ],
 
-            if (user.isAdmin) ...[
+            if (canBackup) ...[
               const _Gap(),
               _SectionLabel(t.localBackup),
               const _BackupSection(),
+            ],
+
+            if (user.isAdmin) ...[
               const _Gap(),
               _SectionLabel(t.identitySection),
               const _IdentitySection(),
@@ -225,8 +230,8 @@ class _SettingsPanelState extends State<_SettingsPanel> {
     if (list == null) {
       return [
         isLoadingCategories
-          ? const _Loading()
-          : _ErrorRetry(error: categoriesError ?? const ApiException(ApiError.unknown), onRetry: () => _loadCategories()),
+            ? const _Loading()
+            : _ErrorRetry(error: categoriesError ?? const ApiException(ApiError.unknown), onRetry: () => _loadCategories()),
       ];
     }
     if (list.isEmpty) return [Text(t.noCategories, style: const TextStyle(color: kMuted))];
@@ -384,7 +389,7 @@ class _SupplierBookState extends State<_SupplierBook> {
   List<TextEditingController> get _ctrls => [nameCtrl, contactCtrl, emailCtrl, phoneCtrl];
 
   bool isSaving = false;
-  bool isDeleting = false;
+  bool isToggling = false;
   Object? formError;
   String? notice;
 
@@ -412,12 +417,18 @@ class _SupplierBookState extends State<_SupplierBook> {
     try {
       final list = await ApiService.getSuppliers();
       if (!mounted) return;
-      setState(() => suppliers = list);
+      setState(() => suppliers = _sorted(list));
     } catch (e) {
       if (!mounted) return;
       setState(() => loadError = e);
     }
   }
+
+  /// Web order: active suppliers first, then by name.
+  static List<Supplier> _sorted(Iterable<Supplier> list) => [...list]..sort((a, b) {
+    if (a.isActive != b.isActive) return a.isActive ? -1 : 1;
+    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  });
 
   Supplier? get _selected {
     for (final s in suppliers ?? const <Supplier>[]) {
@@ -448,7 +459,7 @@ class _SupplierBookState extends State<_SupplierBook> {
         phoneCtrl.text.trim() != (s.phone ?? '');
   }
 
-  bool get _busy => isSaving || isDeleting;
+  bool get _busy => isSaving || isToggling;
 
   Future<void> _submit() async {
     final t = AppLocalizations.of(context)!;
@@ -469,10 +480,8 @@ class _SupplierBookState extends State<_SupplierBook> {
         ),
       );
       if (!mounted) return;
-      final list = [for (final s in suppliers ?? const <Supplier>[]) if (s.id != saved.id) s, saved]
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       setState(() {
-        suppliers = list;
+        suppliers = _sorted([for (final s in suppliers ?? const <Supplier>[]) if (s.id != saved.id) s, saved]);
         isSaving = false;
       });
       _select(saved, withNotice: creating ? t.supplierCreated : t.supplierSaved);
@@ -485,35 +494,30 @@ class _SupplierBookState extends State<_SupplierBook> {
     }
   }
 
-  Future<void> _delete() async {
+  /// Web parity: suppliers are deactivated / reactivated, never deleted, so
+  /// past batches and deliveries keep their supplier.
+  Future<void> _toggleActive() async {
     final s = _selected;
     if (s == null) return;
     final t = AppLocalizations.of(context)!;
-    final ok = await _confirmDialog(
-      context,
-      title: t.deleteSupplierTitle,
-      message: t.deleteSupplierMessage(s.name),
-      confirmLabel: t.genericDelete,
-    );
-    if (!ok || !mounted) return;
     setState(() {
-      isDeleting = true;
+      isToggling = true;
       formError = null;
       notice = null;
     });
     try {
-      await ApiService.deleteSupplier(s.id);
+      final updated = await ApiService.setSupplierActive(s.id, !s.isActive);
       if (!mounted) return;
       setState(() {
-        suppliers = [for (final x in suppliers!) if (x.id != s.id) x];
-        isDeleting = false;
+        suppliers = _sorted([for (final x in suppliers!) if (x.id != updated.id) x, updated]);
+        isToggling = false;
+        notice = updated.isActive ? t.supplierReactivated(updated.name) : t.supplierDeactivated(updated.name);
       });
-      _select(null);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         formError = e;
-        isDeleting = false;
+        isToggling = false;
       });
     }
   }
@@ -538,22 +542,23 @@ class _SupplierBookState extends State<_SupplierBook> {
           title: s.name,
           subtitle: s.contact ?? s.phone ?? s.email,
           selected: s.id == selectedId,
+          active: s.isActive,
           onTap: _busy ? null : () => _select(s),
         ),
       ],
     ]);
 
     return widget.wide
-      ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 220, child: list),
-          const SizedBox(width: 24),
-          Expanded(child: _buildForm(t)),
-        ])
-      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          list,
-          const SizedBox(height: 16),
-          _buildForm(t),
-        ]);
+        ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 220, child: list),
+      const SizedBox(width: 24),
+      Expanded(child: _buildForm(t)),
+    ])
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      list,
+      const SizedBox(height: 16),
+      _buildForm(t),
+    ]);
   }
 
   Widget _buildForm(AppLocalizations t) {
@@ -584,10 +589,15 @@ class _SupplierBookState extends State<_SupplierBook> {
           actions: [
             if (s != null)
               OutlinedButton(
-                style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger)
-                  .copyWith(minimumSize: const WidgetStatePropertyAll(Size(0, 48))),
-                onPressed: _busy ? null : _delete,
-                child: isDeleting ? _spinner() : Text(t.genericDelete.toUpperCase()),
+                // Web: "Désactiver" in danger style, "Réactiver" in neutral style.
+                style: (s.isActive
+                    ? hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger)
+                    : hoverFillStyle())
+                    .copyWith(minimumSize: const WidgetStatePropertyAll(Size(0, 48))),
+                onPressed: _busy ? null : _toggleActive,
+                child: isToggling
+                    ? _spinner()
+                    : Text((s.isActive ? t.disableLabel : t.reactivateLabel).toUpperCase()),
               ),
             FilledButton.icon(
               style: solidButtonStyle(),
@@ -603,32 +613,49 @@ class _SupplierBookState extends State<_SupplierBook> {
 }
 
 class _SupplierTile extends StatelessWidget {
-  const _SupplierTile({required this.title, required this.selected, required this.onTap, this.subtitle, this.icon});
+  const _SupplierTile({
+    required this.title, required this.selected, required this.onTap,
+    this.subtitle, this.icon, this.active,
+  });
   final String title;
   final String? subtitle;
   final IconData? icon;
   final bool selected;
+
+  /// null for the "New supplier" tile (no status dot).
+  final bool? active;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xFFF4F4F2) : Colors.white,
-        border: Border.all(color: selected ? kInk : kLine),
-      ),
-      child: Row(children: [
-        if (icon != null) ...[Icon(icon, size: 18, color: kInk), const SizedBox(width: 12)],
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
-            if (subtitle != null && subtitle!.isNotEmpty)
-              Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kMuted)),
-          ]),
+    child: Opacity(
+      opacity: active == false ? 0.55 : 1, // web: inactive suppliers are dimmed
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFF4F4F2) : Colors.white,
+          border: Border.all(color: selected ? kInk : kLine),
         ),
-      ]),
+        child: Row(children: [
+          if (icon != null) ...[Icon(icon, size: 18, color: kInk), const SizedBox(width: 12)],
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
+              if (subtitle != null && subtitle!.isNotEmpty)
+                Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: kMuted)),
+            ]),
+          ),
+          if (active != null) ...[
+            const SizedBox(width: 8),
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: active! ? kStable : kFaint),
+            ),
+          ],
+        ]),
+      ),
     ),
   );
 }
@@ -1046,6 +1073,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
   late final criticalCtrl = TextEditingController(text: '${saved.criticalThreshold}');
   late final soonCtrl = TextEditingController(text: '${saved.soonExpiresDays}');
   late final switchCtrl = TextEditingController(text: '${saved.switchThreshold ?? _defaultSwitchThreshold}');
+  late final autoCtrl = TextEditingController(text: '${saved.autoExpirationDays ?? 0}');
 
   bool isSaving = false;
   Object? error;
@@ -1058,6 +1086,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     criticalCtrl.dispose();
     soonCtrl.dispose();
     switchCtrl.dispose();
+    autoCtrl.dispose();
     super.dispose();
   }
 
@@ -1085,6 +1114,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
       criticalCtrl.text = '${updated.criticalThreshold}';
       soonCtrl.text = '${updated.soonExpiresDays}';
       if (updated.isMultiLots) switchCtrl.text = '${updated.switchThreshold ?? _defaultSwitchThreshold}';
+      if (updated.autoExpirationDays != null) autoCtrl.text = '${updated.autoExpirationDays}';
       setState(() {
         saved = updated;
         draft = updated;
@@ -1157,13 +1187,21 @@ class _CategoryEditorState extends State<_CategoryEditor> {
               enabled: !isSaving,
               onChanged: (v) => setState(() => draft = draft.copyWith(soonExpiresDays: v)),
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Text(
-                autoDays == null ? t.expiryEnteredAtDelivery : t.autoExpiryDays(autoDays),
-                style: const TextStyle(fontSize: 13, color: kMuted),
+            // Web: editable when the category has an automatic expiry,
+            // otherwise the expiry is typed at delivery.
+            if (autoDays != null)
+              _NumberField(
+                label: t.autoExpiryLabel,
+                controller: autoCtrl,
+                suffix: t.daysSuffix,
+                enabled: !isSaving,
+                onChanged: (v) => setState(() => draft = draft.copyWith(autoExpirationDays: v)),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text(t.expiryEnteredAtDelivery, style: TextStyle(fontSize: 13, color: kMuted)),
               ),
-            ),
             if (draft.isMultiLots)
               _NumberField(
                 label: t.switchThreshold,
@@ -1508,31 +1546,3 @@ ButtonStyle _dangerSolidStyle() => ButtonStyle(
   backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? Colors.white : kDanger),
   foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? kDanger.withValues(alpha: 0.45) : Colors.white),
 );
-
-/// Copy of the one in accounts_panel.dart (private there).
-Future<bool> _confirmDialog(
-  BuildContext context, {
-    required String title,
-    required String message,
-    required String confirmLabel,
-  }
-) async {
- final t = AppLocalizations.of(context)!;
- final result = await showDialog<bool>(
-   context: context,
-   builder: (dialogContext) => AlertDialog(
-     shape: const RoundedRectangleBorder(),
-     title: Text(title),
-     content: Text(message),
-     actions: [
-       TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(t.cancel.toUpperCase())),
-       OutlinedButton(
-         style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger),
-         onPressed: () => Navigator.of(dialogContext).pop(true),
-         child: Text(confirmLabel.toUpperCase()),
-       ),
-     ],
-   ),
- );
- return result ?? false;
-}

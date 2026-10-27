@@ -1,0 +1,116 @@
+import 'dart:async';
+
+import 'package:economat/api/api_service.dart';
+import 'package:economat/api/session.dart';
+import 'package:economat/api/stock_rules.dart';
+import 'package:economat/api/utils/branding.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+/// Same session lifecycle as the web (page.tsx):
+/// - automatic logout after `session_idle_minutes` (served by /api/system/branding/)
+///   without any user activity;
+/// - activity-gated heartbeat: every 4 min, only if the user did something
+///   since the previous beat, so the server session stays alive while the
+///   user works and is allowed to expire when they don't.
+/// Started/stopped by main.dart when the user logs in/out.
+class SessionLifecycle {
+  SessionLifecycle._();
+  static final instance = SessionLifecycle._();
+
+  static const _checkEvery = Duration(seconds: 30);
+  static const _heartbeatEvery = Duration(minutes: 4);
+
+  Timer? _idleTimer;
+  Timer? _heartbeatTimer;
+  AppLifecycleListener? _appListener;
+  DateTime _lastActivity = DateTime.now();
+  bool _activeSinceBeat = true;
+  bool _running = false;
+
+  Duration get _idleWindow {
+    final minutes = brandingNotifier.value?.sessionIdleMinutes ?? 15;
+    return Duration(minutes: minutes < 1 ? 1 : minutes);
+  }
+
+  void start() {
+    if (_running) return;
+    _running = true;
+    _markActivity();
+    // Global routes see every pointer event, including inside the side panels
+    // (they live on the root navigator, outside AppShell).
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.addHandler(_onKey);
+    _idleTimer = Timer.periodic(_checkEvery, (_) => _checkIdle());
+    _heartbeatTimer = Timer.periodic(_heartbeatEvery, (_) => _beat());
+    // Timers are frozen while a phone app is in the background: check as soon
+    // as it comes back.
+    _appListener = AppLifecycleListener(onResume: _checkIdle);
+  }
+
+  void stop() {
+    if (!_running) return;
+    _running = false;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    _idleTimer?.cancel();
+    _heartbeatTimer?.cancel();
+    _appListener?.dispose();
+    _idleTimer = null;
+    _heartbeatTimer = null;
+    _appListener = null;
+    stockAlertsNotifier.value = const []; // the next user starts with a clean badge
+  }
+
+  void _markActivity() {
+    _lastActivity = DateTime.now();
+    _activeSinceBeat = true;
+  }
+
+  // Web ACTIVITY_EVENTS: pointerdown, keydown, mousemove, scroll, touchstart.
+  void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent ||
+        event is PointerMoveEvent ||
+        event is PointerHoverEvent ||
+        event is PointerSignalEvent) {
+      _markActivity();
+    }
+  }
+
+  bool _onKey(KeyEvent event) {
+    _markActivity();
+    return false; // never consume the key
+  }
+
+  void _checkIdle() {
+    if (!_running || sessionController.value == null) return;
+    if (DateTime.now().difference(_lastActivity) >= _idleWindow) {
+      logout(LogoutReason.inactivity);
+    }
+  }
+
+  Future<void> _beat() async {
+    if (!_activeSinceBeat || sessionController.value == null) return;
+    _activeSinceBeat = false;
+    try {
+      await ApiService.ping();
+    } catch (_) {
+      // A 401 already logged out through ApiService._send; anything else
+      // (network) is retried at the next beat.
+    }
+  }
+
+  /// Ends the session on the server (best effort) then locally.
+  /// [reason] is shown on the login screen; null for a voluntary logout.
+  static Future<void> logout([LogoutReason? reason]) async {
+    logoutReasonNotifier.value = reason;
+    if (sessionController.value == null) return;
+    try {
+      await ApiService.logout();
+    } catch (_) {
+      // Already expired on the server (401) or offline: log out locally anyway.
+    }
+    sessionController.value = null; // -> main.dart returns to AuthPage
+  }
+}

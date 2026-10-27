@@ -15,7 +15,7 @@ Future<void> showAccountsPanel(BuildContext context) {
     context: context,
     barrierLabel: 'Accounts',
     barrierColor: Colors.black.withAlpha(90),
-    barrierDismissible: false,
+    barrierDismissible: true, // enables Esc (the tap-outside is handled by the panel)
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (_, _, _) {
       return Stack(
@@ -50,12 +50,12 @@ Future<void> showAccountsPanel(BuildContext context) {
 }
 
 Future<bool> _confirmDialog(
-  BuildContext context, {
-    required String title,
-    required String message,
-    required String confirmLabel,
-  }
-) async {
+    BuildContext context, {
+      required String title,
+      required String message,
+      required String confirmLabel,
+    }
+    ) async {
   final t = AppLocalizations.of(context)!;
   final result = await showDialog<bool>(
     context: context,
@@ -167,35 +167,35 @@ class _AccountsPanelState extends State<_AccountsPanel> {
       const SizedBox(height: 8),
       Expanded(
         child: isLoading && users == null
-          ? const Center(child: CircularProgressIndicator())
-          : (error != null && users == null)
+            ? const Center(child: CircularProgressIndicator())
+            : (error != null && users == null)
             ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(t.apiError(error!), textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    ElevatedButton(onPressed: _load, child: Text(t.retry)),
-                  ]),
-                ),
-              )
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(t.apiError(error!), textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              ElevatedButton(onPressed: _load, child: Text(t.retry)),
+            ]),
+          ),
+        )
             : users!.isEmpty
-              ? Center(child: Text(t.noAccounts, style: const TextStyle(color: kMuted)))
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemCount: users!.length,
-                  itemBuilder: (_, i) {
-                    final u = users![i];
-                    return _AccountRow(
-                      key: ValueKey(u.id),
-                      user: u,
-                      isSelf: u.id == selfId,
-                      onUpdated: _onRowUpdated,
-                      onRemoved: _onRowRemoved,
-                    );
-                  },
-                ),
+            ? Center(child: Text(t.noAccounts, style: const TextStyle(color: kMuted)))
+            : ListView.separated(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemCount: users!.length,
+          itemBuilder: (_, i) {
+            final u = users![i];
+            return _AccountRow(
+              key: ValueKey(u.id),
+              user: u,
+              isSelf: u.id == selfId,
+              onUpdated: _onRowUpdated,
+              onRemoved: _onRowRemoved,
+            );
+          },
+        ),
       ),
     ]);
   }
@@ -275,13 +275,15 @@ class _AccountRowState extends State<_AccountRow> {
     _persist();
   }
 
-  Future<void> _approve() async {
+  /// Same payloads as the web (stock-service.ts updateUserStatus): `is_active`
+  /// travels with the status, because login and the token check read it.
+  Future<void> _setStatus(String status) async {
     setState(() {
       isBusy = true;
       rowError = null;
     });
     try {
-      final updated = await ApiService.updateUser(widget.user.id, status: 'active');
+      final updated = await ApiService.updateUser(widget.user.id, status: status, isActive: status == 'active');
       if (!mounted) return;
       setState(() => isBusy = false);
       widget.onUpdated(updated);
@@ -294,31 +296,17 @@ class _AccountRowState extends State<_AccountRow> {
     }
   }
 
-  Future<void> _toggleActive() async {
-    final target = widget.user.status == 'disabled' ? 'active' : 'disabled';
-    setState(() {
-      isBusy = true;
-      rowError = null;
-    });
-    try {
-      final updated = await ApiService.updateUser(widget.user.id, status: target);
-      if (!mounted) return;
-      setState(() => isBusy = false);
-      widget.onUpdated(updated);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        isBusy = false;
-        rowError = e;
-      });
-    }
-  }
+  Future<void> _approve() => _setStatus('active');
 
+  Future<void> _toggleActive() => _setStatus(widget.user.status == 'disabled' ? 'active' : 'disabled');
+
+  /// Web parity: a refused request is kept as "rejected" (not deleted), so the
+  /// person gets "Account refused" at login instead of being able to re-apply.
   Future<void> _refuse() async {
     final t = AppLocalizations.of(context)!;
     final confirmed = await _confirmDialog(context, title: t.refuseAccountTitle, message: t.refuseAccountMessage(widget.user.name), confirmLabel: t.refuseLabel);
     if (!confirmed) return;
-    await _delete();
+    await _setStatus('rejected');
   }
 
   Future<void> _deleteWithConfirm() async {
@@ -352,6 +340,9 @@ class _AccountRowState extends State<_AccountRow> {
     final u = widget.user;
     final isPending = u.status == 'pending';
     final isDisabled = u.status == 'disabled';
+    // Web parity: admin accounts keep full access; their status and role
+    // can't be changed from here (prevents locking every admin out).
+    final isAdminRow = u.role == 'admin';
 
     return Container(
       decoration: BoxDecoration(border: Border.all(color: kLine)),
@@ -394,7 +385,7 @@ class _AccountRowState extends State<_AccountRow> {
           if (!isPending)
             OutlinedButton.icon(
               style: hoverFillStyle(),
-              onPressed: (isBusy || widget.isSelf) ? null : _toggleActive,
+              onPressed: (isBusy || widget.isSelf || isAdminRow) ? null : _toggleActive,
               label: Text((isDisabled ? t.enableLabel : t.disableLabel).toUpperCase()),
               icon: Icon(isDisabled ? Icons.check : Icons.close_outlined),
             ),
@@ -417,7 +408,7 @@ class _AccountRowState extends State<_AccountRow> {
           _RightsEditor(
             role: selectedRole,
             permissions: customPermissions,
-            isBusy: isBusy,
+            isBusy: isBusy || isAdminRow,
             onRoleChanged: _onRoleChanged,
             onPermissionToggled: _onPermissionToggled,
           ),

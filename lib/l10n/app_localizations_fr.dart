@@ -499,7 +499,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String refuseAccountMessage(String name) {
-    return 'La demande de $name sera définitivement supprimée.';
+    return 'La demande de $name sera refusée : cette personne ne pourra pas se connecter.';
   }
 
   @override
@@ -734,4 +734,123 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errorExportFailed => 'L\'export a échoué.';
+
+  @override
+  String get errorAccountPending => 'Compte en attente d’approbation admin.';
+
+  @override
+  String get errorAccountRejected => 'Compte refusé.';
+
+  @override
+  String get errorAccountDisabled => 'Compte désactivé.';
+
+  @override
+  String get errorTooManyAttempts =>
+      'Trop de tentatives. Patientez une minute puis réessayez.';
+
+  @override
+  String get errorEmailAlreadyUsed => 'Un compte existe déjà avec cet e-mail.';
+
+  @override
+  String get errorRegisterFailed => 'Demande non envoyée.';
+
+  @override
+  String get errorCurrentPasswordIncorrect => 'Mot de passe actuel incorrect.';
+
+  @override
+  String get errorPasswordTooShort =>
+      'Le mot de passe doit contenir au moins 8 caractères.';
+
+  @override
+  String errorPasswordRejected(String detail) {
+    return 'Mot de passe refusé : $detail';
+  }
+
+  @override
+  String get requestSent =>
+      'Demande envoyée. Un admin doit approuver le compte.';
+
+  @override
+  String get noticeInactivity => 'Déconnecté après une période d\'inactivité.';
+
+  @override
+  String get noticeSessionExpired =>
+      'Session expirée. Veuillez vous reconnecter.';
+
+  @override
+  String get alertTypeCritical => 'Stock critique';
+
+  @override
+  String get alertTypeLowStock => 'Seuil bas';
+
+  @override
+  String alertMsgBelowCritical(String name) {
+    return '$name sous seuil critique.';
+  }
+
+  @override
+  String get alertMsgActivateNextLot =>
+      'Prévoir l\'activation d\'un nouveau lot.';
+
+  @override
+  String alertMsgNearThreshold(String name) {
+    return '$name proche du seuil.';
+  }
+
+  @override
+  String alertMsgExpired(String code) {
+    return '$code expiré, sortie bloquée.';
+  }
+
+  @override
+  String get alertMsgFefoFirst => 'Lot FEFO à utiliser en priorité.';
+
+  @override
+  String alertMsgExpiresSoon(String code) {
+    return '$code arrive bientôt à expiration.';
+  }
+
+  @override
+  String get alertActionBlock => 'Bloquer';
+
+  @override
+  String get alertActionFefo => 'FEFO';
+
+  @override
+  String get alertActionHandle => 'Traiter';
+
+  @override
+  String get alertActionPlan => 'Prévoir';
+
+  @override
+  String priorityDetail(String code, String date) {
+    return 'Lot $code, expiration $date. Le niveau critique impose une lecture immédiate du détail.';
+  }
+
+  @override
+  String get toVerify => 'à vérifier';
+
+  @override
+  String get toConfirm => 'à confirmer';
+
+  @override
+  String ruleAutoExpiry(int n) {
+    return 'J+$n';
+  }
+
+  @override
+  String supplierDeactivated(String name) {
+    return '$name désactivé.';
+  }
+
+  @override
+  String supplierReactivated(String name) {
+    return '$name réactivé.';
+  }
+
+  @override
+  String get reactivateLabel => 'Réactiver';
+
+  @override
+  String get autoExpiryLabel => 'Expiration auto';
 }

@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 const kInk = Color(0xFF111111);
 const kLine = Color(0xFFDCDCD8);
 const kMuted = Color(0xFF8A8A86);
+const kFaint = Color(0xFFB6B6B2); // web --faint (lowest alert priority)
+const kStable = Color(0xFF3B7D57); // web --stable (active supplier dot)
 const kDanger = Color(0xFFA44333);
 const kPending = Color(0xFFD99A3B);
 

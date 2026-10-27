@@ -68,3 +68,10 @@ class AuthSession {
 /// (wanted disconnexion or unvalidated session server's side
 /// because it has been resumed on another device,goes through `sessionController.value = null`.
 final sessionController = ValueNotifier<AuthSession?>(null);
+
+/// Why the user was sent back to the login screen (shown there as a notice,
+/// like the web's `authNotice`). null = voluntary logout, nothing to say.
+enum LogoutReason { inactivity, sessionExpired }
+
+/// Set just BEFORE `sessionController.value = null`; read and cleared by the login form.
+final logoutReasonNotifier = ValueNotifier<LogoutReason?>(null);

@@ -34,6 +34,8 @@ class ApiService {
   static Future<http.Response> _send(Future<http.Response> Function() request) async {
     final response = await request().timeout(const Duration(seconds: 10));
     if (response.statusCode == 401 && sessionController.value != null) {
+      // Keep an "inactivity" reason if the idle timer already set one.
+      logoutReasonNotifier.value ??= LogoutReason.sessionExpired;
       sessionController.value = null;
       throw const ApiException(ApiError.sessionExpired);
     }
@@ -60,6 +62,24 @@ class ApiService {
   /// duplicate name apart from a generic failure.
   static Map<String, dynamic> _fieldErrors(http.Response r) => r.statusCode == 400 ? _decode(utf8.decode(r.bodyBytes)) : const {};
 
+  /// Like [_decode] but never throws: error bodies can be HTML (proxy 502,
+  /// Django debug page) or empty.
+  static Map<String, dynamic> _safeDecode(http.Response r) {
+    try {
+      return _decode(utf8.decode(r.bodyBytes));
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// DRF field error (`{"email": ["..."]}`) flattened to one string, or null.
+  static String? _fieldMessage(Map<String, dynamic> errors, String field) {
+    final value = errors[field];
+    if (value is List && value.isNotEmpty) return value.map((e) => e.toString()).join(' ');
+    if (value is String && value.isNotEmpty) return value;
+    return null;
+  }
+
   static Future<List<dynamic>> _getList(String path) async {
     final response = await _get(path);
     if (response.statusCode != 200) {
@@ -75,8 +95,8 @@ class ApiService {
 
   static Future<void> checkConnection() async {
     final response = await http
-      .get(Uri.parse('$baseUrl/api/health/'))
-      .timeout(const Duration(seconds: 8));
+        .get(Uri.parse('$baseUrl/api/health/'))
+        .timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) {
       throw ApiException(ApiError.serverUnreachable, statusCode: response.statusCode);
     }
@@ -84,8 +104,8 @@ class ApiService {
 
   static Future<Branding> getBrand() async {
     final response = await http
-      .get(Uri.parse('$baseUrl/api/system/branding/'))
-      .timeout(const Duration(seconds: 8));
+        .get(Uri.parse('$baseUrl/api/system/branding/'))
+        .timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) {
       throw ApiException(ApiError.brandingFetchFailed, statusCode: response.statusCode);
     }
@@ -96,19 +116,32 @@ class ApiService {
   /// (role, permissions...): no need for a second call to /me/.
   static Future<AuthSession> login({required String email, required String password}) async {
     final response = await http
-      .post(
-        Uri.parse('$baseUrl/api/accounts/login/'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email, 'password': password}),
-      )
-      .timeout(const Duration(seconds: 10));
+        .post(
+      Uri.parse('$baseUrl/api/accounts/login/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'password': password}),
+    )
+        .timeout(const Duration(seconds: 10));
 
-    final body = _decode(utf8.decode(response.bodyBytes));
-
+    // 403 = right password but the account can't sign in; the server says why.
+    if (response.statusCode == 403) {
+      throw ApiException(
+        switch (_safeDecode(response)['status']) {
+          'pending' => ApiError.accountPending,
+          'rejected' => ApiError.accountRejected,
+          _ => ApiError.accountDisabled,
+        },
+        statusCode: 403,
+      );
+    }
+    if (response.statusCode == 429) {
+      throw const ApiException(ApiError.tooManyAttempts, statusCode: 429);
+    }
     if (response.statusCode != 200) {
-      throw const ApiException(ApiError.invalidCredentials);
+      throw ApiException(ApiError.invalidCredentials, statusCode: response.statusCode);
     }
 
+    final body = _safeDecode(response);
     final access = body['access']?.toString();
     final refresh = body['refresh']?.toString();
     final userJson = body['user'] as Map<String, dynamic>?;
@@ -123,6 +156,46 @@ class ApiService {
     );
   }
 
+  /// Public "Demande" flow: creates a PENDING account an admin approves later.
+  /// [role] is 'cook' or 'econome' (the server never grants admin here).
+  static Future<void> requestAccount({
+    required String name,
+    required String email,
+    required String password,
+    required String role,
+  }) async {
+    final response = await http
+        .post(
+      Uri.parse('$baseUrl/api/accounts/register/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'name': name, 'email': email, 'password': password, 'role': role}),
+    )
+        .timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 201) return;
+    if (response.statusCode == 429) {
+      throw const ApiException(ApiError.tooManyAttempts, statusCode: 429);
+    }
+
+    final errors = _safeDecode(response);
+    final emailError = _fieldMessage(errors, 'email');
+    if (emailError != null) {
+      // Django: "user with this email already exists." vs "Enter a valid email address."
+      throw ApiException(
+        emailError.contains('exist') ? ApiError.emailAlreadyUsed : ApiError.invalidEmail,
+        statusCode: response.statusCode,
+      );
+    }
+    final passwordError = _fieldMessage(errors, 'password');
+    if (passwordError != null) {
+      throw ApiException(ApiError.passwordRejected, statusCode: response.statusCode, detail: passwordError);
+    }
+    if (errors.containsKey('name')) {
+      throw ApiException(ApiError.emptyFields, statusCode: response.statusCode);
+    }
+    throw ApiException(ApiError.registerFailed, statusCode: response.statusCode);
+  }
+
   // ---------------------------------------------------------------------
   // Authenticated (automatically uses the current session)
   // ---------------------------------------------------------------------
@@ -133,10 +206,15 @@ class ApiService {
     }
   }
 
+  /// Activity heartbeat (web: /api/auth/ping -> /api/accounts/me/). Keeps the
+  /// server session alive while the user works; a 401 logs out through _send.
+  static Future<void> ping() async {
+    await _get('/api/accounts/me/');
+  }
+
   static Future<List<Article>> getArticles() async => (await _getList('/api/articles/')).map((e) => Article.fromJson(e)).toList();
   static Future<List<Category>> getCategories() async => (await _getList('/api/categories/')).map((e) => Category.fromJson(e)).toList();
   static Future<List<Batch>> getBatches() async => (await _getList('/api/batches/')).map((e) => Batch.fromJson(e)).toList();
-  static Future<List<AlertItem>> getAlerts() async => (await _getList('/api/alerts/')).map((e) => AlertItem.fromJson(e)).toList();
   static Future<List<MovementItem>> getMovements() async => (await _getList('/api/movements/')).map((e) => MovementItem.fromJson(e)).toList();
   static Future<List<DeliveryItem>> getDeliveries() async => (await _getList('/api/deliveries/')).map((e) => DeliveryItem.fromJson(e)).toList();
 
@@ -183,6 +261,18 @@ class ApiService {
       body: jsonEncode({'current_password': current, 'new_password': newPassword}),
     ));
 
+    if (response.statusCode == 400) {
+      final detail = _safeDecode(response)['detail']?.toString();
+      throw ApiException(
+        switch (detail) {
+          'Current password incorrect' => ApiError.currentPasswordIncorrect,
+          'Password too short' => ApiError.passwordTooShort,
+          _ => ApiError.passwordRejected, // Django validators: shown as sent
+        },
+        statusCode: 400,
+        detail: detail,
+      );
+    }
     if (response.statusCode != 200) {
       throw ApiException(ApiError.passwordChangeFailed, statusCode: response.statusCode);
     }
@@ -199,11 +289,14 @@ class ApiService {
 
   static Future<List<ManagedUser>> getUsers() async => (await _getList('/api/accounts/')).map((e) => ManagedUser.fromJson(e as Map<String, dynamic>)).toList();
 
-  static Future<ManagedUser> updateUser(int id, {String? role, List<String>? permissions, String? status}) async {
+  /// Status changes must also send [isActive] (like the web): the server's
+  /// token check and login both look at `is_active`.
+  static Future<ManagedUser> updateUser(int id, {String? role, List<String>? permissions, String? status, bool? isActive}) async {
     final body = <String, dynamic>{};
     if (role != null) body['role'] = role;
     if (permissions != null) body['permissions'] = permissions;
     if (status != null) body['status'] = status;
+    if (isActive != null) body['is_active'] = isActive;
 
     final response = await _patch('/api/accounts/$id/', body);
     if (response.statusCode != 200) {
@@ -250,16 +343,26 @@ class ApiService {
   /// id == null -> creation (POST), otherwise update (PATCH).
   static Future<Supplier> saveSupplier({int? id, required Map<String, dynamic> payload}) async {
     final response = id == null
-      ? await _post('/api/suppliers/', payload)
-      : await _patch('/api/suppliers/$id/', payload);
+        ? await _post('/api/suppliers/', payload)
+        : await _patch('/api/suppliers/$id/', payload);
     if (response.statusCode != 200 && response.statusCode != 201) {
       final errors = _fieldErrors(response);
       throw ApiException(
         errors.containsKey('name') ? ApiError.nameAlreadyUsed
-          : errors.containsKey('email') ? ApiError.invalidEmail
-          : ApiError.supplierSaveFailed,
+            : errors.containsKey('email') ? ApiError.invalidEmail
+            : ApiError.supplierSaveFailed,
         statusCode: response.statusCode,
       );
+    }
+    return Supplier.fromJson(_decode(utf8.decode(response.bodyBytes)));
+  }
+
+  /// Web parity: suppliers are deactivated, not deleted (keeps the link on
+  /// past batches and deliveries).
+  static Future<Supplier> setSupplierActive(int id, bool active) async {
+    final response = await _patch('/api/suppliers/$id/', {'is_active': active});
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.supplierSaveFailed, statusCode: response.statusCode);
     }
     return Supplier.fromJson(_decode(utf8.decode(response.bodyBytes)));
   }
@@ -290,7 +393,17 @@ class ApiService {
 
   /// The server has no export endpoint: the backup is assembled client-side
   /// from the existing lists, as raw JSON (nothing lost in model mapping).
-  /// Admin only (/api/accounts/ is admin-only).
+  /// Like the web export, a list the caller may not read (403) is exported
+  /// empty instead of failing the whole backup.
+  static Future<List<dynamic>> _getListOrEmpty(String path) async {
+    try {
+      return await _getList(path);
+    } on ApiException catch (e) {
+      if (e.error == ApiError.sessionExpired) rethrow;
+      return const [];
+    }
+  }
+
   static Future<Map<String, dynamic>> buildBackup() async {
     const sources = {
       'categories': '/api/categories/',
@@ -302,7 +415,7 @@ class ApiService {
       'alerts': '/api/alerts/',
       'users': '/api/accounts/',
     };
-    final lists = await Future.wait(sources.values.map(_getList));
+    final lists = await Future.wait(sources.values.map(_getListOrEmpty));
     final brand = brandingNotifier.value;
     return {
       'format': 'economat-backup',

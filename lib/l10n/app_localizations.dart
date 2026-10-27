@@ -1019,7 +1019,7 @@ abstract class AppLocalizations {
   /// No description provided for @refuseAccountMessage.
   ///
   /// In fr, this message translates to:
-  /// **'La demande de {name} sera définitivement supprimée.'**
+  /// **'La demande de {name} sera refusée : cette personne ne pourra pas se connecter.'**
   String refuseAccountMessage(String name);
 
   /// No description provided for @deleteAccountTitle.
@@ -1435,6 +1435,198 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L\'export a échoué.'**
   String get errorExportFailed;
+
+  /// No description provided for @errorAccountPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte en attente d’approbation admin.'**
+  String get errorAccountPending;
+
+  /// No description provided for @errorAccountRejected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte refusé.'**
+  String get errorAccountRejected;
+
+  /// No description provided for @errorAccountDisabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte désactivé.'**
+  String get errorAccountDisabled;
+
+  /// No description provided for @errorTooManyAttempts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de tentatives. Patientez une minute puis réessayez.'**
+  String get errorTooManyAttempts;
+
+  /// No description provided for @errorEmailAlreadyUsed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un compte existe déjà avec cet e-mail.'**
+  String get errorEmailAlreadyUsed;
+
+  /// No description provided for @errorRegisterFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande non envoyée.'**
+  String get errorRegisterFailed;
+
+  /// No description provided for @errorCurrentPasswordIncorrect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe actuel incorrect.'**
+  String get errorCurrentPasswordIncorrect;
+
+  /// No description provided for @errorPasswordTooShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot de passe doit contenir au moins 8 caractères.'**
+  String get errorPasswordTooShort;
+
+  /// No description provided for @errorPasswordRejected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe refusé : {detail}'**
+  String errorPasswordRejected(String detail);
+
+  /// No description provided for @requestSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande envoyée. Un admin doit approuver le compte.'**
+  String get requestSent;
+
+  /// No description provided for @noticeInactivity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déconnecté après une période d\'inactivité.'**
+  String get noticeInactivity;
+
+  /// No description provided for @noticeSessionExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Session expirée. Veuillez vous reconnecter.'**
+  String get noticeSessionExpired;
+
+  /// No description provided for @alertTypeCritical.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stock critique'**
+  String get alertTypeCritical;
+
+  /// No description provided for @alertTypeLowStock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil bas'**
+  String get alertTypeLowStock;
+
+  /// No description provided for @alertMsgBelowCritical.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} sous seuil critique.'**
+  String alertMsgBelowCritical(String name);
+
+  /// No description provided for @alertMsgActivateNextLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévoir l\'activation d\'un nouveau lot.'**
+  String get alertMsgActivateNextLot;
+
+  /// No description provided for @alertMsgNearThreshold.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} proche du seuil.'**
+  String alertMsgNearThreshold(String name);
+
+  /// No description provided for @alertMsgExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'{code} expiré, sortie bloquée.'**
+  String alertMsgExpired(String code);
+
+  /// No description provided for @alertMsgFefoFirst.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot FEFO à utiliser en priorité.'**
+  String get alertMsgFefoFirst;
+
+  /// No description provided for @alertMsgExpiresSoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'{code} arrive bientôt à expiration.'**
+  String alertMsgExpiresSoon(String code);
+
+  /// No description provided for @alertActionBlock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bloquer'**
+  String get alertActionBlock;
+
+  /// No description provided for @alertActionFefo.
+  ///
+  /// In fr, this message translates to:
+  /// **'FEFO'**
+  String get alertActionFefo;
+
+  /// No description provided for @alertActionHandle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Traiter'**
+  String get alertActionHandle;
+
+  /// No description provided for @alertActionPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévoir'**
+  String get alertActionPlan;
+
+  /// No description provided for @priorityDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot {code}, expiration {date}. Le niveau critique impose une lecture immédiate du détail.'**
+  String priorityDetail(String code, String date);
+
+  /// No description provided for @toVerify.
+  ///
+  /// In fr, this message translates to:
+  /// **'à vérifier'**
+  String get toVerify;
+
+  /// No description provided for @toConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'à confirmer'**
+  String get toConfirm;
+
+  /// No description provided for @ruleAutoExpiry.
+  ///
+  /// In fr, this message translates to:
+  /// **'J+{n}'**
+  String ruleAutoExpiry(int n);
+
+  /// No description provided for @supplierDeactivated.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} désactivé.'**
+  String supplierDeactivated(String name);
+
+  /// No description provided for @supplierReactivated.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} réactivé.'**
+  String supplierReactivated(String name);
+
+  /// No description provided for @reactivateLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réactiver'**
+  String get reactivateLabel;
+
+  /// No description provided for @autoExpiryLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expiration auto'**
+  String get autoExpiryLabel;
 }
 
 class _AppLocalizationsDelegate

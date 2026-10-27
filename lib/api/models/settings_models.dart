@@ -39,12 +39,15 @@ class CategoryRules {
   /// Editable rules only (the name is not edited on this screen).
   /// switch_threshold is sent only in multi-lots so that toggling the mode
   /// back and forth does not overwrite a value stored on the server.
+  /// auto_expiration_days is only editable when the category already has one
+  /// (web: CategorySettingsCard showAutoExpiration).
   Map<String, dynamic> toRulesJson() => {
     'mode': mode,
     'default_threshold': defaultThreshold,
     'critical_threshold': criticalThreshold,
     'soon_expires_days': soonExpiresDays,
     if (isMultiLots) 'switch_threshold': switchThreshold,
+    if (autoExpirationDays != null) 'auto_expiration_days': autoExpirationDays,
   };
 
   CategoryRules copyWith({
@@ -53,6 +56,7 @@ class CategoryRules {
     int? criticalThreshold,
     int? soonExpiresDays,
     int? switchThreshold,
+    int? autoExpirationDays,
   }) => CategoryRules(
     id: id,
     name: name,
@@ -60,16 +64,17 @@ class CategoryRules {
     defaultThreshold: defaultThreshold ?? this.defaultThreshold,
     criticalThreshold: criticalThreshold ?? this.criticalThreshold,
     soonExpiresDays: soonExpiresDays ?? this.soonExpiresDays,
-    autoExpirationDays: autoExpirationDays,
+    autoExpirationDays: autoExpirationDays ?? this.autoExpirationDays,
     switchThreshold: switchThreshold ?? this.switchThreshold,
   );
 
   bool sameRulesAs(CategoryRules o) =>
     mode == o.mode &&
-    defaultThreshold == o.defaultThreshold &&
-    criticalThreshold == o.criticalThreshold &&
-    soonExpiresDays == o.soonExpiresDays &&
-    (!isMultiLots || switchThreshold == o.switchThreshold);
+      defaultThreshold == o.defaultThreshold &&
+      criticalThreshold == o.criticalThreshold &&
+      soonExpiresDays == o.soonExpiresDays &&
+      autoExpirationDays == o.autoExpirationDays &&
+      (!isMultiLots || switchThreshold == o.switchThreshold);
 }
 
 class Supplier {

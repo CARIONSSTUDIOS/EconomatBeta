@@ -41,8 +41,8 @@ class _PasswordFieldState extends State<PasswordField> {
         labelText: t.enter_password,
         border: OutlineInputBorder(),
         suffixIcon: IconButton(
-            onPressed: () => setState(() => hidden = !hidden),
-            icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
+          onPressed: () => setState(() => hidden = !hidden),
+          icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
         ),
       ),
     );
@@ -63,6 +63,15 @@ class _LoginFormState extends State<LoginForm> {
 
   bool isLoading = false;
   Object? error;
+  LogoutReason? notice;
+
+  @override
+  void initState() {
+    super.initState();
+    // Why we landed here (inactivity, expired session): shown once.
+    notice = logoutReasonNotifier.value;
+    logoutReasonNotifier.value = null;
+  }
 
   @override
   void dispose() {
@@ -80,6 +89,7 @@ class _LoginFormState extends State<LoginForm> {
     setState(() {
       isLoading = true;
       error = null;
+      notice = null;
     });
 
     try {
@@ -115,7 +125,14 @@ class _LoginFormState extends State<LoginForm> {
         const SizedBox(height: 32),
         FieldLabel(t.password),
         PasswordField(
-          controller: passwordController, onSubmitted: (_) => login()),
+            controller: passwordController, onSubmitted: (_) => login()),
+        if (notice != null && error == null) ...[
+          const SizedBox(height: 16),
+          Text(
+            notice == LogoutReason.inactivity ? t.noticeInactivity : t.noticeSessionExpired,
+            style: const TextStyle(color: kMuted),
+          ),
+        ],
         if (error != null) ...[
           const SizedBox(height: 16),
           Text(
@@ -151,8 +168,58 @@ class SignUpForm extends StatefulWidget {
 }
 
 class _SignUpFormState extends State<SignUpForm> {
-  String? selected;
-  final roles = ['Agent', 'Manager'];
+  // Server values. Web labels "Agent"/"Gestionnaire" map to cook/econome;
+  // the app shows its own role labels (roleCook / roleSteward).
+  static const _roles = ['cook', 'econome'];
+
+  final nameController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+  String role = 'cook'; // web default: "Agent"
+
+  bool isLoading = false;
+  bool sent = false;
+  Object? error;
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    final name = nameController.text.trim();
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      setState(() => error = const ApiException(ApiError.emptyFields));
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+      error = null;
+      sent = false;
+    });
+
+    try {
+      await ApiService.requestAccount(name: name, email: email, password: password, role: role);
+      if (!mounted) return;
+      nameController.clear();
+      emailController.clear();
+      passwordController.clear();
+      setState(() => sent = true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = e);
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  String _roleLabel(AppLocalizations t, String r) => r == 'econome' ? t.roleSteward : t.roleCook;
 
   @override
   Widget build(BuildContext context) {
@@ -162,46 +229,48 @@ class _SignUpFormState extends State<SignUpForm> {
       children: [
         FieldLabel(t.name),
         TextField(
-            decoration: InputDecoration(
-              labelText: t.enter_name, border: OutlineInputBorder(),)
+          controller: nameController,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
+          decoration: InputDecoration(labelText: t.enter_name, border: const OutlineInputBorder()),
         ),
-        const SizedBox(height: 32,),
+        const SizedBox(height: 32),
         FieldLabel(t.email),
         TextField(
-            keyboardType: TextInputType.emailAddress,
-            decoration: InputDecoration(
-              labelText: t.enter_mail, border: OutlineInputBorder(),)
+          controller: emailController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+          decoration: InputDecoration(labelText: t.enter_mail, border: const OutlineInputBorder()),
         ),
-        const SizedBox(height: 32,),
+        const SizedBox(height: 32),
         FieldLabel(t.password),
-        PasswordField(), // Password controller & submission tu add
-        const SizedBox(height: 32,),
+        PasswordField(controller: passwordController, onSubmitted: (_) => submit()),
+        const SizedBox(height: 32),
         FieldLabel(t.requested_role),
         DropdownButtonFormField<String>(
-          initialValue: selected,
+          initialValue: role,
           isExpanded: true,
-          decoration: InputDecoration(
-            labelText: "Role",
-            border: OutlineInputBorder(),
-          ),
-          items: roles
-              .map((o) => DropdownMenuItem(value: o, child: Text(o)))
-              .toList(),
-          onChanged: (v) => setState(() => selected = v),
+          decoration: InputDecoration(labelText: t.role, border: const OutlineInputBorder()),
+          items: _roles.map((r) => DropdownMenuItem(value: r, child: Text(_roleLabel(t, r)))).toList(),
+          onChanged: isLoading ? null : (v) => setState(() => role = v ?? role),
         ),
-        const SizedBox(height: 24,),
+        if (error != null) ...[
+          const SizedBox(height: 16),
+          Text(t.apiError(error!), style: const TextStyle(color: Colors.red)),
+        ],
+        if (sent) ...[
+          const SizedBox(height: 16),
+          Text(t.requestSent, style: const TextStyle(color: kMuted)),
+        ],
+        const SizedBox(height: 24),
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: null,
-            child: /*isLoading
-              ? const SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(strokeWidth: 2,),
-          )
-              : */
-            Text(t.send_request),
+            onPressed: isLoading ? null : submit,
+            child: isLoading
+                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(t.send_request),
           ),
         ),
       ],
@@ -248,17 +317,17 @@ class _AuthPageState extends State<AuthPage> {
                     ],
                   ),
                   child: Column(
-                    children: [
-                      AuthTabs(
-                        showLogin: showLogin,
-                        onChanged: (v) => setState(() => showLogin = v)
-                      ),
-                      const SizedBox(height: 32),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 0),
-                        child: showLogin ? const LoginForm() : const SignUpForm(),
-                      ),
-                    ]),
+                      children: [
+                        AuthTabs(
+                            showLogin: showLogin,
+                            onChanged: (v) => setState(() => showLogin = v)
+                        ),
+                        const SizedBox(height: 32),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 0),
+                          child: showLogin ? const LoginForm() : const SignUpForm(),
+                        ),
+                      ]),
                 );
 
                 return Center(
@@ -267,18 +336,18 @@ class _AuthPageState extends State<AuthPage> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1100),
                       child: wide
-                        ? Row(children: [
-                          const Expanded(flex: 5, child: BrandPanel()),
-                          const SizedBox(width: 64),
-                          Expanded(flex: 5, child: card),
-                          ])
-                        : Column(
-                            children: [
-                              card,
-                              const SizedBox(height: 48),
-                              const BrandPanel(),
-                            ],
-                          ),
+                          ? Row(children: [
+                        const Expanded(flex: 5, child: BrandPanel()),
+                        const SizedBox(width: 64),
+                        Expanded(flex: 5, child: card),
+                      ])
+                          : Column(
+                        children: [
+                          card,
+                          const SizedBox(height: 48),
+                          const BrandPanel(),
+                        ],
+                      ),
                     ),
                   ),
                 );

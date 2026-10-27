@@ -17,40 +17,40 @@ import 'package:image_picker/image_picker.dart';
 
 Future<void> showProfilePanel(BuildContext context, {required VoidCallback onLogout}) {
   return showGeneralDialog(
-    context: context,
-    barrierLabel: 'Profile',
-    barrierColor: Colors.black.withAlpha(90),
-    barrierDismissible: false,
-    transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (_, _, _) {
-      return Stack(
-        children: [
-          // Screen blur behind the panel
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: 8,
-                sigmaY: 8,
-              ),
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.15),
+      context: context,
+      barrierLabel: 'Profile',
+      barrierColor: Colors.black.withAlpha(90),
+      barrierDismissible: true, // enables Esc (the tap-outside is handled by the panel)
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (_, _, _) {
+        return Stack(
+          children: [
+            // Screen blur behind the panel
+            Positioned.fill(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: 8,
+                  sigmaY: 8,
+                ),
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.15),
+                ),
               ),
             ),
+            _ProfilePanel(onLogout: onLogout),
+          ],
+        );
+      },
+      transitionBuilder: (_, anim, _, child) {
+        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
+            child: child,
           ),
-          _ProfilePanel(onLogout: onLogout),
-        ],
-      );
-    },
-    transitionBuilder: (_, anim, _, child) {
-      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
-          child: child,
-        ),
-      );
-    }
+        );
+      }
   );
 }
 
@@ -262,11 +262,11 @@ class _ProfilePanelState extends State<_ProfilePanel> {
               OutlinedButton.icon(
                 style: hoverFillStyle(),
                 onPressed: (user.photoUrl == null || user.photoUrl!.isEmpty || isDeletingPhoto)
-                  ? null
-                  : _deletePhoto,
+                    ? null
+                    : _deletePhoto,
                 icon: isDeletingPhoto
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.delete_outline, size: 16),
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.delete_outline, size: 16),
                 label: Text(t.deletePhoto.toUpperCase()),
               ),
             ]),
@@ -290,22 +290,19 @@ class _ProfilePanelState extends State<_ProfilePanel> {
               ),
             ],
             const SizedBox(height: 24),
-            user.isAdmin
-              ? StatStrip(columns: 3, cells: [
-                  _LabelValue(label: t.role, value: _roleLabel(t, user.role)),
-                  _LabelValue(label: t.status, value: _statusLabel(t, user.status)),
-                  _LabelValue(label: t.rights, value: user.effectivePermissions.length.toString()),
-                ])
-              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  StatStrip(columns: 2, cells: [
-                    _LabelValue(label: t.role, value: _roleLabel(t, user.role)),
-                    _LabelValue(label: t.status, value: _statusLabel(t, user.status)),
-                  ]),
-                  const SizedBox(height: 20),
-                  Text(t.activeRights.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
-                  const SizedBox(height: 12),
-                  _PermissionsGrid(permissions: user.effectivePermissions),
-                ]),
+            // Web: Role / Status / Rights for everyone, then the rights list
+            // for non-admins (admins have them all).
+            StatStrip(columns: 3, cells: [
+              _LabelValue(label: t.role, value: _roleLabel(t, user.role)),
+              _LabelValue(label: t.status, value: _statusLabel(t, user.status)),
+              _LabelValue(label: t.rights, value: user.effectivePermissions.length.toString()),
+            ]),
+            if (!user.isAdmin && user.effectivePermissions.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Text(t.activeRights.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
+              const SizedBox(height: 12),
+              _PermissionsGrid(permissions: user.effectivePermissions),
+            ],
             const SizedBox(height: 28),
             Text(t.passwordSection.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
             const SizedBox(height: 12),
@@ -341,8 +338,8 @@ class _ProfilePanelState extends State<_ProfilePanel> {
                 style: hoverFillStyle(),
                 onPressed: (passwordReady && !isChangingPassword) ? _changePassword : null,
                 icon: isChangingPassword
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.vpn_key_outlined, size: 16),
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.vpn_key_outlined, size: 16),
                 label: Text(t.modify.toUpperCase()),
               ),
             ),
@@ -485,8 +482,8 @@ class _CropSection extends StatelessWidget {
             style: hoverFillStyle(),
             onPressed: onValidate,
             child: isSaving
-              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(t.validate.toUpperCase()),
+                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(t.validate.toUpperCase()),
           ),
         ]),
       ]),

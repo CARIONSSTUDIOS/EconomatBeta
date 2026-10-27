@@ -494,7 +494,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String refuseAccountMessage(String name) {
-    return 'The request from $name will be permanently deleted.';
+    return 'The request from $name will be refused: this person won\'t be able to sign in.';
   }
 
   @override
@@ -723,4 +723,121 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorExportFailed => 'Export failed.';
+
+  @override
+  String get errorAccountPending => 'Account awaiting admin approval.';
+
+  @override
+  String get errorAccountRejected => 'Account refused.';
+
+  @override
+  String get errorAccountDisabled => 'Account disabled.';
+
+  @override
+  String get errorTooManyAttempts =>
+      'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get errorEmailAlreadyUsed =>
+      'An account already exists with this e-mail.';
+
+  @override
+  String get errorRegisterFailed => 'Request not sent.';
+
+  @override
+  String get errorCurrentPasswordIncorrect => 'Current password is incorrect.';
+
+  @override
+  String get errorPasswordTooShort =>
+      'The password must be at least 8 characters long.';
+
+  @override
+  String errorPasswordRejected(String detail) {
+    return 'Password rejected: $detail';
+  }
+
+  @override
+  String get requestSent => 'Request sent. An admin must approve the account.';
+
+  @override
+  String get noticeInactivity => 'Logged out after a period of inactivity.';
+
+  @override
+  String get noticeSessionExpired => 'Session expired. Please sign in again.';
+
+  @override
+  String get alertTypeCritical => 'Critical stock';
+
+  @override
+  String get alertTypeLowStock => 'Low threshold';
+
+  @override
+  String alertMsgBelowCritical(String name) {
+    return '$name is below the critical level.';
+  }
+
+  @override
+  String get alertMsgActivateNextLot => 'Plan to activate a new batch.';
+
+  @override
+  String alertMsgNearThreshold(String name) {
+    return '$name is close to its threshold.';
+  }
+
+  @override
+  String alertMsgExpired(String code) {
+    return '$code expired, release blocked.';
+  }
+
+  @override
+  String get alertMsgFefoFirst => 'FEFO batch: use it first.';
+
+  @override
+  String alertMsgExpiresSoon(String code) {
+    return '$code expires soon.';
+  }
+
+  @override
+  String get alertActionBlock => 'Block';
+
+  @override
+  String get alertActionFefo => 'FEFO';
+
+  @override
+  String get alertActionHandle => 'Handle';
+
+  @override
+  String get alertActionPlan => 'Plan';
+
+  @override
+  String priorityDetail(String code, String date) {
+    return 'Batch $code, expiry $date. The critical level calls for an immediate look at the details.';
+  }
+
+  @override
+  String get toVerify => 'to check';
+
+  @override
+  String get toConfirm => 'to confirm';
+
+  @override
+  String ruleAutoExpiry(int n) {
+    return 'D+$n';
+  }
+
+  @override
+  String supplierDeactivated(String name) {
+    return '$name deactivated.';
+  }
+
+  @override
+  String supplierReactivated(String name) {
+    return '$name reactivated.';
+  }
+
+  @override
+  String get reactivateLabel => 'Reactivate';
+
+  @override
+  String get autoExpiryLabel => 'Auto expiry';
 }

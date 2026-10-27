@@ -3,18 +3,18 @@ import 'dart:ui';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/dashboard_models.dart';
+import 'package:economat/api/stock_rules.dart';
+import 'package:economat/components/widgets/alert_labels.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
 
-
 Future<void> showAlertsPanel(BuildContext context) {
-
   return showGeneralDialog(
     context: context,
     barrierLabel: 'Alerts',
     barrierColor: Colors.transparent,
-    barrierDismissible: false,
+    barrierDismissible: true, // enables Esc (the tap-outside is handled below)
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (_, _, _) {
       return Stack(
@@ -22,13 +22,8 @@ Future<void> showAlertsPanel(BuildContext context) {
           // Screen blur behind the panel
           Positioned.fill(
             child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: 8,
-                sigmaY: 8,
-              ),
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.15),
-              ),
+              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+              child: Container(color: Colors.black.withValues(alpha: 0.15)),
             ),
           ),
           const _AlertsPanel(),
@@ -36,17 +31,11 @@ Future<void> showAlertsPanel(BuildContext context) {
       );
     },
     transitionBuilder: (_, anim, _, child) {
-      final curved = CurvedAnimation(
-        parent: anim,
-        curve: Curves.easeOut,
-      );
+      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0.06, 0),
-            end: Offset.zero,
-          ).animate(curved),
+          position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
           child: child,
         ),
       );
@@ -61,33 +50,35 @@ class _AlertsPanel extends StatefulWidget {
 }
 
 class _AlertsPanelState extends State<_AlertsPanel> {
-  List<ActionItem>? items;
+  List<StockAlert>? alerts;
   Object? error;
-  bool isLoading = true;
-  ActionSeverity? filter;
-  
+  AlertPriority? filter; // null = all
+
   @override
   void initState() {
     super.initState();
     _load();
   }
-  
+
   Future<void> _load() async {
-    setState(() => isLoading = true);
+    setState(() => error = null);
     try {
-      final results = await Future.wait([ApiService.getArticles(), ApiService.getBatches()]);
+      final results = await Future.wait([
+        ApiService.getArticles(),
+        ApiService.getBatches(),
+        ApiService.getCategories(),
+      ]);
+      final computed = generateStockAlerts(
+        articles: results[0] as List<Article>,
+        batches: results[1] as List<Batch>,
+        categories: results[2] as List<Category>,
+      );
+      stockAlertsNotifier.value = computed; // keeps the bell badge in sync
       if (!mounted) return;
-      setState(() {
-        items = buildActionItems(articles: results[0] as List<Article>, batches: results[1] as List<Batch>);
-        error = null;
-        isLoading = true;
-      });
+      setState(() => alerts = computed);
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        error = e;
-        isLoading = false;
-      });
+      setState(() => error = e);
     }
   }
 
@@ -96,15 +87,13 @@ class _AlertsPanelState extends State<_AlertsPanel> {
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 700;
       return Stack(children: [
-        // Clickable opaque background: tapping here closes the panel.
+        // Clickable background: tapping outside the panel closes it.
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.of(context).pop(),
           ),
         ),
-        // The panel, painted on top: a tap on it is intercepted here
-        // and therefore never reaches the underlying GestureDetector.
         Align(
           alignment: wide ? Alignment.centerRight : Alignment.center,
           child: Material(
@@ -120,162 +109,67 @@ class _AlertsPanelState extends State<_AlertsPanel> {
     });
   }
 
-  Widget _buildContent(BuildContext content) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final heigh = constraints.maxHeight >= 600;
-      final t = AppLocalizations.of(context)!;
+  Widget _buildContent(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final all = alerts;
 
-      if (isLoading && items == null) {
-        if (heigh) {
-          return const Center(child: CircularProgressIndicator());
-        } else {
-          return const Column(children: [_Header(), Expanded(child: Center(child: CircularProgressIndicator()))]);
-        }
-      }
-      if (error != null && items == null) {
-        if (heigh) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(t.apiError(error!), textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                ElevatedButton(onPressed: _load, child: Text(t.retry)),
-              ]),
-            ),
-          );
-        } else {
-          return Column(children: [
-            const _Header(),
-            Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(t.apiError(error!), textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    ElevatedButton(onPressed: _load, child: Text(t.retry)),
-                  ]),
-                ),
-              ),
-            ),
-          ]);
-        }
-      }
+    final Widget body;
+    if (all == null && error == null) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (all == null) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(t.apiError(error!), textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(onPressed: _load, child: Text(t.retry)),
+          ]),
+        ),
+      );
+    } else {
+      int count(AlertPriority p) => all.where((a) => a.priority == p).length;
+      final filtered = filter == null ? all : all.where((a) => a.priority == filter).toList();
 
-      final all = items!;
-      final blocking = all.where((i) => i.severity == ActionSeverity.blocking).toList();
-      final urgent = all.where((i) => i.severity == ActionSeverity.urgent).toList();
-      final attention = all.where((i) => i.severity == ActionSeverity.attention).toList();
-      final filtered = switch (filter) {
-        ActionSeverity.blocking => blocking,
-        ActionSeverity.urgent => urgent,
-        ActionSeverity.attention => attention,
-        null => all,
-      };
-
-      if (heigh) {
-        return Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 16, 0),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.alertsEyebrow.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
-                  const SizedBox(height: 4),
-                  Text(t.actionQueue, style: const TextStyle(fontSize: 22)),
-                ]),
-              ),
-              _CloseButton(onTap: () => Navigator.of(context).pop()),
-            ]),
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        children: [
+          _PriorityCounters(
+            blocking: count(AlertPriority.blocking),
+            urgent: count(AlertPriority.urgent),
+            attention: count(AlertPriority.attention),
+            selected: filter,
+            onSelected: (v) => setState(() => filter = v),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-            child: _ActionCounters(blocking: blocking.length, urgent: urgent.length, attention: attention.length, selected: filter, onSelected: (v) => setState(() => filter = v)),
+          if (all.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _NextActionCard(alert: all.first),
+          ],
+          const SizedBox(height: 20),
+          _FilterTabs(
+            selected: filter,
+            shownCount: filtered.length,
+            onSelected: (v) => setState(() => filter = v),
           ),
-          if (all.isNotEmpty)
+          Divider(height: 17, color: kLine),
+          if (filtered.isEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: _NextActionCard(item: all.first),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-            child: _FilterTabs(
-              allCount: all.length,
-              blockingCount: blocking.length,
-              urgentCount: urgent.length,
-              attentionCount: urgent.length,
-              selected: filter,
-              onSelected: (v) => setState(() => filter = v),
-            ),
-          ),
-          const Divider(height: 17, color: kLine),
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(child: Text(t.noAlerts, style: const TextStyle(color: kMuted)))
-                : ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              itemCount: filtered.length,
-              separatorBuilder: (_, _) => const Divider(height: 1, color: kLine),
-              itemBuilder: (_, i) => _ActionRow(item: filtered[i]),
-            ),
-          ),
-        ]);
-      } else {
-        return Column(children: [
-          const _Header(),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: Column(children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                  child: _ActionCounters(
-                    blocking: blocking.length,
-                    urgent: urgent.length,
-                    attention: attention.length,
-                    selected: filter,
-                    onSelected: (v) => setState(() => filter = v
-                  )),
-                ),
-                if (all.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                    child: _NextActionCard(item: all.first),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                  child: _FilterTabs(
-                    allCount: all.length,
-                    blockingCount: blocking.length,
-                    urgentCount: urgent.length,
-                    attentionCount: urgent.length,
-                    selected: filter,
-                    onSelected: (v) => setState(() => filter = v),
-                  ),
-                ),
-                const Padding(padding: EdgeInsets.only(top: 17), child: Divider(height: 1, color: kLine)),
-                if (filtered.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    child: Center(child: Text(t.noAlerts, style: const TextStyle(color: kMuted))),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(children: [
-                      for (final item in filtered) ...[
-                        _ActionRow(item: item),
-                        if (item != filtered.last) const Divider(height: 1, color: kLine),
-                      ],
-                    ]),
-                  ),
-              ]),
-            ),
-          ),
-        ]);
-      }
-    });
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: Text(t.stockCoverageOk, style: TextStyle(color: kMuted))),
+            )
+          else
+            for (var i = 0; i < filtered.length; i++) ...[
+              _AlertRow(alert: filtered[i]),
+              if (i < filtered.length - 1) Divider(height: 1, color: kLine),
+            ],
+        ],
+      );
+    }
+
+    return Column(children: [
+      const _Header(),
+      Expanded(child: body),
+    ]);
   }
 }
 
@@ -289,7 +183,7 @@ class _Header extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t.alertsEyebrow.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
+            Text(t.alertsEyebrow.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
             const SizedBox(height: 4),
             Text(t.actionQueue, style: const TextStyle(fontSize: 22)),
           ]),
@@ -300,37 +194,41 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _ActionCounters extends StatelessWidget {
-  const _ActionCounters({required this.blocking, required this.urgent, required this.attention, required this.selected, required this.onSelected});
+/// The 3 counters double as filters (tap again to clear), like the web.
+class _PriorityCounters extends StatelessWidget {
+  const _PriorityCounters({
+    required this.blocking, required this.urgent, required this.attention,
+    required this.selected, required this.onSelected,
+  });
   final int blocking;
   final int urgent;
   final int attention;
-  final ActionSeverity? selected;
-  final ValueChanged<ActionSeverity?> onSelected;
+  final AlertPriority? selected;
+  final ValueChanged<AlertPriority?> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     return IntrinsicHeight(
-      child: Row(children: [
-        Expanded(child: _cell(ActionSeverity.blocking, blocking, t.tabBlocking)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: _cell(AlertPriority.blocking, blocking, t.tabBlocking)),
         const SizedBox(width: 1),
-        Expanded(child: _cell(ActionSeverity.urgent, urgent, t.tabUrgent)),
+        Expanded(child: _cell(AlertPriority.urgent, urgent, t.tabUrgent)),
         const SizedBox(width: 1),
-        Expanded(child: _cell(ActionSeverity.attention, attention, t.kpiToWatch)),
+        Expanded(child: _cell(AlertPriority.attention, attention, t.kpiToWatch)),
       ]),
     );
   }
 
-  Widget _cell(ActionSeverity severity, int value, String label) {
-    final dark = selected == severity;
+  Widget _cell(AlertPriority priority, int value, String label) {
+    final dark = selected == priority;
     return InkWell(
-      onTap: () => onSelected(dark ? null : severity),
+      onTap: () => onSelected(dark ? null : priority),
       child: Container(
         color: dark ? kInk : const Color(0xFFF4F4F2),
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value.toString(), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w200, color: dark ? Colors.white : kInk)),
+          Text('$value', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w200, color: dark ? Colors.white : kInk)),
           const SizedBox(height: 4),
           Text(label.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.2, color: dark ? Colors.white70 : kMuted)),
         ]),
@@ -339,51 +237,42 @@ class _ActionCounters extends StatelessWidget {
   }
 }
 
-String _tagLabel(AppLocalizations t, String kind) => switch(kind) {
-  'expired' => t.expiredProduct,
-  'expiring' => t.expiringSoon,
-  'outOfStock' => t.outOfStockTag,
-  _ => t.lowStockTag,
-};
-
-String _formatDate(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-
+/// Web "Prochaine action": the most urgent alert.
 class _NextActionCard extends StatelessWidget {
-  const _NextActionCard ({required this.item});
-  final ActionItem item;
-
-  static String _detail(AppLocalizations t, ActionItem i) => switch (i.kind) {
-    'expired' => t.watchExpiredDetail(i.batchCode ?? '', -(i.daysLeft ?? 0)),
-    'expiring' => t.watchExpiringDetail(i.batchCode ?? '', i.daysLeft ?? 0),
-    'outOfStock' => t.outOfStockDetail(i.articleName),
-    _ => t.lowStockDetail(i.articleName, i.remaining ?? 0, i.unit),
-  };
+  const _NextActionCard({required this.alert});
+  final StockAlert alert;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final batch = alert.batch;
+    final unit = alert.article.unit;
+    final muted = TextStyle(fontSize: 12, color: kMuted);
     return Container(
       decoration: BoxDecoration(border: Border.all(color: kLine)),
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.nextAction.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+        Text(t.nextAction.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
         const SizedBox(height: 8),
-        Text(item.articleName, style: const TextStyle(fontSize: 22)),
+        Text(alert.article.name, style: const TextStyle(fontSize: 22)),
         const SizedBox(height: 8),
-        Text(_detail(t, item), style: const TextStyle(fontSize: 13, color: kMuted)),
+        Text(alertMessage(t, alert), style: TextStyle(fontSize: 13, color: kMuted)),
         const SizedBox(height: 12),
         Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(border: Border.all(color: kInk)),
-            child: Text(_tagLabel(t, item.kind).toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1)),
+            child: Text(alertTypeLabel(t, alert.kind).toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1)),
           ),
-          if (item.remaining != null)
-            Text('${item.remaining} ${item.unit} ${t.remaining.toLowerCase()}', style: const TextStyle(fontSize: 12, color: kMuted)),
-          if (item.expiryDate != null)
-            Text('${t.expiryShort} ${_formatDate(item.expiryDate!)}', style: const TextStyle(fontSize: 12, color: kMuted)),
-          if (item.threshold != null)
-            Text('${t.threshold} : ${item.threshold} ${item.unit}', style: const TextStyle(fontSize: 12, color: kMuted)),
+          // Web: the batch's remaining quantity when there is a batch, else the product's.
+          Text(
+            batch != null
+                ? '${batch.quantity} $unit ${t.remaining.toLowerCase()}'
+                : '${alert.productQuantity} $unit',
+            style: muted,
+          ),
+          if (batch?.expiryDate != null)
+            Text('${t.expiryShort} ${formatDay(context, batch!.expiryDate!)}', style: muted),
         ]),
       ]),
     );
@@ -391,36 +280,23 @@ class _NextActionCard extends StatelessWidget {
 }
 
 class _FilterTabs extends StatelessWidget {
-  const _FilterTabs ({
-    required this.allCount, required this.blockingCount, required this.urgentCount,
-    required this.attentionCount, required this.selected, required this.onSelected,
-  });
-  final int allCount;
-  final int blockingCount;
-  final int urgentCount;
-  final int attentionCount;
-  final ActionSeverity? selected;
-  final ValueChanged<ActionSeverity?> onSelected;
+  const _FilterTabs({required this.selected, required this.shownCount, required this.onSelected});
+  final AlertPriority? selected;
+  final int shownCount;
+  final ValueChanged<AlertPriority?> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final selectedCount = switch (selected) {
-      ActionSeverity.blocking => blockingCount,
-      ActionSeverity.urgent => urgentCount,
-      ActionSeverity.attention => attentionCount,
-      null => allCount,
-    };
     return Row(children: [
       Expanded(
         child: Wrap(spacing: 20, children: [
           _tab(t.allTab, selected == null, () => onSelected(null)),
-          _tab(t.tabBlocking, selected == ActionSeverity.blocking, () => onSelected(ActionSeverity.blocking)),
-          _tab(t.tabUrgent, selected == ActionSeverity.urgent, () => onSelected(ActionSeverity.urgent)),
-          _tab(t.tabAttention, selected == ActionSeverity.attention, () => onSelected(ActionSeverity.attention)),
+          for (final p in AlertPriority.values)
+            _tab(alertPriorityLabel(t, p), selected == p, () => onSelected(p)),
         ]),
       ),
-      Text(selectedCount.toString(), style: const TextStyle(fontSize: 12, color: kMuted)),
+      Text('$shownCount', style: TextStyle(fontSize: 12, color: kMuted)),
     ]);
   }
 
@@ -428,45 +304,51 @@ class _FilterTabs extends StatelessWidget {
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(label.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1, fontWeight: active ? FontWeight.w700 : FontWeight.w400, color: active ? kInk : kMuted)),
+      child: Text(
+        label.toUpperCase(),
+        style: TextStyle(
+          fontSize: 11,
+          letterSpacing: 1,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+          color: active ? kInk : kMuted,
+        ),
+      ),
     ),
   );
 }
 
-class _ActionRow extends StatelessWidget {
-  const _ActionRow ({required this.item});
-  final ActionItem item;
-
-  static String _subtitle(AppLocalizations t, ActionItem i) {
-    final tag = _tagLabel(t, i.kind);
-    return i.batchCode != null ? '${i.batchCode} · $tag' : tag;
-  }
-
-  static String _badgeLabel(AppLocalizations t, ActionSeverity s) => switch(s) {
-    ActionSeverity.blocking => t.tabBlocking,
-    ActionSeverity.urgent => t.tabUrgent,
-    ActionSeverity.attention => t.tabAttention,
-  };
+/// Web row: priority bar, name + priority, "code · type — message", action.
+class _AlertRow extends StatelessWidget {
+  const _AlertRow({required this.alert});
+  final StockAlert alert;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final code = alert.batch?.displayCode;
+    final detail = '${code != null ? '$code · ' : ''}${alertTypeLabel(t, alert.kind)} — ${alertMessage(t, alert)}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(children: [
-        Container(width: 3, height: 36, color: item.severity == ActionSeverity.blocking ? kInk : kLine),
+        Container(width: 2, height: 40, color: alertPriorityColor(alert.priority)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.articleName, style: const TextStyle(fontSize: 15)),
-            Text(_subtitle(t, item), style: const TextStyle(fontSize: 12, color: kMuted)),
+            Row(children: [
+              Flexible(
+                child: Text(alert.article.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
+              ),
+              const SizedBox(width: 8),
+              Text(alertPriorityLabel(t, alert.priority).toUpperCase(),
+                  style: TextStyle(fontSize: 9, letterSpacing: 1.2, color: kMuted)),
+            ]),
+            const SizedBox(height: 2),
+            Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: kMuted)),
           ]),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(border: Border.all(color: kLine)),
-          child: Text(_badgeLabel(t, item.severity).toUpperCase(), style: const TextStyle(fontSize: 9, letterSpacing: 1, color: kMuted)),
-        ),
+        const SizedBox(width: 12),
+        Text(alertActionLabel(t, alert.kind).toUpperCase(),
+            style: TextStyle(fontSize: 9, letterSpacing: 1.2, color: kMuted)),
       ]),
     );
   }
@@ -486,7 +368,7 @@ class _CloseButton extends StatelessWidget {
         height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
-        child: const Icon(Icons.close, size: 18, color: kInk),
+        child: Icon(Icons.close, size: 18, color: kInk),
       ),
     ),
   );

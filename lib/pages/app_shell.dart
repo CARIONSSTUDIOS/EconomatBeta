@@ -1,5 +1,7 @@
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/session.dart';
+import 'package:economat/api/session_lifecycle.dart';
+import 'package:economat/api/stock_rules.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/api/locale_notifier.dart';
 import 'package:economat/l10n/app_localizations.dart';
@@ -21,31 +23,24 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int index = 0;
-  int unreadAlerts = 0;
   int pendingAccountsCount = 0;
-
-  final _pages = const [
-    DashboardPage(),
-    Center(child: Text('Livraison - to build')),
-    Center(child: Text('Stock - to build')),
-    Center(child: Text('Scan - to build')),
-  ];
 
   @override
   void initState() {
     super.initState();
-    _refreshAlertsBadge();
+    // The user object changes in place (photo, permissions): redraw the top bar.
+    sessionController.addListener(_onSessionUpdated);
     _refreshAccountsBadge();
   }
 
-  Future<void> _refreshAlertsBadge() async {
-    try {
-      final alerts = await ApiService.getAlerts();
-      if (!mounted) return;
-      setState(() => unreadAlerts = alerts.where((a) => !a.read).length);
-    } catch (_) {
-      // It's no big deal for a simple badge.
-    }
+  @override
+  void dispose() {
+    sessionController.removeListener(_onSessionUpdated);
+    super.dispose();
+  }
+
+  void _onSessionUpdated() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _refreshAccountsBadge() async {
@@ -60,10 +55,8 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  Future<void> _openAlerts() async {
-    await showAlertsPanel(context);
-    _refreshAlertsBadge();
-  }
+  // The bell badge follows stockAlertsNotifier (dashboard poll + alerts panel).
+  Future<void> _openAlerts() => showAlertsPanel(context);
 
   Future<void> _openAccounts() async {
     await showAccountsPanel(context);
@@ -72,8 +65,7 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _openSettings() async {
     await showSettingsPanel(context);
-    // A database reset removes alerts and non-admin accounts: resync the badges.
-    _refreshAlertsBadge();
+    // A database reset removes non-admin accounts: resync the badge.
     _refreshAccountsBadge();
   }
 
@@ -84,21 +76,25 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
-  Future<void> _logout() async {
-    try {
-      await ApiService.logout();
-    } catch (_) {
-      // No big deal: we delete the local session in any case.
-    } finally {
-      sessionController.value = null; // -> main.dart returns to AuthPage
-    }
-  }
+  Future<void> _logout() => SessionLifecycle.logout(); // voluntary: no notice
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final user = sessionController.value?.user;
     final topPadding = MediaQuery.of(context).padding.top;
+    // Web parity: Delivery tab needs validate_deliveries, Settings needs
+    // manage_categories or edit_thresholds (admins always pass).
+    final canDeliver = user?.hasAnyPermission(const ['validate_deliveries']) ?? false;
+    final canSettings = user?.hasAnyPermission(const ['manage_categories', 'edit_thresholds']) ?? false;
+    final tabs = <({IconData icon, String label, Widget page})>[
+      (icon: Icons.grid_view_outlined, label: t.navDashboard, page: const DashboardPage()),
+      if (canDeliver)
+        (icon: Icons.local_shipping_outlined, label: t.navDelivery, page: const Center(child: Text('Livraison - to build'))),
+      (icon: Icons.inventory_2_outlined, label: t.navStock, page: const Center(child: Text('Stock - to build'))),
+      (icon: Icons.camera_alt_outlined, label: t.navScan, page: const Center(child: Text('Scan - to build'))),
+    ];
+    final current = index.clamp(0, tabs.length - 1);
     return LayoutBuilder(builder: (context, constraints) {
       final wide = constraints.maxWidth >= 700;
       return Scaffold(
@@ -123,7 +119,7 @@ class _AppShellState extends State<AppShell> {
                       onTap: () => localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr'),
                     ),
                     const SizedBox(width: 8),
-                    _BellButton(count: unreadAlerts, onTap: _openAlerts),
+                    _BellButton(onTap: _openAlerts),
                     const SizedBox(width: 8),
                     if (user?.isAdmin == true) ...[
                       _AccountsButton(
@@ -132,11 +128,13 @@ class _AppShellState extends State<AppShell> {
                       ),
                       const SizedBox(width: 8),
                     ],
-                    _SquareIconButton(
-                      icon: Icons.settings_outlined,
-                      onTap: _openSettings,
-                    ),
-                    const SizedBox(width: 8),
+                    if (canSettings) ...[
+                      _SquareIconButton(
+                        icon: Icons.settings_outlined,
+                        onTap: _openSettings,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     if (user != null) _ProfileMenu(user: user, onTap: _openProfile),
                   ],
                   if (!wide) ...[
@@ -154,7 +152,7 @@ class _AppShellState extends State<AppShell> {
                               onTap: () => localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr'),
                             ),
                             const SizedBox(width: 8),
-                            _BellButton(count: unreadAlerts, onTap: _openAlerts),
+                            _BellButton(onTap: _openAlerts),
                             const SizedBox(width: 8),
                             if (user?.isAdmin == true) ...[
                               _AccountsButton(
@@ -163,10 +161,11 @@ class _AppShellState extends State<AppShell> {
                               ),
                               const SizedBox(width: 8),
                             ],
-                            _SquareIconButton(
-                              icon: Icons.settings_outlined,
-                              onTap: _openSettings,
-                            ),
+                            if (canSettings)
+                              _SquareIconButton(
+                                icon: Icons.settings_outlined,
+                                onTap: _openSettings,
+                              ),
                           ]),
                         ),
                       ),
@@ -179,17 +178,14 @@ class _AppShellState extends State<AppShell> {
             ),
           ),
         ),
-        body: IndexedStack(index: index, children: _pages),
+        body: IndexedStack(index: current, children: [for (final tab in tabs) tab.page]),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: index,
+          selectedIndex: current,
           onDestinationSelected: (i) => setState(() => index = i),
           backgroundColor: Colors.white,
           indicatorColor: const Color(0xFFF4F4F2),
           destinations: [
-            NavigationDestination(icon: const Icon(Icons.grid_view_outlined), label: t.navDashboard),
-            NavigationDestination(icon: const Icon(Icons.local_shipping_outlined), label: t.navDelivery),
-            NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), label: t.navStock),
-            NavigationDestination(icon: const Icon(Icons.camera_alt_outlined), label: t.navScan),
+            for (final tab in tabs) NavigationDestination(icon: Icon(tab.icon), label: tab.label),
           ],
         ),
       );
@@ -258,12 +254,17 @@ class _AccountsButton extends StatelessWidget {
   );
 }
 
+/// Badge = number of alerts in the alerts panel (web: alerts.length).
 class _BellButton extends StatelessWidget {
-  const _BellButton ({required this.count, required this.onTap});
-  final int count;
+  const _BellButton ({required this.onTap});
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => ValueListenableBuilder<List<StockAlert>>(
+    valueListenable: stockAlertsNotifier,
+    builder: (context, alerts, _) => _bell(alerts.length),
+  );
+
+  Widget _bell(int count) => InkWell(
     onTap: onTap,
     child: Container(
       width: 36,
@@ -319,14 +320,4 @@ class _ProfileMenu extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PlaceholderScaffold extends StatelessWidget {
-  const _PlaceholderScaffold ({required this.title});
-  final String title;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: const Center(child: Text('to build')),
-  );
 }
