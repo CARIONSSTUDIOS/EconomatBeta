@@ -22,6 +22,14 @@ extension ApiErrorL10n on AppLocalizations {
         ApiError.passwordChangeFailed => errorPasswordChangeFailed,
         ApiError.accountUpdateFailed => errorAccountUpdateFailed,
         ApiError.accountDeleteFailed => errorAccountDeleteFailed,
+        ApiError.brandingUpdateFailed => errorBrandingUpdateFailed,
+        ApiError.databaseWipeFailed => errorDatabaseWipeFailed,
+        ApiError.categorySaveFailed => errorCategorySaveFailed,
+        ApiError.supplierSaveFailed => errorSupplierSaveFailed,
+        ApiError.supplierDeleteFailed => errorSupplierDeleteFailed,
+        ApiError.nameAlreadyUsed => errorNameAlreadyUsed,
+        ApiError.invalidEmail => errorInvalidEmail,
+        ApiError.exportFailed => errorExportFailed,
       };
     }
     if (error is TimeoutException) return errorTimeout;

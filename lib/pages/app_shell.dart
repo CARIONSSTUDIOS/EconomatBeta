@@ -8,6 +8,7 @@ import 'package:economat/pages/alerts_panel.dart';
 import 'package:economat/pages/dashboard_page.dart';
 import 'package:economat/pages/profile_panel.dart';
 import 'package:economat/components/widgets/user_avatar.dart';
+import 'package:economat/pages/settings_panel.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
 
@@ -69,6 +70,13 @@ class _AppShellState extends State<AppShell> {
     _refreshAccountsBadge();
   }
 
+  Future<void> _openSettings() async {
+    await showSettingsPanel(context);
+    // A database reset removes alerts and non-admin accounts: resync the badges.
+    _refreshAlertsBadge();
+    _refreshAccountsBadge();
+  }
+
   Future<void> _openProfile() async {
     await showProfilePanel(context, onLogout: () {
       Navigator.of(context).pop(); // Closes the panel first
@@ -126,9 +134,7 @@ class _AppShellState extends State<AppShell> {
                     ],
                     _SquareIconButton(
                       icon: Icons.settings_outlined,
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => _PlaceholderScaffold(title: t.settings),
-                      )),
+                      onTap: _openSettings,
                     ),
                     const SizedBox(width: 8),
                     if (user != null) _ProfileMenu(user: user, onTap: _openProfile),
@@ -136,32 +142,33 @@ class _AppShellState extends State<AppShell> {
                   if (!wide) ...[
                     const SizedBox(width: 12),
                     Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        reverse: true,
-                        clipBehavior: Clip.none,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          _IconChip(
-                            label: localeNotifier.value.languageCode.toUpperCase(),
-                            onTap: () => localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr'),
-                          ),
-                          const SizedBox(width: 8),
-                          _BellButton(count: unreadAlerts, onTap: _openAlerts),
-                          const SizedBox(width: 8),
-                          if (user?.isAdmin == true) ...[
-                            _AccountsButton(
-                              count: pendingAccountsCount,
-                              onTap: _openAccounts,
+                      child: SizedBox(
+                        height: 52,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          reverse: true,
+
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            _IconChip(
+                              label: localeNotifier.value.languageCode.toUpperCase(),
+                              onTap: () => localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr'),
                             ),
                             const SizedBox(width: 8),
-                          ],
-                          _SquareIconButton(
-                            icon: Icons.settings_outlined,
-                            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => _PlaceholderScaffold(title: t.settings),
-                            )),
-                          ),
-                        ]),
+                            _BellButton(count: unreadAlerts, onTap: _openAlerts),
+                            const SizedBox(width: 8),
+                            if (user?.isAdmin == true) ...[
+                              _AccountsButton(
+                                count: pendingAccountsCount,
+                                onTap: _openAccounts,
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            _SquareIconButton(
+                              icon: Icons.settings_outlined,
+                              onTap: _openSettings,
+                            ),
+                          ]),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),

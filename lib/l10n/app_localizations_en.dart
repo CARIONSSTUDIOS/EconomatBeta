@@ -510,4 +510,217 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorAccountDeleteFailed => 'Unable to delete this account.';
+
+  @override
+  String get settingsTitle => 'Business settings';
+
+  @override
+  String get appearanceSection => 'Appearance';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get serverSection => 'Server connection';
+
+  @override
+  String get serverChecking => 'Checking server…';
+
+  @override
+  String get serverReachable => 'Local server reachable';
+
+  @override
+  String get serverUnreachable => 'Server unreachable';
+
+  @override
+  String get serverNetworkHint =>
+      'Phones and computers must be on the same network as this server.';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get serverLabel => 'Server';
+
+  @override
+  String get serverActive => 'Active';
+
+  @override
+  String get serverDown => 'Unreachable';
+
+  @override
+  String categoriesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n categories',
+      one: '1 category',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get supplierBook => 'Supplier book';
+
+  @override
+  String get newSupplier => 'New supplier';
+
+  @override
+  String get contact => 'Contact';
+
+  @override
+  String get phone => 'Phone';
+
+  @override
+  String get supplierHint => 'This information feeds deliveries and history.';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get supplierCreated => 'Supplier created.';
+
+  @override
+  String get supplierSaved => 'Supplier saved.';
+
+  @override
+  String get deleteSupplierTitle => 'Delete supplier?';
+
+  @override
+  String deleteSupplierMessage(String name) {
+    return '$name will be removed from the book. Existing batches and deliveries are kept.';
+  }
+
+  @override
+  String get localBackup => 'Local backup';
+
+  @override
+  String get exportLabel => 'Export';
+
+  @override
+  String get restoreLabel => 'Restore';
+
+  @override
+  String get restoreUnavailable =>
+      'Restoring a backup is not available in the app yet.';
+
+  @override
+  String get exportDone => 'Backup exported.';
+
+  @override
+  String get identitySection => 'Identity';
+
+  @override
+  String get identityHint =>
+      'This name appears on the login screen, the top bar and labels. Keep the default or customize it.';
+
+  @override
+  String restoreDefaultName(String name) {
+    return 'Restore default name ($name)';
+  }
+
+  @override
+  String get nameSaved => 'Name saved.';
+
+  @override
+  String get nameRestored => 'Default name restored.';
+
+  @override
+  String get dangerZone => 'Danger zone';
+
+  @override
+  String get resetDatabaseTitle => 'Reset the database';
+
+  @override
+  String get resetDatabaseMessage =>
+      'Deletes all products, batches, movements, deliveries, categories, suppliers and alerts, as well as non-admin accounts. Admin accounts are kept. This cannot be undone.';
+
+  @override
+  String get resetConfirmHint => 'Type RESET to confirm';
+
+  @override
+  String get resetAction => 'Reset';
+
+  @override
+  String get resetDone => 'Database reset.';
+
+  @override
+  String get newCategory => 'New category';
+
+  @override
+  String get categoryNameHint => 'Category name';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get categoryCreated => 'Category created.';
+
+  @override
+  String get activeCategory => 'Active category';
+
+  @override
+  String get managementMode => 'Management mode';
+
+  @override
+  String get modeFefoStrict => 'Strict FEFO';
+
+  @override
+  String get categoryThreshold => 'Category threshold';
+
+  @override
+  String get criticalLevel => 'Critical level';
+
+  @override
+  String get daysSuffix => 'd';
+
+  @override
+  String get expiryEnteredAtDelivery => 'Expiry entered at delivery.';
+
+  @override
+  String autoExpiryDays(int n) {
+    return 'Automatic expiry: $n d after receipt.';
+  }
+
+  @override
+  String get switchThreshold => 'Switch threshold';
+
+  @override
+  String get upToDate => 'Up to date.';
+
+  @override
+  String get unsavedChanges => 'Unsaved changes.';
+
+  @override
+  String get errorBrandingUpdateFailed => 'Could not save the name.';
+
+  @override
+  String get errorDatabaseWipeFailed => 'The reset failed.';
+
+  @override
+  String get errorCategorySaveFailed => 'Could not save the category.';
+
+  @override
+  String get errorSupplierSaveFailed => 'Could not save the supplier.';
+
+  @override
+  String get errorSupplierDeleteFailed => 'Could not delete the supplier.';
+
+  @override
+  String get errorNameAlreadyUsed => 'This name is already in use.';
+
+  @override
+  String get errorInvalidEmail => 'Invalid email address.';
+
+  @override
+  String get errorExportFailed => 'Export failed.';
 }

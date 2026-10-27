@@ -4,6 +4,7 @@ import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/dashboard_models.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/utils/branding.dart';
+import 'package:economat/api/models/settings_models.dart';
 import 'package:http/http.dart' as http;
 
 
@@ -12,7 +13,7 @@ class ApiService {
   // Replace the HTTPS or fixed IP later
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://192.168.1.3:8000',
+    defaultValue: 'http://192.168.1.4:8000',
   );
 
   static Map<String, String> _authHeaders() {
@@ -52,6 +53,12 @@ class ApiService {
     headers: _authHeaders(),
     body: jsonEncode(body),
   ));
+
+  static Future<http.Response> _delete(String path) => _send(() => http.delete(Uri.parse('$baseUrl$path'), headers: _authHeaders()));
+
+  /// DRF answers 400 with {"field": ["message", ...]}: lets us tell a
+  /// duplicate name apart from a generic failure.
+  static Map<String, dynamic> _fieldErrors(http.Response r) => r.statusCode == 400 ? _decode(utf8.decode(r.bodyBytes)) : const {};
 
   static Future<List<dynamic>> _getList(String path) async {
     final response = await _get(path);
@@ -212,5 +219,97 @@ class ApiService {
     if (response.statusCode != 204) {
       throw ApiException(ApiError.accountDeleteFailed, statusCode: response.statusCode);
     }
+  }
+
+
+  // ---------------------------------------------------------------------
+  // Settings
+  // ---------------------------------------------------------------------
+
+  static Future<List<CategoryRules>> getCategoryRules() async => (await _getList('/api/categories/')).map((e) => CategoryRules.fromJson(e as Map<String, dynamic>)).toList();
+
+  static Future<CategoryRules> createCategory(String name) async {
+    final response = await _post('/api/categories/', {'name': name.trim()});
+    if (response.statusCode != 201) {
+      final duplicate = _fieldErrors(response).containsKey('name');
+      throw ApiException(duplicate ? ApiError.nameAlreadyUsed : ApiError.categorySaveFailed, statusCode: response.statusCode);
+    }
+    return CategoryRules.fromJson(_decode(utf8.decode(response.bodyBytes)));
+  }
+
+  static Future<CategoryRules> updateCategoryRules(CategoryRules draft) async {
+    final response = await _patch('/api/categories/${draft.id}/', draft.toRulesJson());
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.categorySaveFailed, statusCode: response.statusCode);
+    }
+    return CategoryRules.fromJson(_decode(utf8.decode(response.bodyBytes)));
+  }
+
+  static Future<List<Supplier>> getSuppliers() async => (await _getList('/api/suppliers/')).map((e) => Supplier.fromJson(e as Map<String, dynamic>)).toList();
+
+  /// id == null -> creation (POST), otherwise update (PATCH).
+  static Future<Supplier> saveSupplier({int? id, required Map<String, dynamic> payload}) async {
+    final response = id == null
+      ? await _post('/api/suppliers/', payload)
+      : await _patch('/api/suppliers/$id/', payload);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      final errors = _fieldErrors(response);
+      throw ApiException(
+        errors.containsKey('name') ? ApiError.nameAlreadyUsed
+          : errors.containsKey('email') ? ApiError.invalidEmail
+          : ApiError.supplierSaveFailed,
+        statusCode: response.statusCode,
+      );
+    }
+    return Supplier.fromJson(_decode(utf8.decode(response.bodyBytes)));
+  }
+
+  /// Batch/Delivery.supplier are SET_NULL server-side: history is kept.
+  static Future<void> deleteSupplier(int id) async {
+    final response = await _delete('/api/suppliers/$id/');
+    if (response.statusCode != 204) {
+      throw ApiException(ApiError.supplierDeleteFailed, statusCode: response.statusCode);
+    }
+  }
+
+  /// Updates brandingNotifier: the app bar and login screen follow automatically.
+  static Future<void> updateBranding({String? name, bool restore = false}) async {
+    final response = await _patch('/api/system/branding/', restore ? {'restore': true} : {'name': name});
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.brandingUpdateFailed, statusCode: response.statusCode);
+    }
+    brandingNotifier.value = Branding.fromJson(_decode(utf8.decode(response.bodyBytes)));
+  }
+
+  static Future<void> wipeDatabase() async {
+    final response = await _post('/api/system/wipe/');
+    if (response.statusCode != 200) {
+      throw ApiException(ApiError.databaseWipeFailed, statusCode: response.statusCode);
+    }
+  }
+
+  /// The server has no export endpoint: the backup is assembled client-side
+  /// from the existing lists, as raw JSON (nothing lost in model mapping).
+  /// Admin only (/api/accounts/ is admin-only).
+  static Future<Map<String, dynamic>> buildBackup() async {
+    const sources = {
+      'categories': '/api/categories/',
+      'suppliers': '/api/suppliers/',
+      'articles': '/api/articles/',
+      'batches': '/api/batches/',
+      'movements': '/api/movements/',
+      'deliveries': '/api/deliveries/',
+      'alerts': '/api/alerts/',
+      'users': '/api/accounts/',
+    };
+    final lists = await Future.wait(sources.values.map(_getList));
+    final brand = brandingNotifier.value;
+    return {
+      'format': 'economat-backup',
+      'version': 1,
+      'exported_at': DateTime.now().toUtc().toIso8601String(),
+      'branding': {'name': brand?.name, 'is_custom': brand?.isCustom},
+      'data': Map.fromIterables(sources.keys, lists),
+    };
   }
 }

@@ -80,7 +80,7 @@ class _AlertsPanelState extends State<_AlertsPanel> {
       setState(() {
         items = buildActionItems(articles: results[0] as List<Article>, batches: results[1] as List<Batch>);
         error = null;
-        isLoading = false;
+        isLoading = true;
       });
     } catch (e) {
       if (!mounted) return;
@@ -186,7 +186,7 @@ class _AlertsPanelState extends State<_AlertsPanel> {
                   Text(t.actionQueue, style: const TextStyle(fontSize: 22)),
                 ]),
               ),
-              IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+              _CloseButton(onTap: () => Navigator.of(context).pop()),
             ]),
           ),
           Padding(
@@ -294,10 +294,7 @@ class _Header extends StatelessWidget {
             Text(t.actionQueue, style: const TextStyle(fontSize: 22)),
           ]),
         ),
-        IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        _CloseButton(onTap: () => Navigator.of(context).pop()),
       ]),
     );
   }
@@ -473,4 +470,24 @@ class _ActionRow extends StatelessWidget {
       ]),
     );
   }
+}
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: AppLocalizations.of(context)!.closeLabel,
+    child: InkWell(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
+        child: const Icon(Icons.close, size: 18, color: kInk),
+      ),
+    ),
+  );
 }

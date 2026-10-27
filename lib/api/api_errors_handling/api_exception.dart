@@ -14,6 +14,14 @@ enum ApiError {
   passwordChangeFailed,
   accountUpdateFailed,
   accountDeleteFailed,
+  brandingUpdateFailed,
+  databaseWipeFailed,
+  categorySaveFailed,
+  supplierSaveFailed,
+  supplierDeleteFailed,
+  nameAlreadyUsed,
+  invalidEmail,
+  exportFailed,
 }
 
 class ApiException implements Exception {

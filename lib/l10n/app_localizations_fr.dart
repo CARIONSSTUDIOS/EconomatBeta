@@ -516,4 +516,222 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errorAccountDeleteFailed => 'Impossible de supprimer ce compte.';
+
+  @override
+  String get settingsTitle => 'Réglages métier';
+
+  @override
+  String get appearanceSection => 'Apparence';
+
+  @override
+  String get themeLight => 'Clair';
+
+  @override
+  String get themeDark => 'Sombre';
+
+  @override
+  String get serverSection => 'Connexion serveur';
+
+  @override
+  String get serverChecking => 'Vérification du serveur…';
+
+  @override
+  String get serverReachable => 'Serveur local visible';
+
+  @override
+  String get serverUnreachable => 'Serveur injoignable';
+
+  @override
+  String get serverNetworkHint =>
+      'Les téléphones et postes doivent être connectés au même réseau que ce serveur.';
+
+  @override
+  String get copy => 'Copier';
+
+  @override
+  String get copied => 'Copié';
+
+  @override
+  String get serverLabel => 'Serveur';
+
+  @override
+  String get serverActive => 'Actif';
+
+  @override
+  String get serverDown => 'Injoignable';
+
+  @override
+  String categoriesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n catégories',
+      one: '1 catégorie',
+      zero: '0 catégorie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get supplierBook => 'Carnet économat';
+
+  @override
+  String get newSupplier => 'Nouveau fournisseur';
+
+  @override
+  String get contact => 'Contact';
+
+  @override
+  String get phone => 'Téléphone';
+
+  @override
+  String get supplierHint =>
+      'Ces informations alimentent la livraison et l\'historique.';
+
+  @override
+  String get create => 'Créer';
+
+  @override
+  String get save => 'Enregistrer';
+
+  @override
+  String get supplierCreated => 'Fournisseur créé.';
+
+  @override
+  String get supplierSaved => 'Fournisseur enregistré.';
+
+  @override
+  String get deleteSupplierTitle => 'Supprimer le fournisseur ?';
+
+  @override
+  String deleteSupplierMessage(String name) {
+    return '$name sera retiré du carnet. Les lots et livraisons existants sont conservés.';
+  }
+
+  @override
+  String get localBackup => 'Sauvegarde locale';
+
+  @override
+  String get exportLabel => 'Exporter';
+
+  @override
+  String get restoreLabel => 'Restaurer';
+
+  @override
+  String get restoreUnavailable =>
+      'La restauration d\'une sauvegarde n\'est pas encore disponible dans l\'application.';
+
+  @override
+  String get exportDone => 'Sauvegarde exportée.';
+
+  @override
+  String get identitySection => 'Identité';
+
+  @override
+  String get identityHint =>
+      'Ce nom s\'affiche sur l\'écran de connexion, la barre supérieure et les étiquettes. Laissez-le par défaut ou personnalisez-le.';
+
+  @override
+  String restoreDefaultName(String name) {
+    return 'Restaurer le nom par défaut ($name)';
+  }
+
+  @override
+  String get nameSaved => 'Nom enregistré.';
+
+  @override
+  String get nameRestored => 'Nom par défaut restauré.';
+
+  @override
+  String get dangerZone => 'Zone sensible';
+
+  @override
+  String get resetDatabaseTitle => 'Réinitialiser la base';
+
+  @override
+  String get resetDatabaseMessage =>
+      'Supprime tous les produits, lots, mouvements, livraisons, catégories, fournisseurs et alertes, ainsi que les comptes non-admin. Les comptes administrateurs sont conservés. Action irréversible.';
+
+  @override
+  String get resetConfirmHint => 'Tapez RESET pour confirmer';
+
+  @override
+  String get resetAction => 'Réinitialiser';
+
+  @override
+  String get resetDone => 'Base réinitialisée.';
+
+  @override
+  String get newCategory => 'Nouvelle catégorie';
+
+  @override
+  String get categoryNameHint => 'Nom de la catégorie';
+
+  @override
+  String get add => 'Ajouter';
+
+  @override
+  String get categoryCreated => 'Catégorie créée.';
+
+  @override
+  String get activeCategory => 'Catégorie active';
+
+  @override
+  String get managementMode => 'Mode de gestion';
+
+  @override
+  String get modeFefoStrict => 'FEFO strict';
+
+  @override
+  String get categoryThreshold => 'Seuil catégorie';
+
+  @override
+  String get criticalLevel => 'Niveau critique';
+
+  @override
+  String get daysSuffix => 'j';
+
+  @override
+  String get expiryEnteredAtDelivery => 'Expiration saisie en livraison.';
+
+  @override
+  String autoExpiryDays(int n) {
+    return 'Expiration automatique : $n j après réception.';
+  }
+
+  @override
+  String get switchThreshold => 'Seuil de bascule';
+
+  @override
+  String get upToDate => 'À jour.';
+
+  @override
+  String get unsavedChanges => 'Modifications non enregistrées.';
+
+  @override
+  String get errorBrandingUpdateFailed => 'Impossible d\'enregistrer le nom.';
+
+  @override
+  String get errorDatabaseWipeFailed => 'La réinitialisation a échoué.';
+
+  @override
+  String get errorCategorySaveFailed =>
+      'Impossible d\'enregistrer la catégorie.';
+
+  @override
+  String get errorSupplierSaveFailed =>
+      'Impossible d\'enregistrer le fournisseur.';
+
+  @override
+  String get errorSupplierDeleteFailed =>
+      'Impossible de supprimer le fournisseur.';
+
+  @override
+  String get errorNameAlreadyUsed => 'Ce nom est déjà utilisé.';
+
+  @override
+  String get errorInvalidEmail => 'Adresse e-mail invalide.';
+
+  @override
+  String get errorExportFailed => 'L\'export a échoué.';
 }

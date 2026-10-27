@@ -161,7 +161,7 @@ class _AccountsPanelState extends State<_AccountsPanel> {
           ),
           Text(t.accountsCount(count).toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
           const SizedBox(width: 8),
-          IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+          _CloseButton(onTap: () => Navigator.of(context).pop()),
         ]),
       ),
       const SizedBox(height: 8),
@@ -533,4 +533,24 @@ class _PermissionGrid extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: AppLocalizations.of(context)!.closeLabel,
+    child: InkWell(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
+        child: const Icon(Icons.close, size: 18, color: kInk),
+      ),
+    ),
+  );
 }

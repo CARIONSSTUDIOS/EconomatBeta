@@ -232,7 +232,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
               Text(user.name, style: const TextStyle(fontSize: 22)),
             ]),
           ),
-          IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+          _CloseButton(onTap: () => Navigator.of(context).pop()),
         ]),
       ),
       Expanded(
@@ -533,7 +533,7 @@ String? _cropToDataUrl(_CropJob job) {
   final maxOffsetX = (w - cropSize) / 2;
   final maxOffsetY = (h - cropSize) / 2;
   final centerX = w / 2 + job.panX * maxOffsetX;
-  final centerY = w / 2 + job.panY * maxOffsetY;
+  final centerY = h / 2 + job.panY * maxOffsetY;
 
   final left = (centerX - cropSize / 2).round().clamp(0, w - cropSize);
   final top = (centerY - cropSize / 2).round().clamp(0, h - cropSize);
@@ -542,4 +542,24 @@ String? _cropToDataUrl(_CropJob job) {
   final resized = img.copyResize(cropped, width: 256, height: 256);
   final jpg = img.encodeJpg(resized, quality: 82);
   return 'data:image/jpeg;base64,${base64Encode(jpg)}';
+}
+
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: AppLocalizations.of(context)!.closeLabel,
+    child: InkWell(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
+        child: const Icon(Icons.close, size: 18, color: kInk),
+      ),
+    ),
+  );
 }

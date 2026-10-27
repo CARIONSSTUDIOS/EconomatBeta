@@ -103,3 +103,22 @@ ButtonStyle hoverFillStyle({
     }),
   );
 }
+
+/// Shared style for solid primary actions (Save, Create, Add): filled ink when
+/// enabled, flat grey when disabled, like the web mockup.
+ButtonStyle solidButtonStyle({Color color = kInk}) => ButtonStyle(
+  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 22, vertical: 14)),
+  minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+  shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
+  elevation: const WidgetStatePropertyAll(0),
+  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+  textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2)),
+  foregroundColor: const WidgetStatePropertyAll(Colors.white),
+  backgroundColor: WidgetStateProperty.resolveWith((states) {
+    if (states.contains(WidgetState.disabled)) return const Color(0xFFA3A3A0);
+    if (states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed)) {
+      return Color.lerp(color, Colors.white, 0.15);
+    }
+    return color;
+  }),
+);

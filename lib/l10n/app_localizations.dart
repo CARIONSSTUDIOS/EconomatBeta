@@ -1045,6 +1045,396 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible de supprimer ce compte.'**
   String get errorAccountDeleteFailed;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réglages métier'**
+  String get settingsTitle;
+
+  /// No description provided for @appearanceSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Apparence'**
+  String get appearanceSection;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clair'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sombre'**
+  String get themeDark;
+
+  /// No description provided for @serverSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion serveur'**
+  String get serverSection;
+
+  /// No description provided for @serverChecking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification du serveur…'**
+  String get serverChecking;
+
+  /// No description provided for @serverReachable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Serveur local visible'**
+  String get serverReachable;
+
+  /// No description provided for @serverUnreachable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Serveur injoignable'**
+  String get serverUnreachable;
+
+  /// No description provided for @serverNetworkHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les téléphones et postes doivent être connectés au même réseau que ce serveur.'**
+  String get serverNetworkHint;
+
+  /// No description provided for @copy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier'**
+  String get copy;
+
+  /// No description provided for @copied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copié'**
+  String get copied;
+
+  /// No description provided for @serverLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Serveur'**
+  String get serverLabel;
+
+  /// No description provided for @serverActive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actif'**
+  String get serverActive;
+
+  /// No description provided for @serverDown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Injoignable'**
+  String get serverDown;
+
+  /// No description provided for @categoriesCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{0 catégorie} =1{1 catégorie} other{{n} catégories}}'**
+  String categoriesCount(int n);
+
+  /// No description provided for @supplierBook.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carnet économat'**
+  String get supplierBook;
+
+  /// No description provided for @newSupplier.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau fournisseur'**
+  String get newSupplier;
+
+  /// No description provided for @contact.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contact'**
+  String get contact;
+
+  /// No description provided for @phone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléphone'**
+  String get phone;
+
+  /// No description provided for @supplierHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces informations alimentent la livraison et l\'historique.'**
+  String get supplierHint;
+
+  /// No description provided for @create.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer'**
+  String get create;
+
+  /// No description provided for @save.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get save;
+
+  /// No description provided for @supplierCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fournisseur créé.'**
+  String get supplierCreated;
+
+  /// No description provided for @supplierSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fournisseur enregistré.'**
+  String get supplierSaved;
+
+  /// No description provided for @deleteSupplierTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le fournisseur ?'**
+  String get deleteSupplierTitle;
+
+  /// No description provided for @deleteSupplierMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} sera retiré du carnet. Les lots et livraisons existants sont conservés.'**
+  String deleteSupplierMessage(String name);
+
+  /// No description provided for @localBackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde locale'**
+  String get localBackup;
+
+  /// No description provided for @exportLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporter'**
+  String get exportLabel;
+
+  /// No description provided for @restoreLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer'**
+  String get restoreLabel;
+
+  /// No description provided for @restoreUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La restauration d\'une sauvegarde n\'est pas encore disponible dans l\'application.'**
+  String get restoreUnavailable;
+
+  /// No description provided for @exportDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde exportée.'**
+  String get exportDone;
+
+  /// No description provided for @identitySection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Identité'**
+  String get identitySection;
+
+  /// No description provided for @identityHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom s\'affiche sur l\'écran de connexion, la barre supérieure et les étiquettes. Laissez-le par défaut ou personnalisez-le.'**
+  String get identityHint;
+
+  /// No description provided for @restoreDefaultName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer le nom par défaut ({name})'**
+  String restoreDefaultName(String name);
+
+  /// No description provided for @nameSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom enregistré.'**
+  String get nameSaved;
+
+  /// No description provided for @nameRestored.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom par défaut restauré.'**
+  String get nameRestored;
+
+  /// No description provided for @dangerZone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Zone sensible'**
+  String get dangerZone;
+
+  /// No description provided for @resetDatabaseTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser la base'**
+  String get resetDatabaseTitle;
+
+  /// No description provided for @resetDatabaseMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprime tous les produits, lots, mouvements, livraisons, catégories, fournisseurs et alertes, ainsi que les comptes non-admin. Les comptes administrateurs sont conservés. Action irréversible.'**
+  String get resetDatabaseMessage;
+
+  /// No description provided for @resetConfirmHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tapez RESET pour confirmer'**
+  String get resetConfirmHint;
+
+  /// No description provided for @resetAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser'**
+  String get resetAction;
+
+  /// No description provided for @resetDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Base réinitialisée.'**
+  String get resetDone;
+
+  /// No description provided for @newCategory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle catégorie'**
+  String get newCategory;
+
+  /// No description provided for @categoryNameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la catégorie'**
+  String get categoryNameHint;
+
+  /// No description provided for @add.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter'**
+  String get add;
+
+  /// No description provided for @categoryCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie créée.'**
+  String get categoryCreated;
+
+  /// No description provided for @activeCategory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie active'**
+  String get activeCategory;
+
+  /// No description provided for @managementMode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode de gestion'**
+  String get managementMode;
+
+  /// No description provided for @modeFefoStrict.
+  ///
+  /// In fr, this message translates to:
+  /// **'FEFO strict'**
+  String get modeFefoStrict;
+
+  /// No description provided for @categoryThreshold.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil catégorie'**
+  String get categoryThreshold;
+
+  /// No description provided for @criticalLevel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Niveau critique'**
+  String get criticalLevel;
+
+  /// No description provided for @daysSuffix.
+  ///
+  /// In fr, this message translates to:
+  /// **'j'**
+  String get daysSuffix;
+
+  /// No description provided for @expiryEnteredAtDelivery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expiration saisie en livraison.'**
+  String get expiryEnteredAtDelivery;
+
+  /// No description provided for @autoExpiryDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expiration automatique : {n} j après réception.'**
+  String autoExpiryDays(int n);
+
+  /// No description provided for @switchThreshold.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil de bascule'**
+  String get switchThreshold;
+
+  /// No description provided for @upToDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'À jour.'**
+  String get upToDate;
+
+  /// No description provided for @unsavedChanges.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifications non enregistrées.'**
+  String get unsavedChanges;
+
+  /// No description provided for @errorBrandingUpdateFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'enregistrer le nom.'**
+  String get errorBrandingUpdateFailed;
+
+  /// No description provided for @errorDatabaseWipeFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'La réinitialisation a échoué.'**
+  String get errorDatabaseWipeFailed;
+
+  /// No description provided for @errorCategorySaveFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'enregistrer la catégorie.'**
+  String get errorCategorySaveFailed;
+
+  /// No description provided for @errorSupplierSaveFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'enregistrer le fournisseur.'**
+  String get errorSupplierSaveFailed;
+
+  /// No description provided for @errorSupplierDeleteFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de supprimer le fournisseur.'**
+  String get errorSupplierDeleteFailed;
+
+  /// No description provided for @errorNameAlreadyUsed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom est déjà utilisé.'**
+  String get errorNameAlreadyUsed;
+
+  /// No description provided for @errorInvalidEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse e-mail invalide.'**
+  String get errorInvalidEmail;
+
+  /// No description provided for @errorExportFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'export a échoué.'**
+  String get errorExportFailed;
 }
 
 class _AppLocalizationsDelegate
