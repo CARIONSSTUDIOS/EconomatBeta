@@ -1,3 +1,4 @@
+import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/session_lifecycle.dart';
 import 'package:economat/api/theme_mode_controller.dart';
@@ -95,7 +96,7 @@ class ConnectionCheckPage extends StatefulWidget {
 }
 
 class _ConnectionCheckPageState extends State<ConnectionCheckPage> {
-  String? errorMessage;
+  Object? error;
   bool isChecking = true;
 
   @override
@@ -107,7 +108,7 @@ class _ConnectionCheckPageState extends State<ConnectionCheckPage> {
   Future<void> checkServer() async {
     setState(() {
       isChecking = true;
-      errorMessage = null;
+      error = null;
     });
 
     try {
@@ -123,43 +124,48 @@ class _ConnectionCheckPageState extends State<ConnectionCheckPage> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const AuthPage()),
       );
-    } catch (error) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         isChecking = false;
-        errorMessage = error.toString().replaceFirst('Exception: ', '');
+        error = e;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
     return Scaffold(
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: isChecking
-              ? const Column(
+              ? Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text('Connexion to the server...'),
+              CircularProgressIndicator(color: kInk),
+              const SizedBox(height: 16),
+              Text(t.connectingToServer, style: TextStyle(color: kMuted)),
             ],
           )
               : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.cloud_off, size: 64, color: kDanger),
+              Icon(Icons.cloud_off, size: 48, color: kDanger),
               const SizedBox(height: 16),
-              const Text("Connexion to the server impossible", style: TextStyle(fontSize: 20)),
+              Text(t.serverUnreachableTitle, style: displayStyle(24)),
               const SizedBox(height: 8),
-              Text(errorMessage ?? 'Unknown error', textAlign: TextAlign.center),
+              // Localized reason (timeout, network, HTTP code...), never a raw exception.
+              Text(error != null ? t.apiError(error!) : t.errorUnknown, textAlign: TextAlign.center, style: TextStyle(color: kMuted)),
               const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: checkServer,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+              SizedBox(
+                width: 220,
+                child: ElevatedButton.icon(
+                  onPressed: checkServer,
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: Text(t.retry.toUpperCase()),
+                ),
               ),
             ],
           ),

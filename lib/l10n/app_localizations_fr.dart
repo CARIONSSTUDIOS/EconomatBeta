@@ -853,4 +853,38 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get autoExpiryLabel => 'Expiration auto';
+
+  @override
+  String get connectingToServer => 'Connexion au serveur…';
+
+  @override
+  String get serverUnreachableTitle => 'Serveur injoignable';
+
+  @override
+  String get backupSensitiveNote =>
+      'Le fichier des comptes contient les noms, e-mails et rôles (jamais les mots de passe) : conservez-le en lieu sûr.';
+
+  @override
+  String get insecureConnectionNote =>
+      'Connexion non chiffrée (HTTP) : les mots de passe circulent en clair sur le réseau. Passez le serveur en HTTPS.';
+
+  @override
+  String get exportDataLabel => 'Exporter les données';
+
+  @override
+  String get exportAccountsLabel => 'Exporter les comptes';
+
+  @override
+  String get exportAccountsMessage =>
+      'Le fichier des comptes contient des données personnelles. Confirmez avec votre mot de passe administrateur.';
+
+  @override
+  String get errorIncorrectPassword => 'Mot de passe incorrect.';
+
+  @override
+  String get dataExportDone =>
+      'Données exportées (articles, lots, mouvements, livraisons…).';
+
+  @override
+  String get accountsExportDone => 'Comptes exportés.';
 }

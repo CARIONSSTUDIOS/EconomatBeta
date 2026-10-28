@@ -148,7 +148,8 @@ class _SettingsPanelState extends State<_SettingsPanel> {
         if (canBackup) ...[
           const _Gap(),
           _SectionLabel(t.localBackup),
-          const _BackupSection(),
+          // Accounts export is admin-only (server: IsAdmin + password).
+          _BackupSection(canExportAccounts: user.isAdmin),
         ],
 
         if (user.isAdmin) ...[
@@ -311,6 +312,10 @@ class _ServerCardState extends State<_ServerCard> {
         ]),
         const SizedBox(height: 12),
         Text(t.serverNetworkHint, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
+        if (scheme == 'HTTP') ...[
+          const SizedBox(height: 8),
+          Text(t.insecureConnectionNote, style: TextStyle(fontSize: 11.8, color: kDanger, height: 1.6)),
+        ],
       ]),
     );
   }
@@ -617,59 +622,98 @@ class _SupplierTile extends StatelessWidget {
 // Local backup
 // ===========================================================================
 
+/// Two separate exports:
+/// - data (articles, batches, movements, deliveries, categories, suppliers,
+///   alerts), for whoever can open this section;
+/// - accounts, admin only, after re-entering the admin password (checked by
+///   the server). Restore comes later.
 class _BackupSection extends StatefulWidget {
-  const _BackupSection();
+  const _BackupSection({required this.canExportAccounts});
+  final bool canExportAccounts;
   @override
   State<_BackupSection> createState() => _BackupSectionState();
 }
 
 class _BackupSectionState extends State<_BackupSection> {
-  bool isExporting = false;
+  bool isExportingData = false;
+  bool isExportingAccounts = false;
   Object? error;
   String? notice;
 
+  bool get _busy => isExportingData || isExportingAccounts;
+
   static String _two(int n) => n.toString().padLeft(2, '0');
 
-  String _fileName() {
+  /// e.g. "le-carre-data-2026-10-28.json" / "le-carre-accounts-2026-10-28.json".
+  String _fileName(String kind) {
     final raw = (brandingNotifier.value?.displayName ?? '').toLowerCase();
     final slug = raw.replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
     final now = DateTime.now();
-    return '${slug.isEmpty ? 'economat' : slug}-backup-${now.year}-${_two(now.month)}-${_two(now.day)}.json';
+    return '${slug.isEmpty ? 'economat' : slug}-$kind-${now.year}-${_two(now.month)}-${_two(now.day)}.json';
   }
 
-  Future<void> _export() async {
+  /// Asks where to save [content]. false = the user cancelled the dialog.
+  Future<bool> _save(Map<String, dynamic> content, String kind, String dialogTitle) async {
+    final bytes = Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ').convert(content)));
+    // file_picker >= 13: static API, the plugin writes `bytes` itself on every platform.
+    final uri = await FilePicker.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: _fileName(kind),
+      bytes: bytes,
+      mimeType: 'application/json',
+    );
+    return uri != null;
+  }
+
+  Future<void> _exportData() async {
     final t = AppLocalizations.of(context)!;
     setState(() {
-      isExporting = true;
+      isExportingData = true;
       error = null;
       notice = null;
     });
     try {
-      final backup = await ApiService.buildBackup();
-      final bytes = Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ').convert(backup)));
-
-      // file_picker >= 13: static API, the plugin writes `bytes` itself on every platform.
-      final uri = await FilePicker.saveFile(
-        dialogTitle: t.exportLabel,
-        fileName: _fileName(),
-        bytes: bytes,
-        mimeType: 'application/json',
-      );
-      if (uri == null) {
-        // Dialog cancelled by the user: not an error.
-        if (mounted) setState(() => isExporting = false);
-        return;
-      }
+      final saved = await _save(await ApiService.buildDataBackup(), 'data', t.exportDataLabel);
       if (!mounted) return;
       setState(() {
-        isExporting = false;
-        notice = t.exportDone;
+        isExportingData = false;
+        if (saved) notice = t.dataExportDone;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        isExporting = false;
+        isExportingData = false;
         error = e is ApiException ? e : const ApiException(ApiError.exportFailed);
+      });
+    }
+  }
+
+  Future<void> _exportAccounts() async {
+    final t = AppLocalizations.of(context)!;
+    setState(() {
+      error = null;
+      notice = null;
+    });
+    // The dialog asks the password and calls the server; it returns the
+    // file content, or null if cancelled.
+    final content = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => const _AccountsPasswordDialog(),
+    );
+    if (content == null || !mounted) return;
+    setState(() => isExportingAccounts = true);
+    try {
+      final saved = await _save(content, 'accounts', t.exportAccountsLabel);
+      if (!mounted) return;
+      setState(() {
+        isExportingAccounts = false;
+        if (saved) notice = t.accountsExportDone;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isExportingAccounts = false;
+        error = const ApiException(ApiError.exportFailed);
       });
     }
   }
@@ -681,10 +725,19 @@ class _BackupSectionState extends State<_BackupSection> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       OutlinedButton.icon(
         style: style,
-        onPressed: isExporting ? null : _export,
-        icon: isExporting ? _spinner() : const Icon(Icons.download_outlined, size: 18),
-        label: Text(t.exportLabel.toUpperCase()),
+        onPressed: _busy ? null : _exportData,
+        icon: isExportingData ? _spinner() : const Icon(Icons.download_outlined, size: 18),
+        label: Text(t.exportDataLabel.toUpperCase()),
       ),
+      if (widget.canExportAccounts) ...[
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: style,
+          onPressed: _busy ? null : _exportAccounts,
+          icon: isExportingAccounts ? _spinner() : const Icon(Icons.lock_outline, size: 18),
+          label: Text(t.exportAccountsLabel.toUpperCase()),
+        ),
+      ],
       const SizedBox(height: 12),
       // Disabled: the server does not expose an import endpoint yet.
       OutlinedButton.icon(
@@ -695,8 +748,97 @@ class _BackupSectionState extends State<_BackupSection> {
       ),
       const SizedBox(height: 12),
       Text(t.restoreUnavailable, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
+      if (widget.canExportAccounts) ...[
+        const SizedBox(height: 4),
+        Text(t.backupSensitiveNote, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
+      ],
       _Feedback(error: error, notice: notice),
     ]);
+  }
+}
+
+/// Asks the admin's password, then calls the export endpoint (the server
+/// checks the password). Stays open on a wrong password; pops the file
+/// content on success.
+class _AccountsPasswordDialog extends StatefulWidget {
+  const _AccountsPasswordDialog();
+  @override
+  State<_AccountsPasswordDialog> createState() => _AccountsPasswordDialogState();
+}
+
+class _AccountsPasswordDialogState extends State<_AccountsPasswordDialog> {
+  final ctrl = TextEditingController();
+  bool isChecking = false;
+  Object? error;
+
+  @override
+  void initState() {
+    super.initState();
+    ctrl.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    if (ctrl.text.isEmpty || isChecking) return;
+    setState(() {
+      isChecking = true;
+      error = null;
+    });
+    try {
+      final content = await ApiService.exportAccounts(ctrl.text);
+      if (!mounted) return;
+      Navigator.of(context).pop(content);
+    } catch (e) {
+      if (!mounted) return;
+      ctrl.clear();
+      setState(() {
+        isChecking = false;
+        error = e;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return AlertDialog(
+      shape: const RoundedRectangleBorder(),
+      title: Text(t.exportAccountsLabel),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(t.exportAccountsMessage, style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
+          const SizedBox(height: 16),
+          FieldLabel(t.password),
+          TextField(
+            controller: ctrl,
+            autofocus: true,
+            obscureText: true,
+            enabled: !isChecking,
+            autofillHints: const [AutofillHints.password],
+            onSubmitted: (_) => _confirm(),
+          ),
+          _Feedback(error: error),
+        ]),
+      ),
+      actions: [
+        TextButton(
+          style: ghostButtonStyle(),
+          onPressed: isChecking ? null : () => Navigator.of(context).pop(),
+          child: Text(t.cancel.toUpperCase()),
+        ),
+        FilledButton(
+          style: solidButtonStyle(),
+          onPressed: ctrl.text.isNotEmpty && !isChecking ? _confirm : null,
+          child: isChecking ? _spinner(color: kOnInk) : Text(t.exportLabel.toUpperCase()),
+        ),
+      ],
+    );
   }
 }
 
@@ -863,7 +1005,9 @@ class _DangerZoneState extends State<_DangerZone> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final armed = ctrl.text == _confirmWord && !isWiping;
+    // Case-sensitive on purpose: "RESET" must be typed in capitals (stray
+    // spaces around it are ignored).
+    final armed = ctrl.text.trim() == _confirmWord && !isWiping;
 
     // Web: card with a red border, small red title, outline danger button.
     return _Card(
@@ -880,7 +1024,6 @@ class _DangerZoneState extends State<_DangerZone> {
               enabled: !isWiping,
               autocorrect: false,
               enableSuggestions: false,
-              textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(hintText: t.resetConfirmHint),
             ),
           ),

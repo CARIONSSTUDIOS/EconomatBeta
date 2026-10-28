@@ -1627,6 +1627,66 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Expiration auto'**
   String get autoExpiryLabel;
+
+  /// No description provided for @connectingToServer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion au serveur…'**
+  String get connectingToServer;
+
+  /// No description provided for @serverUnreachableTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Serveur injoignable'**
+  String get serverUnreachableTitle;
+
+  /// No description provided for @backupSensitiveNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier des comptes contient les noms, e-mails et rôles (jamais les mots de passe) : conservez-le en lieu sûr.'**
+  String get backupSensitiveNote;
+
+  /// No description provided for @insecureConnectionNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion non chiffrée (HTTP) : les mots de passe circulent en clair sur le réseau. Passez le serveur en HTTPS.'**
+  String get insecureConnectionNote;
+
+  /// No description provided for @exportDataLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporter les données'**
+  String get exportDataLabel;
+
+  /// No description provided for @exportAccountsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporter les comptes'**
+  String get exportAccountsLabel;
+
+  /// No description provided for @exportAccountsMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier des comptes contient des données personnelles. Confirmez avec votre mot de passe administrateur.'**
+  String get exportAccountsMessage;
+
+  /// No description provided for @errorIncorrectPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe incorrect.'**
+  String get errorIncorrectPassword;
+
+  /// No description provided for @dataExportDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Données exportées (articles, lots, mouvements, livraisons…).'**
+  String get dataExportDone;
+
+  /// No description provided for @accountsExportDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes exportés.'**
+  String get accountsExportDone;
 }
 
 class _AppLocalizationsDelegate

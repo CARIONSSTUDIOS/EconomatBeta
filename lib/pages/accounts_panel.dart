@@ -64,10 +64,11 @@ class _AccountsPanelState extends State<_AccountsPanel> {
     try {
       final list = await ApiService.getUsers();
       if (!mounted) return;
+      pendingAccountsNotifier.value = list.where((u) => u.status == 'pending').length;
       setState(() {
         users = list;
         error = null;
-        isLoading = true;
+        isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
@@ -80,10 +81,12 @@ class _AccountsPanelState extends State<_AccountsPanel> {
 
   void _onRowUpdated(ManagedUser updated) {
     setState(() => users = [for (final u in users!) if (u.id == updated.id) updated else u]);
+    pendingAccountsNotifier.value = users!.where((u) => u.status == 'pending').length;
   }
 
   void _onRowRemoved(int id) {
     setState(() => users = [for (final u in users!) if (u.id != id) u]);
+    pendingAccountsNotifier.value = users!.where((u) => u.status == 'pending').length;
   }
 
   @override
@@ -157,6 +160,17 @@ class _AccountRowState extends State<_AccountRow> {
   late String selectedRole = widget.user.role;
   late Set<String> customPermissions = widget.user.effectivePermissions.toSet();
 
+  /// The parent sends the server's version after each save: start again from
+  /// it (it is the truth, e.g. if the server normalised the permissions).
+  @override
+  void didUpdateWidget(covariant _AccountRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!isBusy && oldWidget.user != widget.user) {
+      selectedRole = widget.user.role;
+      customPermissions = widget.user.effectivePermissions.toSet();
+    }
+  }
+
   String _roleLabel(AppLocalizations t, String role) => switch(role) {
     'admin' => t.roleAdmin,
     'econome' => t.roleSteward,
@@ -183,9 +197,13 @@ class _AccountRowState extends State<_AccountRow> {
       setState(() => isBusy = false);
       widget.onUpdated(updated);
     } catch (e) {
+      if (!mounted) return;
+      // The change was refused: put back what the server has.
       setState(() {
         isBusy = false;
         rowError = e;
+        selectedRole = widget.user.role;
+        customPermissions = widget.user.effectivePermissions.toSet();
       });
     }
   }
@@ -273,6 +291,9 @@ class _AccountRowState extends State<_AccountRow> {
     final t = AppLocalizations.of(context)!;
     final u = widget.user;
     final isPending = u.status == 'pending';
+    // A refused request can be reconsidered: it gets "Approve" instead of
+    // "Disable" (it was never active).
+    final isRejected = u.status == 'rejected';
     final isDisabled = u.status == 'disabled';
     // Web parity: admin accounts keep full access; their status and role
     // can't be changed from here (prevents locking every admin out).
@@ -318,7 +339,9 @@ class _AccountRowState extends State<_AccountRow> {
               if (isPending) ...[
                 FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.approveLabel.toUpperCase())),
                 OutlinedButton(style: danger, onPressed: isBusy ? null : _refuse, child: Text(t.refuseLabel.toUpperCase())),
-              ] else
+              ] else if (isRejected)
+                FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.approveLabel.toUpperCase()))
+              else
                 OutlinedButton(
                   style: hoverFillStyle(),
                   onPressed: (isBusy || widget.isSelf || isAdminRow) ? null : _toggleActive,

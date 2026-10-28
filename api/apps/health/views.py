@@ -1,6 +1,10 @@
+import logging
+
 from django.http import JsonResponse
 from django.db import connections
 from django.db.utils import OperationalError
+
+logger = logging.getLogger(__name__)
 
 def health_check(request):
     db_status = "ok"
@@ -12,11 +16,15 @@ def health_check(request):
         with conn.cursor() as cursor:
             cursor.execute("SELECT 1")
             cursor.fetchone()
-    except OperationalError as e:
-        db_status = f"error: {e}"
+    # WHEN/WHY: this endpoint is public; the raw exception text (host, port,
+    # database name, driver messages) is now only written to the server log.
+    except OperationalError:
+        logger.exception('Health check: database unavailable')
+        db_status = "error"
         http_status = 503
-    except Exception as e:
-        db_status = f"unexpected error: {e}"
+    except Exception:
+        logger.exception('Health check: unexpected error')
+        db_status = "error"
         http_status = 503
 
     return JsonResponse(

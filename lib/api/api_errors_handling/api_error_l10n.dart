@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:http/http.dart' as http;
 import '../../l10n/app_localizations.dart';
 import 'api_exception.dart';
 
@@ -41,10 +42,12 @@ extension ApiErrorL10n on AppLocalizations {
         ApiError.passwordRejected => error.detail != null
             ? errorPasswordRejected(error.detail!)
             : errorPasswordChangeFailed,
+        ApiError.incorrectPassword => errorIncorrectPassword,
       };
     }
     if (error is TimeoutException) return errorTimeout;
-    if (error is SocketException) return errorNetwork;
+    // http 1.x wraps socket errors in ClientException (SocketException kept for safety).
+    if (error is http.ClientException || error is SocketException) return errorNetwork;
     return errorUnknown;
   }
 }

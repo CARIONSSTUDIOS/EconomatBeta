@@ -5,12 +5,17 @@ import 'package:economat/api/models/dashboard_models.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/api/models/settings_models.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 
 
 class ApiService {
-  // Replace the HTTPS or fixed IP later
+  /// Server address, chosen at build time:
+  ///   flutter run --dart-define=API_URL=https://economat.local
+  /// The default is for development only. In production use HTTPS: over
+  /// HTTP, passwords and tokens travel in clear text on the Wi-Fi (Settings
+  /// shows a warning), and iOS / Android block HTTP unless explicitly allowed.
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
     defaultValue: 'http://192.168.1.4:8000',
@@ -78,6 +83,21 @@ class ApiService {
     if (value is List && value.isNotEmpty) return value.map((e) => e.toString()).join(' ');
     if (value is String && value.isNotEmpty) return value;
     return null;
+  }
+
+  /// Parses each row on its own: one malformed row is skipped (and logged)
+  /// instead of making the whole screen fail.
+  static Future<List<T>> _getRows<T>(String path, T Function(Map<String, dynamic>) fromJson) async {
+    final rows = <T>[];
+    for (final item in await _getList(path)) {
+      if (item is! Map<String, dynamic>) continue;
+      try {
+        rows.add(fromJson(item));
+      } catch (e) {
+        debugPrint('Skipped an invalid row from $path: $e');
+      }
+    }
+    return rows;
   }
 
   static Future<List<dynamic>> _getList(String path) async {
@@ -199,8 +219,12 @@ class ApiService {
   // ---------------------------------------------------------------------
   // Authenticated (automatically uses the current session)
   // ---------------------------------------------------------------------
-  static Future<void> logout() async {
-    final response = await _post('/api/accounts/logout/');
+  /// [token]: the session to close. Passed explicitly because the local
+  /// session is cleared first (logout must not wait for the network).
+  static Future<void> logout({required String token}) async {
+    final response = await http
+        .post(Uri.parse('$baseUrl/api/accounts/logout/'), headers: {'Authorization': 'Bearer $token'})
+        .timeout(const Duration(seconds: 10));
     if (response.statusCode != 200) {
       throw const ApiException(ApiError.logoutFailed);
     }
@@ -212,11 +236,11 @@ class ApiService {
     await _get('/api/accounts/me/');
   }
 
-  static Future<List<Article>> getArticles() async => (await _getList('/api/articles/')).map((e) => Article.fromJson(e)).toList();
-  static Future<List<Category>> getCategories() async => (await _getList('/api/categories/')).map((e) => Category.fromJson(e)).toList();
-  static Future<List<Batch>> getBatches() async => (await _getList('/api/batches/')).map((e) => Batch.fromJson(e)).toList();
-  static Future<List<MovementItem>> getMovements() async => (await _getList('/api/movements/')).map((e) => MovementItem.fromJson(e)).toList();
-  static Future<List<DeliveryItem>> getDeliveries() async => (await _getList('/api/deliveries/')).map((e) => DeliveryItem.fromJson(e)).toList();
+  static Future<List<Article>> getArticles() => _getRows('/api/articles/', Article.fromJson);
+  static Future<List<Category>> getCategories() => _getRows('/api/categories/', Category.fromJson);
+  static Future<List<Batch>> getBatches() => _getRows('/api/batches/', Batch.fromJson);
+  static Future<List<MovementItem>> getMovements() => _getRows('/api/movements/', MovementItem.fromJson);
+  static Future<List<DeliveryItem>> getDeliveries() => _getRows('/api/deliveries/', DeliveryItem.fromJson);
 
   /// Server-side admin-only (GET /api/accounts/). Returns 0 without error
   /// for non-admin roles: this does not block the dashboard.
@@ -287,7 +311,7 @@ class ApiService {
   }
 
 
-  static Future<List<ManagedUser>> getUsers() async => (await _getList('/api/accounts/')).map((e) => ManagedUser.fromJson(e as Map<String, dynamic>)).toList();
+  static Future<List<ManagedUser>> getUsers() => _getRows('/api/accounts/', ManagedUser.fromJson);
 
   /// Status changes must also send [isActive] (like the web): the server's
   /// token check and login both look at `is_active`.
@@ -319,7 +343,7 @@ class ApiService {
   // Settings
   // ---------------------------------------------------------------------
 
-  static Future<List<CategoryRules>> getCategoryRules() async => (await _getList('/api/categories/')).map((e) => CategoryRules.fromJson(e as Map<String, dynamic>)).toList();
+  static Future<List<CategoryRules>> getCategoryRules() => _getRows('/api/categories/', CategoryRules.fromJson);
 
   static Future<CategoryRules> createCategory(String name) async {
     final response = await _post('/api/categories/', {'name': name.trim()});
@@ -338,7 +362,7 @@ class ApiService {
     return CategoryRules.fromJson(_decode(utf8.decode(response.bodyBytes)));
   }
 
-  static Future<List<Supplier>> getSuppliers() async => (await _getList('/api/suppliers/')).map((e) => Supplier.fromJson(e as Map<String, dynamic>)).toList();
+  static Future<List<Supplier>> getSuppliers() => _getRows('/api/suppliers/', Supplier.fromJson);
 
   /// id == null -> creation (POST), otherwise update (PATCH).
   static Future<Supplier> saveSupplier({int? id, required Map<String, dynamic> payload}) async {
@@ -365,6 +389,18 @@ class ApiService {
       throw ApiException(ApiError.supplierSaveFailed, statusCode: response.statusCode);
     }
     return Supplier.fromJson(_decode(utf8.decode(response.bodyBytes)));
+  }
+
+  /// Accounts export (admin only). The server checks [password] itself and
+  /// returns the ready-made file content; passwords are never included.
+  static Future<Map<String, dynamic>> exportAccounts(String password) async {
+    final response = await _post('/api/accounts/export/', {'password': password});
+    if (response.statusCode == 200) return _decode(utf8.decode(response.bodyBytes));
+    if (response.statusCode == 429) throw const ApiException(ApiError.tooManyAttempts, statusCode: 429);
+    if (response.statusCode == 403 && _safeDecode(response)['detail'] == 'Incorrect password') {
+      throw const ApiException(ApiError.incorrectPassword, statusCode: 403);
+    }
+    throw ApiException(ApiError.exportFailed, statusCode: response.statusCode);
   }
 
   /// Batch/Delivery.supplier are SET_NULL server-side: history is kept.
@@ -404,7 +440,9 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> buildBackup() async {
+  /// Data export: everything EXCEPT the accounts (those have their own,
+  /// password-protected export: [exportAccounts]).
+  static Future<Map<String, dynamic>> buildDataBackup() async {
     const sources = {
       'categories': '/api/categories/',
       'suppliers': '/api/suppliers/',
@@ -413,12 +451,11 @@ class ApiService {
       'movements': '/api/movements/',
       'deliveries': '/api/deliveries/',
       'alerts': '/api/alerts/',
-      'users': '/api/accounts/',
     };
     final lists = await Future.wait(sources.values.map(_getListOrEmpty));
     final brand = brandingNotifier.value;
     return {
-      'format': 'economat-backup',
+      'format': 'economat-data',
       'version': 1,
       'exported_at': DateTime.now().toUtc().toIso8601String(),
       'branding': {'name': brand?.name, 'is_custom': brand?.isCustom},

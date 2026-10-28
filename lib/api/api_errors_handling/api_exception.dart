@@ -35,6 +35,8 @@ enum ApiError {
   currentPasswordIncorrect,
   passwordTooShort,
   passwordRejected,
+  // Accounts export: the admin's password didn't match.
+  incorrectPassword,
 }
 
 class ApiException implements Exception {

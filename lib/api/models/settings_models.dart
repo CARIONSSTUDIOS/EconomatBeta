@@ -1,6 +1,6 @@
-/// Full rules of a category (GET/PATCH /api/categories/).
-/// The dashboard's `Category` only keeps id/name/mode; the settings screen
-/// needs every rule field + copyWith/diff to drive the "unsaved changes" state.
+// Full rules of a category (GET/PATCH /api/categories/).
+// The dashboard's `Category` only keeps what the alert rules need; the settings
+// screen needs every rule field + copyWith/diff to drive the "unsaved changes" state.
 
 class CategoryRules {
   const CategoryRules({
@@ -69,12 +69,12 @@ class CategoryRules {
   );
 
   bool sameRulesAs(CategoryRules o) =>
-    mode == o.mode &&
-      defaultThreshold == o.defaultThreshold &&
-      criticalThreshold == o.criticalThreshold &&
-      soonExpiresDays == o.soonExpiresDays &&
-      autoExpirationDays == o.autoExpirationDays &&
-      (!isMultiLots || switchThreshold == o.switchThreshold);
+      mode == o.mode &&
+          defaultThreshold == o.defaultThreshold &&
+          criticalThreshold == o.criticalThreshold &&
+          soonExpiresDays == o.soonExpiresDays &&
+          autoExpirationDays == o.autoExpirationDays &&
+          (!isMultiLots || switchThreshold == o.switchThreshold);
 }
 
 class Supplier {

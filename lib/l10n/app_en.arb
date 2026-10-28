@@ -36,7 +36,6 @@
     "errorNetwork": "Network connexion problem.",
     "errorUnknown": "Unknown error.",
     "errorBrandingFetchFailed" : "Unable to retrieve company name.",
-    "errorSessionExpired": "Session expired.",
 
 
 
@@ -321,5 +320,17 @@
     "supplierReactivated": "{name} reactivated.",
     "@supplierReactivated": { "placeholders": { "name": { "type": "String" } } },
     "reactivateLabel": "Reactivate",
-    "autoExpiryLabel": "Auto expiry"
+    "autoExpiryLabel": "Auto expiry",
+
+    "connectingToServer": "Connecting to the server…",
+    "serverUnreachableTitle": "Can't reach the server",
+    "backupSensitiveNote": "The accounts file contains names, e-mails and roles (never passwords): keep it somewhere safe.",
+    "insecureConnectionNote": "Unencrypted connection (HTTP): passwords travel in clear text on the network. Switch the server to HTTPS.",
+
+    "exportDataLabel": "Export data",
+    "exportAccountsLabel": "Export accounts",
+    "exportAccountsMessage": "The accounts file contains personal data. Confirm with your administrator password.",
+    "errorIncorrectPassword": "Incorrect password.",
+    "dataExportDone": "Data exported (articles, batches, movements, deliveries…).",
+    "accountsExportDone": "Accounts exported."
 }

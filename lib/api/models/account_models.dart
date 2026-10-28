@@ -1,4 +1,9 @@
 import 'package:economat/api/session.dart';
+import 'package:flutter/foundation.dart';
+
+/// Pending account requests (top-bar badge). Refreshed by the dashboard poll,
+/// the accounts panel and the settings panel (database reset).
+final pendingAccountsNotifier = ValueNotifier<int>(0);
 
 class ManagedUser {
   const ManagedUser({

@@ -46,17 +46,21 @@ class _PhotoImage extends StatelessWidget {
     if (url.startsWith('data:')) {
       final bytes = _decodeDataUrl(url);
       if (bytes == null) return const SizedBox.shrink();
+      // gaplessPlayback: no blink when the avatar is rebuilt (hover, refresh).
       return Image.memory(
         bytes,
         width: size,
         height: size,
         fit: BoxFit.cover,
+        gaplessPlayback: true,
         errorBuilder: (_, _, _) => const SizedBox.shrink(),
       );
     }
 
+    final safeUrl = safeMediaUrl(url);
+    if (safeUrl == null) return const SizedBox.shrink(); // initials stay visible
     return Image.network(
-      absoluteMediaUrl(url),
+      safeUrl,
       width: size,
       height: size,
       fit: BoxFit.cover,
@@ -65,14 +69,23 @@ class _PhotoImage extends StatelessWidget {
     );
   }
 
+  /// Decoded once per URL: the same bytes instance makes Flutter reuse the
+  /// decoded image instead of decoding the photo again on every rebuild.
+  static final _cache = <String, Uint8List?>{};
+
   static Uint8List? _decodeDataUrl(String dataUrl) {
-    final commaIndex = dataUrl.indexOf(',');
-    if (commaIndex == -1) return null;
-    try {
-      return base64Decode(dataUrl.substring(commaIndex + 1));
-    } catch (_) {
-      return null;
-    }
+    // Only inline images (the avatars both apps produce).
+    if (!dataUrl.startsWith('data:image/')) return null;
+    return _cache.putIfAbsent(dataUrl, () {
+      if (_cache.length > 50) _cache.clear();
+      final commaIndex = dataUrl.indexOf(',');
+      if (commaIndex == -1) return null;
+      try {
+        return base64Decode(dataUrl.substring(commaIndex + 1));
+      } catch (_) {
+        return null;
+      }
+    });
   }
 }
 

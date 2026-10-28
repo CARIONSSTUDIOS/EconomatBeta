@@ -12,6 +12,11 @@ MAX_PHOTO_URL_LENGTH = 400_000
 def _validate_photo_url_size(value):
     if value and len(value) > MAX_PHOTO_URL_LENGTH:
         raise serializers.ValidationError('Avatar image is too large')
+    # WHEN/WHY: photo_url accepted any string, e.g. an outside URL that every
+    # admin's client would then load (IP / activity tracking). Both apps send
+    # an inline image (data:image/...), and served files live under /media/.
+    if value and not (value.startswith('data:image/') or value.startswith('/media/')):
+        raise serializers.ValidationError('Avatar must be an inline image')
     return value
 
 

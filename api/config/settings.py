@@ -91,6 +91,8 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'login': os.getenv('THROTTLE_LOGIN', '10/min'),
         'register': os.getenv('THROTTLE_REGISTER', '10/hour'),
+        # WHEN/WHY: password-protected accounts export (AccountsExportView).
+        'export': os.getenv('THROTTLE_EXPORT', '5/min'),
     },
 }
 

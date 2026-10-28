@@ -406,16 +406,21 @@ class _CropSection extends StatelessWidget {
               width: 96,
               height: 96,
               color: kSurface,
-              // APPROXIMATE preview: the exact crop (and the only one that matters)
-              // is recalculated in pixels upon confirmation (see _cropToDataUrl). The
-              // sliders here only affect a low-cost visual transform.
+              // EXACT preview of _cropToDataUrl: `cover` + alignment (panX, panY)
+              // shows the zoom-1 crop, and scaling around that same alignment
+              // point shrinks the window to base/zoom centered like the real crop.
               child: ClipRect(
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..scaleByDouble(zoom, zoom, 1, 1)
-                    ..translateByDouble(panX * 24, panY * 24, 0, 1),
-                  child: Image.memory(bytes, fit: BoxFit.cover, width: 96, height: 96),
+                child: Transform.scale(
+                  scale: zoom,
+                  alignment: Alignment(panX, panY),
+                  child: Image.memory(
+                    bytes,
+                    fit: BoxFit.cover,
+                    alignment: Alignment(panX, panY),
+                    width: 96,
+                    height: 96,
+                    gaplessPlayback: true,
+                  ),
                 ),
               ),
             ),

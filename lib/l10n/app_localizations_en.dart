@@ -840,4 +840,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoExpiryLabel => 'Auto expiry';
+
+  @override
+  String get connectingToServer => 'Connecting to the server…';
+
+  @override
+  String get serverUnreachableTitle => 'Can\'t reach the server';
+
+  @override
+  String get backupSensitiveNote =>
+      'The accounts file contains names, e-mails and roles (never passwords): keep it somewhere safe.';
+
+  @override
+  String get insecureConnectionNote =>
+      'Unencrypted connection (HTTP): passwords travel in clear text on the network. Switch the server to HTTPS.';
+
+  @override
+  String get exportDataLabel => 'Export data';
+
+  @override
+  String get exportAccountsLabel => 'Export accounts';
+
+  @override
+  String get exportAccountsMessage =>
+      'The accounts file contains personal data. Confirm with your administrator password.';
+
+  @override
+  String get errorIncorrectPassword => 'Incorrect password.';
+
+  @override
+  String get dataExportDone =>
+      'Data exported (articles, batches, movements, deliveries…).';
+
+  @override
+  String get accountsExportDone => 'Accounts exported.';
 }

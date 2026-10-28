@@ -51,11 +51,14 @@ class Category {
   );
 }
 
+/// "YYYY-MM-DD" (a datetime string is cut to its date). null if unreadable.
 DateTime? _parseCivilDate(String? s) {
-  if (s == null || s.isEmpty) return null;
-  final p = s.split('-');
+  if (s == null || s.length < 10) return null;
+  final p = s.substring(0, 10).split('-');
   if (p.length != 3) return null;
-  return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+  final y = int.tryParse(p[0]), m = int.tryParse(p[1]), d = int.tryParse(p[2]);
+  if (y == null || m == null || d == null) return null;
+  return DateTime(y, m, d);
 }
 
 class Batch {

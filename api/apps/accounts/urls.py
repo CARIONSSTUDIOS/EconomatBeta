@@ -1,6 +1,9 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
-from .views import LoginView, LogoutView, UserListCreateView, UserDetailView, MeView, RegisterView, ChangePasswordView
+from .views import (
+    LoginView, LogoutView, UserListCreateView, UserDetailView, MeView, RegisterView,
+    ChangePasswordView, AccountsExportView,
+)
 
 urlpatterns = [
     path('login/', LoginView.as_view()),
@@ -11,6 +14,8 @@ urlpatterns = [
     # WHEN/WHY: self-service password change (verifies current password).
     path('change-password/', ChangePasswordView.as_view()),
     path('me/', MeView.as_view()),
+    # WHEN/WHY: accounts export, protected by the admin's password.
+    path('export/', AccountsExportView.as_view()),
     path('token/refresh/', TokenRefreshView.as_view()),
     path('', UserListCreateView.as_view()),
     path('<int:pk>/', UserDetailView.as_view()),

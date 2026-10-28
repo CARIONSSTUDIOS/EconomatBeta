@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_service.dart';
+import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/dashboard_models.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/stock_rules.dart';
@@ -68,6 +69,8 @@ class _DashboardPageState extends State<DashboardPage> {
     if (!silent) setState(() => isLoading = true);
 
     try {
+      // All requests in parallel (the pending-accounts count used to wait for the others).
+      final pendingFuture = user.isAdmin ? ApiService.getPendingAccountsCount() : Future.value(0);
       final results = await Future.wait([
         ApiService.getArticles(),
         ApiService.getCategories(),
@@ -75,7 +78,8 @@ class _DashboardPageState extends State<DashboardPage> {
         ApiService.getMovements(),
         ApiService.getDeliveries(),
       ]);
-      final pending = user.isAdmin ? await ApiService.getPendingAccountsCount() : 0;
+      final pending = await pendingFuture;
+      pendingAccountsNotifier.value = pending; // -> top-bar badge stays current
 
       if (!mounted) return;
       final built = DashboardData.build(

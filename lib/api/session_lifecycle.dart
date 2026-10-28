@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:economat/api/api_service.dart';
+import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/stock_rules.dart';
 import 'package:economat/api/utils/branding.dart';
@@ -60,7 +61,9 @@ class SessionLifecycle {
     _idleTimer = null;
     _heartbeatTimer = null;
     _appListener = null;
-    stockAlertsNotifier.value = const []; // the next user starts with a clean badge
+    // The next user starts with clean badges.
+    stockAlertsNotifier.value = const [];
+    pendingAccountsNotifier.value = 0;
   }
 
   void _markActivity() {
@@ -101,16 +104,18 @@ class SessionLifecycle {
     }
   }
 
-  /// Ends the session on the server (best effort) then locally.
-  /// [reason] is shown on the login screen; null for a voluntary logout.
+  /// Ends the session locally right away, then on the server in the
+  /// background (web: fire-and-forget), so an unreachable server doesn't keep
+  /// the user waiting. [reason] is shown on the login screen; null = voluntary.
   static Future<void> logout([LogoutReason? reason]) async {
+    final session = sessionController.value;
     logoutReasonNotifier.value = reason;
-    if (sessionController.value == null) return;
-    try {
-      await ApiService.logout();
-    } catch (_) {
-      // Already expired on the server (401) or offline: log out locally anyway.
-    }
+    if (session == null) return;
     sessionController.value = null; // -> main.dart returns to AuthPage
+    try {
+      await ApiService.logout(token: session.accessToken);
+    } catch (_) {
+      // Already expired on the server (401) or offline: nothing else to do.
+    }
   }
 }

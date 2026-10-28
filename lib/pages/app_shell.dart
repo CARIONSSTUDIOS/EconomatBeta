@@ -1,4 +1,5 @@
 import 'package:economat/api/api_service.dart';
+import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/session_lifecycle.dart';
 import 'package:economat/api/stock_rules.dart';
@@ -25,7 +26,6 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int index = 0;
-  int pendingAccountsCount = 0;
 
   /// Panel currently open: its top-bar button is drawn filled (web `.is-active`).
   _Panel? openPanel;
@@ -48,13 +48,13 @@ class _AppShellState extends State<AppShell> {
     if (mounted) setState(() {});
   }
 
+  /// The badge itself listens to pendingAccountsNotifier (also refreshed by
+  /// every dashboard poll), so it never goes stale.
   Future<void> _refreshAccountsBadge() async {
     final user = sessionController.value?.user;
     if (user?.isAdmin != true) return;
     try {
-      final count = await ApiService.getPendingAccountsCount();
-      if (!mounted) return;
-      setState(() => pendingAccountsCount = count);
+      pendingAccountsNotifier.value = await ApiService.getPendingAccountsCount();
     } catch (_) {
       // No big deal for a simple badge
     }
@@ -172,14 +172,17 @@ class _AppShellState extends State<AppShell> {
                 ),
                 if (user?.isAdmin == true) ...[
                   const SizedBox(width: 8),
-                  SquareIconButton(
-                    icon: Icons.group_outlined,
-                    size: buttonSize,
-                    badge: pendingAccountsCount,
-                    badgeColor: kPending,
-                    active: openPanel == _Panel.accounts,
-                    tooltip: t.accountsEyebrow,
-                    onTap: _openAccounts,
+                  ValueListenableBuilder<int>(
+                    valueListenable: pendingAccountsNotifier,
+                    builder: (_, pending, _) => SquareIconButton(
+                      icon: Icons.group_outlined,
+                      size: buttonSize,
+                      badge: pending,
+                      badgeColor: kPending,
+                      active: openPanel == _Panel.accounts,
+                      tooltip: t.accountsEyebrow,
+                      onTap: _openAccounts,
+                    ),
                   ),
                 ],
                 if (canSettings) ...[

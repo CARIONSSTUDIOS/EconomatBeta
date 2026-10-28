@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 from django.contrib.auth.password_validation import validate_password as validate_password_strength
@@ -20,6 +21,8 @@ from .serializers import (
     SelfUpdateSerializer,
 )
 from apps.permissions import IsAdmin
+
+logger = logging.getLogger(__name__)
 
 
 def _issue_session_tokens(user):
@@ -105,6 +108,18 @@ class UserListCreateView(APIView):
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
+def _end_session(user):
+    """Invalidate the user's live session: their current token stops working."""
+    user.active_session_id = None
+    user.session_started_at = None
+    user.session_last_seen = None
+    user.save(update_fields=['active_session_id', 'session_started_at', 'session_last_seen'])
+
+
+def _is_false(value):
+    return value in (False, 'false', 'False', 0, '0')
+
+
 class UserDetailView(APIView):
     permission_classes = [IsAuthenticated, IsAdmin]
 
@@ -113,9 +128,45 @@ class UserDetailView(APIView):
             user = User.objects.get(pk=pk)
         except User.DoesNotExist:
             return Response({'detail': 'User does not exist'}, status=status.HTTP_404_NOT_FOUND)
-        serializer = UpdateUserSerializer(user, data=request.data, partial=True)
+
+        data = request.data
+        loses_access = (
+            ('status' in data and data['status'] != UserStatus.ACTIVE)
+            or ('is_active' in data and _is_false(data['is_active']))
+        )
+        loses_admin = 'role' in data and data['role'] != UserRole.ADMIN
+
+        # WHEN/WHY: nothing stopped an admin from demoting or disabling
+        # themselves, or the last remaining admin, which locks everybody out of
+        # user management for good.
+        if user.role == UserRole.ADMIN and (loses_access or loses_admin):
+            if user.pk == request.user.pk:
+                return Response(
+                    {'detail': 'You cannot demote or disable your own account'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            other_admins = (
+                User.objects
+                .filter(role=UserRole.ADMIN, status=UserStatus.ACTIVE, is_active=True)
+                .exclude(pk=user.pk)
+            )
+            if not other_admins.exists():
+                return Response(
+                    {'detail': 'At least one active administrator is required'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        serializer = UpdateUserSerializer(user, data=data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        # WHEN/WHY: disabling/refusing an account only changed `status`; the
+        # token check (SessionJWTAuthentication) never looks at it, so a
+        # disabled user kept working until their session expired. A new
+        # password must also end the old session.
+        if loses_access or data.get('password'):
+            _end_session(user)
+
         return Response(UserSerializer(user).data)
 
     def delete(self, request, pk):
@@ -197,6 +248,34 @@ class ChangePasswordView(APIView):
             'detail': 'Password updated',
             'access': str(refresh.access_token),
             'refresh': str(refresh),
+        })
+
+
+# WHY: the accounts file (names, e-mails, roles, rights) is the most sensitive
+# part of a backup. Re-entering the admin's password proves it is the admin at
+# the keyboard, not someone using an unlocked session. The check is done HERE:
+# a check done only in the app would protect nothing. Throttled ('export'
+# scope) so this cannot be used to guess the password. WHEN: added with the
+# split export (data / accounts). Passwords (even hashed) are never exported.
+class AccountsExportView(APIView):
+    permission_classes = [IsAuthenticated, IsAdmin]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'export'
+
+    def post(self, request):
+        password = request.data.get('password')
+        if not password or not request.user.check_password(password):
+            logger.warning('Accounts export refused for %s: wrong password', request.user.email)
+            return Response({'detail': 'Incorrect password'}, status=status.HTTP_403_FORBIDDEN)
+
+        users = User.objects.all().order_by('name')
+        logger.info('Accounts exported by %s (%d accounts)', request.user.email, users.count())
+        return Response({
+            'format': 'economat-accounts',
+            'version': 1,
+            'exported_at': timezone.now().isoformat(),
+            'exported_by': request.user.email,
+            'accounts': UserSerializer(users, many=True).data,
         })
 
 
