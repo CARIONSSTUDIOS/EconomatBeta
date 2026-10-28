@@ -10,12 +10,16 @@ class StatStrip extends StatelessWidget {
     required this.cells,
     required this.columns,
     this.background,
+    this.padding = const EdgeInsets.all(20),
   });
 
   final List<Widget> cells;
   final int columns;
   /// null = the theme's grey surface (kSurface).
   final Color? background;
+
+  /// Inner padding of each cell.
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,7 @@ class StatStrip extends StatelessWidget {
                 if (i > 0) Container(width: 1, color: kLine,),
                 Expanded(
                   child: i < rows[r].length
-                      ? Padding(padding: const EdgeInsets.all(20), child: rows[r][i],)
+                      ? Padding(padding: padding, child: rows[r][i],)
                       : const SizedBox(),
                 )
               ],

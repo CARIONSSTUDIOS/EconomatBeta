@@ -1,53 +1,19 @@
-import 'dart:ui';
-
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/permission_labels.dart';
 import 'package:economat/api/session.dart';
+import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
+import 'package:economat/components/widgets/side_panel.dart';
+import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/components/widgets/user_avatar.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
 
-Future<void> showAccountsPanel(BuildContext context) {
-  return showGeneralDialog(
-    context: context,
-    barrierLabel: 'Accounts',
-    barrierColor: Colors.black.withAlpha(90),
-    barrierDismissible: true, // enables Esc (the tap-outside is handled by the panel)
-    transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (_, _, _) {
-      return Stack(
-        children: [
-          // Screen blur behind the panel
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: 8,
-                sigmaY: 8,
-              ),
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.15),
-              ),
-            ),
-          ),
-          const _AccountsPanel(),
-        ],
-      );
-    },
-    transitionBuilder: (_, anim, _, child) {
-      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
-          child: child,
-        ),
-      );
-    },
-  );
-}
+/// Web: UsersPanel uses the wide panel.
+Future<void> showAccountsPanel(BuildContext context) =>
+    showSidePanel(context, label: 'Accounts', wide: true, builder: (_) => const _AccountsPanel());
 
 Future<bool> _confirmDialog(
     BuildContext context, {
@@ -64,7 +30,7 @@ Future<bool> _confirmDialog(
       title: Text(title),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(t.cancel.toUpperCase())),
+        TextButton(style: ghostButtonStyle(), onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(t.cancel.toUpperCase())),
         OutlinedButton(
           style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger),
           onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -122,82 +88,50 @@ class _AccountsPanelState extends State<_AccountsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 700;
-      return Stack(children: [
-        Positioned.fill(
-          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(context).pop()),
-        ),
-        Align(
-          alignment: wide ? Alignment.centerRight : Alignment.center,
-          child: Material(
-            color: kPaper,
-            child: SizedBox(
-              width: wide ? 560 : constraints.maxWidth,
-              height: constraints.maxHeight,
-              child: SafeArea(child: _buildContent(context)),
-            ),
-          ),
-        ),
-      ]);
-    });
-  }
-
-  Widget _buildContent(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final count = users?.length ?? 0;
     final selfId = sessionController.value?.user.id;
 
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 16, 0),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.accountsEyebrow.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
-              const SizedBox(height: 4),
-              Text(t.accountsTitle, style: const TextStyle(fontSize: 22)),
-            ]),
-          ),
-          Text(t.accountsCount(count).toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
-          const SizedBox(width: 8),
-          _CloseButton(onTap: () => Navigator.of(context).pop()),
-        ]),
-      ),
-      const SizedBox(height: 8),
-      Expanded(
-        child: isLoading && users == null
-            ? const Center(child: CircularProgressIndicator())
-            : (error != null && users == null)
-            ? Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(t.apiError(error!), textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              ElevatedButton(onPressed: _load, child: Text(t.retry)),
-            ]),
-          ),
-        )
-            : users!.isEmpty
-            ? Center(child: Text(t.noAccounts, style: TextStyle(color: kMuted)))
-            : ListView.separated(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemCount: users!.length,
-          itemBuilder: (_, i) {
-            final u = users![i];
-            return _AccountRow(
-              key: ValueKey(u.id),
-              user: u,
-              isSelf: u.id == selfId,
-              onUpdated: _onRowUpdated,
-              onRemoved: _onRowRemoved,
-            );
-          },
+    final Widget body;
+    if (isLoading && users == null) {
+      body = Center(child: CircularProgressIndicator(color: kInk));
+    } else if (error != null && users == null) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(t.apiError(error!), textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton(style: hoverFillStyle(), onPressed: _load, child: Text(t.retry.toUpperCase())),
+          ]),
         ),
-      ),
-    ]);
+      );
+    } else if (users!.isEmpty) {
+      body = Center(child: Text(t.noAccounts, style: TextStyle(color: kMuted)));
+    } else {
+      body = ListView.separated(
+        padding: SidePanel.bodyPadding,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemCount: users!.length,
+        itemBuilder: (_, i) {
+          final u = users![i];
+          return _AccountRow(
+            key: ValueKey(u.id),
+            user: u,
+            isSelf: u.id == selfId,
+            onUpdated: _onRowUpdated,
+            onRemoved: _onRowRemoved,
+          );
+        },
+      );
+    }
+
+    return SidePanel(
+      eyebrow: t.accountsEyebrow,
+      title: t.accountsTitle,
+      meta: t.accountsCount(count),
+      child: body,
+    );
   }
 }
 
@@ -344,67 +278,70 @@ class _AccountRowState extends State<_AccountRow> {
     // can't be changed from here (prevents locking every admin out).
     final isAdminRow = u.role == 'admin';
 
+    final danger = hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger);
+
+    // Web `.card p-4`: identity + status chip, then "role · N rights" and the
+    // small buttons (wrapping), then the rights editor when expanded.
     return Container(
-      decoration: BoxDecoration(border: Border.all(color: kLine)),
-      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
+      padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           UserAvatar(photoUrl: u.photoUrl, initials: initialsOf(u.name), size: 40),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(u.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-              Text(u.email, style: TextStyle(fontSize: 13, color: kMuted)),
+              Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.7)),
+              const SizedBox(height: 2),
+              Text(u.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.8, color: kMuted)),
             ]),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(border: Border.all(color: kInk)),
-            child: Text(_statusLabel(t, u.status).toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1)),
-          ),
+          const SizedBox(width: 12),
+          // Web: pending = ink chip (status-low), others = quiet chip.
+          AppChip(_statusLabel(t, u.status), strong: isPending),
         ]),
         const SizedBox(height: 12),
-        Text('${_roleLabel(t, u.role)} · ${t.rightsCount(u.effectivePermissions.length)}', style: TextStyle(fontSize: 13, color: kMuted)),
-        const SizedBox(height: 12),
-        Wrap(spacing: 10, runSpacing: 10, children: [
-          OutlinedButton.icon(
-            style: hoverFillStyle(),
-            onPressed: isBusy ? null : () => setState(() => expanded = !expanded),
-            label: Text((expanded ? t.closeLabel : t.rights).toUpperCase()),
-            icon: Icon(expanded ? Icons.keyboard_arrow_up_outlined : Icons.keyboard_arrow_down_outlined ),
-          ),
-          if (isPending)
-            ElevatedButton.icon(onPressed: isBusy ? null : _approve, label: Text(t.approveLabel.toUpperCase()), icon: Icon(Icons.check)),
-          if (isPending)
-            OutlinedButton.icon(
-              style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger),
-              onPressed: isBusy ? null : _refuse,
-              label: Text(t.refuseLabel.toUpperCase()),
-              icon: Icon(Icons.close_outlined),
-            ),
-          if (!isPending)
-            OutlinedButton.icon(
-              style: hoverFillStyle(),
-              onPressed: (isBusy || widget.isSelf || isAdminRow) ? null : _toggleActive,
-              label: Text((isDisabled ? t.enableLabel : t.disableLabel).toUpperCase()),
-              icon: Icon(isDisabled ? Icons.check : Icons.close_outlined),
-            ),
-          if (!widget.isSelf)
-            OutlinedButton.icon(
-              style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger),
-              onPressed: isBusy ? null : _deleteWithConfirm,
-              label: Text(t.genericDelete.toUpperCase()),
-              icon: Icon(Icons.delete_outline, size: 16),
-            ),
-        ]),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 10,
+          children: [
+            Text('${_roleLabel(t, u.role)} · ${t.rightsCount(u.effectivePermissions.length)}',
+                style: TextStyle(fontSize: 11.8, color: kMuted)),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              OutlinedButton(
+                style: hoverFillStyle(),
+                onPressed: isBusy ? null : () => setState(() => expanded = !expanded),
+                child: Text((expanded ? t.closeLabel : t.rights).toUpperCase()),
+              ),
+              if (isPending) ...[
+                FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.approveLabel.toUpperCase())),
+                OutlinedButton(style: danger, onPressed: isBusy ? null : _refuse, child: Text(t.refuseLabel.toUpperCase())),
+              ] else
+                OutlinedButton(
+                  style: hoverFillStyle(),
+                  onPressed: (isBusy || widget.isSelf || isAdminRow) ? null : _toggleActive,
+                  child: Text((isDisabled ? t.reactivateLabel : t.disableLabel).toUpperCase()),
+                ),
+              if (!widget.isSelf)
+                OutlinedButton.icon(
+                  style: danger,
+                  onPressed: isBusy ? null : _deleteWithConfirm,
+                  icon: const Icon(Icons.delete_outline, size: 13),
+                  label: Text(t.genericDelete.toUpperCase()),
+                ),
+            ]),
+          ],
+        ),
         if (rowError != null) ...[
           const SizedBox(height: 8),
           Text(t.apiError(rowError!), style: TextStyle(fontSize: 12, color: kDanger)),
         ],
         if (expanded) ...[
-          const SizedBox(height: 16),
-          Divider(height: 1, color: kLine),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          const Rule(),
+          const SizedBox(height: 12),
           _RightsEditor(
             role: selectedRole,
             permissions: customPermissions,
@@ -444,14 +381,14 @@ class _RightsEditor extends StatelessWidget {
     final isAdminRole = role == 'admin';
 
     return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 420;
+      final wide = constraints.maxWidth >= 440; // web sm:grid-cols-[160px_1fr]
 
       final roleField = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.role.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
-        const SizedBox(height: 8),
+        FieldLabel(t.role),
         Container(
           width: wide ? 160 : double.infinity,
-          decoration: BoxDecoration(border: Border.all(color: kLine)),
+          height: 42,
+          decoration: BoxDecoration(border: Border.all(color: kLineStrong)),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
@@ -466,25 +403,25 @@ class _RightsEditor extends StatelessWidget {
       ]);
 
       final permsField = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.customPermissions.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
-        const SizedBox(height: 8),
+        FieldLabel(t.customPermissions),
         if (isAdminRole)
-          Text(t.adminFullAccessNote, style: TextStyle(fontSize: 13, color: kMuted))
+          Text(t.adminFullAccessNote, style: TextStyle(fontSize: 11.5, color: kMuted))
         else
           _PermissionGrid(selected: permissions, enabled: !isBusy, onToggled: onPermissionToggled),
       ]);
       if (wide) {
         return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           roleField,
-          const SizedBox(width: 24),
+          const SizedBox(width: 12),
           Expanded(child: permsField),
         ]);
       }
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [roleField, const SizedBox(height: 16), permsField]);
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [roleField, const SizedBox(height: 12), permsField]);
     });
   }
 }
 
+/// Web permission toggles: 36 px bordered buttons, ink when on, 2 columns from 640 px.
 class _PermissionGrid extends StatelessWidget {
   const _PermissionGrid({required this.selected, required this.enabled, required this.onToggled});
   final Set<String> selected;
@@ -493,20 +430,13 @@ class _PermissionGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < kAllAppPermissions.length; i += 2) {
-      final left = kAllAppPermissions[i];
-      final right = i + 1 < kAllAppPermissions.length ? kAllAppPermissions[i + 1] : null;
-      rows.add(Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: _chip(context, left)),
-          const SizedBox(width: 10),
-          if (right != null) Expanded(child: _chip(context, right)) else const Spacer(),
-        ]),
-      ));
-    }
-    return Column(children: rows);
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 320 ? 2 : 1;
+      final itemWidth = (constraints.maxWidth - (columns - 1) * 6) / columns;
+      return Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final key in kAllAppPermissions) SizedBox(width: itemWidth, child: _chip(context, key)),
+      ]);
+    });
   }
 
   Widget _chip(BuildContext context, String key) {
@@ -514,34 +444,21 @@ class _PermissionGrid extends StatelessWidget {
     final checked = selected.contains(key);
     return InkWell(
       onTap: enabled ? () => onToggled(key) : null,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: checked ? kInk : kPaper, border: Border.all(color: checked ? kInk : kLine)),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Expanded(child: Text(permissionLabel(t, key), style: TextStyle(fontSize: 14, color: checked ? kOnInk : kInk))),
-          if (checked) Icon(Icons.check, size: 16, color: kOnInk),
-        ]),
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: checked ? kInk : null, border: Border.all(color: checked ? kInk : kLine)),
+          child: Row(children: [
+            Expanded(
+              child: Text(permissionLabel(t, key), maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.2, color: checked ? kOnInk : kInkSoft)),
+            ),
+            if (checked) Icon(Icons.check, size: 13, color: kOnInk),
+          ]),
+        ),
       ),
     );
   }
-}
-
-class _CloseButton extends StatelessWidget {
-  const _CloseButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: AppLocalizations.of(context)!.closeLabel,
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
-        child: Icon(Icons.close, size: 18, color: kInk),
-      ),
-    ),
-  );
 }

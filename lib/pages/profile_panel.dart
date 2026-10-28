@@ -1,12 +1,14 @@
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/permission_labels.dart';
 import 'package:economat/api/session.dart';
+import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
+import 'package:economat/components/widgets/side_panel.dart';
 import 'package:economat/components/widgets/stat_strip.dart';
+import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/components/widgets/user_avatar.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
@@ -15,44 +17,8 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
-Future<void> showProfilePanel(BuildContext context, {required VoidCallback onLogout}) {
-  return showGeneralDialog(
-      context: context,
-      barrierLabel: 'Profile',
-      barrierColor: Colors.black.withAlpha(90),
-      barrierDismissible: true, // enables Esc (the tap-outside is handled by the panel)
-      transitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (_, _, _) {
-        return Stack(
-          children: [
-            // Screen blur behind the panel
-            Positioned.fill(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: 8,
-                  sigmaY: 8,
-                ),
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.15),
-                ),
-              ),
-            ),
-            _ProfilePanel(onLogout: onLogout),
-          ],
-        );
-      },
-      transitionBuilder: (_, anim, _, child) {
-        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
-            child: child,
-          ),
-        );
-      }
-  );
-}
+Future<void> showProfilePanel(BuildContext context, {required VoidCallback onLogout}) =>
+    showSidePanel(context, label: 'Profile', builder: (_) => _ProfilePanel(onLogout: onLogout));
 
 class _ProfilePanel extends StatefulWidget {
   const _ProfilePanel({required this.onLogout});
@@ -185,34 +151,17 @@ class _ProfilePanelState extends State<_ProfilePanel> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
     return ValueListenableBuilder<AuthSession?>(
       valueListenable: sessionController,
       builder: (context, session, _) {
         final user = session?.user;
         if (user == null) return const SizedBox.shrink();
-
-        return LayoutBuilder(builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 700;
-          return Stack(children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).pop(),
-              ),
-            ),
-            Align(
-              alignment: wide ? Alignment.centerRight : Alignment.center,
-              child: Material(
-                color: kPaper,
-                child: SizedBox(
-                  width: wide ? 480 : constraints.maxWidth,
-                  height: constraints.maxHeight,
-                  child: SafeArea(child: _buildContent(context, user)),
-                ),
-              ),
-            ),
-          ]);
-        });
+        return SidePanel(
+          eyebrow: t.profileEyebrow,
+          title: user.name,
+          child: SingleChildScrollView(padding: SidePanel.bodyPadding, child: _buildContent(context, user)),
+        );
       },
     );
   }
@@ -220,140 +169,122 @@ class _ProfilePanelState extends State<_ProfilePanel> {
   Widget _buildContent(BuildContext context, CurrentUser user) {
     final t = AppLocalizations.of(context)!;
     final passwordReady = currentPasswordCtrl.text.isNotEmpty && newPasswordCtrl.text.isNotEmpty;
+    final hasPhoto = user.photoUrl != null && user.photoUrl!.isNotEmpty;
 
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 16, 0),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.profileEyebrow.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
-              const SizedBox(height: 4),
-              Text(user.name, style: const TextStyle(fontSize: 22)),
-            ]),
-          ),
-          _CloseButton(onTap: () => Navigator.of(context).pop()),
-        ]),
-      ),
-      Expanded(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        UserAvatar(photoUrl: user.photoUrl, initials: initialsOf(user.name), size: 64),
+        const SizedBox(width: 16),
+        Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              UserAvatar(photoUrl: user.photoUrl, initials: initialsOf(user.name), size: 56),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(user.email, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 4),
-                  Text('${_roleLabel(t, user.role)} · ${_statusLabel(t, user.status)}'.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 16),
-            Row(children: [
-              OutlinedButton.icon(
-                style: hoverFillStyle(),
-                onPressed: _pickPhoto,
-                icon: const Icon(Icons.image_outlined, size: 16),
-                label: Text(t.changePhoto.toUpperCase()),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                style: hoverFillStyle(),
-                onPressed: (user.photoUrl == null || user.photoUrl!.isEmpty || isDeletingPhoto)
-                    ? null
-                    : _deletePhoto,
-                icon: isDeletingPhoto
-                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.delete_outline, size: 16),
-                label: Text(t.deletePhoto.toUpperCase()),
-              ),
-            ]),
-            if (photoError != null) ...[
-              const SizedBox(height: 8),
-              Text(t.apiError(photoError!), style: TextStyle(fontSize: 12, color: kDanger)),
-            ],
-            if (editingPhoto) ...[
-              const SizedBox(height: 20),
-              _CropSection(
-                bytes: pickedBytes!,
-                zoom: zoom,
-                panX: panX,
-                panY: panY,
-                isSaving: isSavingPhoto,
-                onZoom: (v) => setState(() => zoom = v),
-                onPanX: (v) => setState(() => panX = v),
-                onPanY: (v) => setState(() => panY = v),
-                onCancel: isSavingPhoto ? null : _cancelCrop,
-                onValidate: isSavingPhoto ? null : _validateCrop,
-              ),
-            ],
-            const SizedBox(height: 24),
-            // Web: Role / Status / Rights for everyone, then the rights list
-            // for non-admins (admins have them all).
-            StatStrip(columns: 3, cells: [
-              _LabelValue(label: t.role, value: _roleLabel(t, user.role)),
-              _LabelValue(label: t.status, value: _statusLabel(t, user.status)),
-              _LabelValue(label: t.rights, value: user.effectivePermissions.length.toString()),
-            ]),
-            if (!user.isAdmin && user.effectivePermissions.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Text(t.activeRights.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
-              const SizedBox(height: 12),
-              _PermissionsGrid(permissions: user.effectivePermissions),
-            ],
-            const SizedBox(height: 28),
-            Text(t.passwordSection.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
-            const SizedBox(height: 12),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.currentPassword.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
-                  const SizedBox(height: 6),
-                  TextField(controller: currentPasswordCtrl, obscureText: true),
-                ]),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.newPassword.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
-                  const SizedBox(height: 6),
-                  TextField(controller: newPasswordCtrl, obscureText: true),
-                ]),
-              ),
-            ]),
-            if (passwordError != null) ...[
-              const SizedBox(height: 8),
-              Text(t.apiError(passwordError!), style: TextStyle(fontSize: 12, color: kDanger)),
-            ],
-            if (passwordJustChanged) ...[
-              const SizedBox(height: 8),
-              Text(t.passwordChanged, style: TextStyle(fontSize: 12, color: kMuted)),
-            ],
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                style: hoverFillStyle(),
-                onPressed: (passwordReady && !isChangingPassword) ? _changePassword : null,
-                icon: isChangingPassword
-                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.vpn_key_outlined, size: 16),
-                label: Text(t.modify.toUpperCase()),
-              ),
-            ),
-            const SizedBox(height: 28),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger),
-                onPressed: widget.onLogout,
-                child: Text(t.logout.toUpperCase()),
-              ),
-            ),
+            Text(user.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.2)),
+            const SizedBox(height: 4),
+            Text('${_roleLabel(t, user.role)} · ${_statusLabel(t, user.status)}'.toUpperCase(),
+                style: TextStyle(fontSize: 11.5, letterSpacing: 1.8, color: kMuted)),
           ]),
         ),
+      ]),
+      const SizedBox(height: 20),
+      // Web: two equal buttons (grid-cols-2), so they never overflow.
+      Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            style: hoverFillStyle(),
+            onPressed: isSavingPhoto ? null : _pickPhoto,
+            icon: const Icon(Icons.image_outlined, size: 14),
+            label: Text(t.changePhoto.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            style: hoverFillStyle(),
+            onPressed: (!hasPhoto || isDeletingPhoto) ? null : _deletePhoto,
+            icon: isDeletingPhoto
+                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kInk))
+                : const Icon(Icons.delete_outline, size: 14),
+            label: Text(t.deletePhoto.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+      ]),
+      if (photoError != null) ...[
+        const SizedBox(height: 8),
+        Text(t.apiError(photoError!), style: TextStyle(fontSize: 12, color: kDanger)),
+      ],
+      if (editingPhoto) ...[
+        const SizedBox(height: 12),
+        _CropSection(
+          bytes: pickedBytes!,
+          zoom: zoom,
+          panX: panX,
+          panY: panY,
+          isSaving: isSavingPhoto,
+          onZoom: (v) => setState(() => zoom = v),
+          onPanX: (v) => setState(() => panX = v),
+          onPanY: (v) => setState(() => panY = v),
+          onCancel: isSavingPhoto ? null : _cancelCrop,
+          onValidate: isSavingPhoto ? null : _validateCrop,
+        ),
+      ],
+      const SizedBox(height: 20),
+      StatStrip(columns: 3, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), cells: [
+        _LabelValue(label: t.role, value: _roleLabel(t, user.role)),
+        _LabelValue(label: t.status, value: _statusLabel(t, user.status)),
+        _LabelValue(label: t.rights, value: user.effectivePermissions.length.toString()),
+      ]),
+      const SizedBox(height: 20),
+      // Web: password form in a card, fields side by side from 640 px.
+      _Card(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Eyebrow(t.passwordSection),
+          const SizedBox(height: 12),
+          LayoutBuilder(builder: (context, constraints) {
+            final current = _PasswordInput(label: t.currentPassword, controller: currentPasswordCtrl, hints: const [AutofillHints.password]);
+            final next = _PasswordInput(label: t.newPassword, controller: newPasswordCtrl, hints: const [AutofillHints.newPassword]);
+            if (constraints.maxWidth < 360) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [current, const SizedBox(height: 12), next]);
+            }
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: current),
+              const SizedBox(width: 12),
+              Expanded(child: next),
+            ]);
+          }),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: passwordError != null
+                  ? Text(t.apiError(passwordError!), style: TextStyle(fontSize: 12, color: kDanger))
+                  : Text(passwordJustChanged ? t.passwordChanged : '', style: TextStyle(fontSize: 12, color: kMuted)),
+            ),
+            const SizedBox(width: 12),
+            FilledButton.icon(
+              style: solidButtonStyle(),
+              onPressed: (passwordReady && !isChangingPassword) ? _changePassword : null,
+              icon: isChangingPassword
+                  ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kOnInk))
+                  : const Icon(Icons.vpn_key_outlined, size: 14),
+              label: Text(t.modify.toUpperCase()),
+            ),
+          ]),
+        ]),
+      ),
+      if (!user.isAdmin && user.effectivePermissions.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Card(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Eyebrow(t.activeRights),
+            const SizedBox(height: 12),
+            _PermissionsGrid(permissions: user.effectivePermissions),
+          ]),
+        ),
+      ],
+      const SizedBox(height: 20),
+      OutlinedButton(
+        style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger)
+            .copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(44))),
+        onPressed: widget.onLogout,
+        child: Text(t.logout.toUpperCase()),
       ),
     ]);
   }
@@ -374,18 +305,45 @@ class _ProfilePanelState extends State<_ProfilePanel> {
   };
 }
 
+/// Web `.card p-4`.
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
+    child: child,
+  );
+}
+
+class _PasswordInput extends StatelessWidget {
+  const _PasswordInput({required this.label, required this.controller, required this.hints});
+  final String label;
+  final TextEditingController controller;
+  final List<String> hints;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    FieldLabel(label),
+    TextField(controller: controller, obscureText: true, autofillHints: hints),
+  ]);
+}
+
 class _LabelValue extends StatelessWidget {
   const _LabelValue({required this.label, required this.value});
   final String label;
   final String value;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
-    const  SizedBox(height: 4),
-    Text(value, style: const TextStyle(fontSize: 16)),
+    Text(label.toUpperCase(), style: labelStyle(size: 9.3).copyWith(fontWeight: FontWeight.w400)),
+    const SizedBox(height: 4),
+    Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.8)),
   ]);
 }
 
+/// Web: bordered items with a check, 2 columns from 640 px.
 class _PermissionsGrid extends StatelessWidget {
   const _PermissionsGrid({required this.permissions});
   final List<String> permissions;
@@ -393,26 +351,27 @@ class _PermissionsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final rows = <Widget>[];
-    for (var i = 0; i < permissions.length; i += 2) {
-      final left = permissions[i];
-      final right = i + 1 < permissions.length ? permissions[i + 1] : null;
-      rows.add(Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Row(children: [
-          Expanded(child: _permissionItem(permissionLabel(t, left))),
-          if (right != null) Expanded(child: _permissionItem(permissionLabel(t, right))),
-        ]),
-      ));
-    }
-    return Column(children: rows);
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 340 ? 2 : 1;
+      final itemWidth = (constraints.maxWidth - (columns - 1) * 6) / columns;
+      return Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final p in permissions)
+          Container(
+            width: itemWidth,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(border: Border.all(color: kLine)),
+            child: Row(children: [
+              Icon(Icons.check, size: 13, color: kInkSoft),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(permissionLabel(t, p), maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: kInkSoft)),
+              ),
+            ]),
+          ),
+      ]);
+    });
   }
-
-  Widget _permissionItem(String label) => Row(children: [
-    Icon(Icons.check, size: 16, color: kInk),
-    const SizedBox(width: 8),
-    Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
-  ]);
 }
 
 class _CropSection extends StatelessWidget {
@@ -439,7 +398,7 @@ class _CropSection extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: kLine)),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.cropPhoto.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
+        Eyebrow(t.cropPhoto),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ClipRect(
@@ -472,17 +431,18 @@ class _CropSection extends StatelessWidget {
         ]),
         const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          // Web: Cancel = ghost button, Validate = primary button.
           TextButton(
-            style: hoverFillStyle().copyWith(side: WidgetStatePropertyAll(BorderSide.none)),
+            style: ghostButtonStyle(),
             onPressed: onCancel,
             child: Text(t.cancel.toUpperCase()),
           ),
           const SizedBox(width: 8),
-          OutlinedButton(
-            style: hoverFillStyle(),
+          FilledButton(
+            style: solidButtonStyle(),
             onPressed: onValidate,
             child: isSaving
-                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kOnInk))
                 : Text(t.validate.toUpperCase()),
           ),
         ]),
@@ -539,24 +499,4 @@ String? _cropToDataUrl(_CropJob job) {
   final resized = img.copyResize(cropped, width: 256, height: 256);
   final jpg = img.encodeJpg(resized, quality: 82);
   return 'data:image/jpeg;base64,${base64Encode(jpg)}';
-}
-
-class _CloseButton extends StatelessWidget {
-  const _CloseButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: AppLocalizations.of(context)!.closeLabel,
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
-        child: Icon(Icons.close, size: 18, color: kInk),
-      ),
-    ),
-  );
 }

@@ -4,6 +4,7 @@ import 'package:economat/api/session_lifecycle.dart';
 import 'package:economat/api/stock_rules.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/api/locale_notifier.dart';
+import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/pages/accounts_panel.dart';
 import 'package:economat/pages/alerts_panel.dart';
@@ -14,6 +15,7 @@ import 'package:economat/pages/settings_panel.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
 
+enum _Panel { alerts, accounts, settings, profile }
 
 class AppShell extends StatefulWidget {
   const AppShell ({super.key});
@@ -24,6 +26,9 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int index = 0;
   int pendingAccountsCount = 0;
+
+  /// Panel currently open: its top-bar button is drawn filled (web `.is-active`).
+  _Panel? openPanel;
 
   @override
   void initState() {
@@ -55,34 +60,40 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  Future<void> _open(_Panel panel, Future<void> Function() show) async {
+    setState(() => openPanel = panel);
+    await show();
+    if (mounted) setState(() => openPanel = null);
+  }
+
   // The bell badge follows stockAlertsNotifier (dashboard poll + alerts panel).
-  Future<void> _openAlerts() => showAlertsPanel(context);
+  Future<void> _openAlerts() => _open(_Panel.alerts, () => showAlertsPanel(context));
 
   Future<void> _openAccounts() async {
-    await showAccountsPanel(context);
+    await _open(_Panel.accounts, () => showAccountsPanel(context));
     _refreshAccountsBadge();
   }
 
   Future<void> _openSettings() async {
-    await showSettingsPanel(context);
+    await _open(_Panel.settings, () => showSettingsPanel(context));
     // A database reset removes non-admin accounts: resync the badge.
     _refreshAccountsBadge();
   }
 
-  Future<void> _openProfile() async {
-    await showProfilePanel(context, onLogout: () {
-      Navigator.of(context).pop(); // Closes the panel first
-      _logout();
-    });
-  }
+  Future<void> _openProfile() => _open(_Panel.profile, () => showProfilePanel(context, onLogout: () {
+    Navigator.of(context).pop(); // Closes the panel first
+    _logout();
+  }));
 
   Future<void> _logout() => SessionLifecycle.logout(); // voluntary: no notice
+
+  void _toggleLocale() =>
+      localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr');
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final user = sessionController.value?.user;
-    final topPadding = MediaQuery.of(context).padding.top;
     // Web parity: Delivery tab needs validate_deliveries, Settings needs
     // manage_categories or edit_thresholds (admins always pass).
     final canDeliver = user?.hasAnyPermission(const ['validate_deliveries']) ?? false;
@@ -95,201 +106,136 @@ class _AppShellState extends State<AppShell> {
       (icon: Icons.camera_alt_outlined, label: t.navScan, page: const Center(child: Text('Scan - to build'))),
     ];
     final current = index.clamp(0, tabs.length - 1);
-    return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 700;
-      return Scaffold(
-        appBar: PreferredSize(
-          preferredSize: Size.fromHeight(64 + topPadding),
-          child: ValueListenableBuilder<Branding?>(
-            valueListenable: brandingNotifier,
-            builder: (_, brand, _) => Container(
-              decoration: BoxDecoration(
-                color: kPaper,
-                border: Border(bottom: BorderSide(color: kLine)),
-              ),
-              padding: EdgeInsets.only(top: topPadding, left: wide ? 35 : 15, right: wide ? 35 :  15),
-              child: SizedBox(
-                height: 64,
-                child: Row(children: [
-                  Text((brand?.displayName ?? '').toUpperCase(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: 1)),
-                  if (wide) ...[
-                    const Spacer(),
-                    _IconChip(
-                      label: localeNotifier.value.languageCode.toUpperCase(),
-                      onTap: () => localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr'),
-                    ),
-                    const SizedBox(width: 8),
-                    _BellButton(onTap: _openAlerts),
-                    const SizedBox(width: 8),
-                    if (user?.isAdmin == true) ...[
-                      _AccountsButton(
-                        count: pendingAccountsCount,
-                        onTap: _openAccounts,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    if (canSettings) ...[
-                      _SquareIconButton(
-                        icon: Icons.settings_outlined,
-                        onTap: _openSettings,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    if (user != null) _ProfileMenu(user: user, onTap: _openProfile),
-                  ],
-                  if (!wide) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SizedBox(
-                        height: 52,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          reverse: true,
 
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            _IconChip(
-                              label: localeNotifier.value.languageCode.toUpperCase(),
-                              onTap: () => localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr'),
-                            ),
-                            const SizedBox(width: 8),
-                            _BellButton(onTap: _openAlerts),
-                            const SizedBox(width: 8),
-                            if (user?.isAdmin == true) ...[
-                              _AccountsButton(
-                                count: pendingAccountsCount,
-                                onTap: _openAccounts,
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            if (canSettings)
-                              _SquareIconButton(
-                                icon: Icons.settings_outlined,
-                                onTap: _openSettings,
-                              ),
-                          ]),
+    final width = MediaQuery.sizeOf(context).width;
+    final topPadding = MediaQuery.paddingOf(context).top;
+    final compact = width < 768; // web @media (max-width: 767px)
+    final showNames = width >= 640; // web `sm:` breakpoint
+    final buttonSize = compact ? 37.0 : 42.0;
+    final sidePadding = (width * 0.04).clamp(16.0, 48.0); // web clamp(1rem, 4vw, 3rem)
+    final isFr = localeNotifier.value.languageCode == 'fr';
+
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(72 + topPadding),
+        child: ValueListenableBuilder<Branding?>(
+          valueListenable: brandingNotifier,
+          builder: (_, brand, _) => Container(
+            decoration: BoxDecoration(
+              color: kPaper,
+              border: Border(bottom: BorderSide(color: kLine)),
+            ),
+            padding: EdgeInsets.only(top: topPadding, left: sidePadding, right: sidePadding),
+            child: SizedBox(
+              height: 72,
+              child: Row(children: [
+                // Brand (web .topbar-brand) + "Économat" eyebrow from `sm:`.
+                Flexible(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                    Flexible(
+                      child: Text(
+                        (brand?.displayName ?? '').toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: compact ? 14.5 : 16.8,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: compact ? 2.9 : 5.7,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    if (user != null) _ProfileMenu(user: user, onTap: _openProfile),
-                  ],
-                ]),
-              ),
+                    if (showNames) ...[
+                      const SizedBox(width: 8),
+                      Text(t.brandEyebrow.toUpperCase(), style: labelStyle(size: 9.3).copyWith(letterSpacing: 1.7)),
+                    ],
+                  ]),
+                ),
+                const SizedBox(width: 12),
+                // Language: shows the language it switches TO (web and login page).
+                SquareIconButton(
+                  label: isFr ? 'EN' : 'FR',
+                  size: buttonSize,
+                  tooltip: isFr ? 'Switch to English' : 'Passer en français',
+                  onTap: _toggleLocale,
+                ),
+                const SizedBox(width: 8),
+                ValueListenableBuilder<List<StockAlert>>(
+                  valueListenable: stockAlertsNotifier,
+                  builder: (_, alerts, _) => SquareIconButton(
+                    icon: Icons.notifications_none,
+                    size: buttonSize,
+                    badge: alerts.length,
+                    active: openPanel == _Panel.alerts,
+                    tooltip: t.alertsEyebrow,
+                    onTap: _openAlerts,
+                  ),
+                ),
+                if (user?.isAdmin == true) ...[
+                  const SizedBox(width: 8),
+                  SquareIconButton(
+                    icon: Icons.group_outlined,
+                    size: buttonSize,
+                    badge: pendingAccountsCount,
+                    badgeColor: kPending,
+                    active: openPanel == _Panel.accounts,
+                    tooltip: t.accountsEyebrow,
+                    onTap: _openAccounts,
+                  ),
+                ],
+                if (canSettings) ...[
+                  const SizedBox(width: 8),
+                  SquareIconButton(
+                    icon: Icons.settings_outlined,
+                    size: buttonSize,
+                    active: openPanel == _Panel.settings,
+                    tooltip: t.settings,
+                    onTap: _openSettings,
+                  ),
+                ],
+                if (user != null) ...[
+                  const SizedBox(width: 12),
+                  _ProfileButton(
+                    user: user,
+                    height: buttonSize,
+                    showName: showNames,
+                    active: openPanel == _Panel.profile,
+                    onTap: _openProfile,
+                  ),
+                ],
+              ]),
             ),
           ),
         ),
-        body: IndexedStack(index: current, children: [for (final tab in tabs) tab.page]),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: current,
-          onDestinationSelected: (i) => setState(() => index = i),
-          backgroundColor: kPaper,
-          indicatorColor: kSurface,
-          destinations: [
-            for (final tab in tabs) NavigationDestination(icon: Icon(tab.icon), label: tab.label),
-          ],
-        ),
-      );
-    });
+      ),
+      body: IndexedStack(index: current, children: [for (final tab in tabs) tab.page]),
+      bottomNavigationBar: AppBottomNav(
+        items: [for (final tab in tabs) (icon: tab.icon, label: tab.label)],
+        selected: current,
+        onSelected: (i) => setState(() => index = i),
+      ),
+    );
   }
 }
 
-class _IconChip extends StatelessWidget {
-  const _IconChip ({required this.label, this.onTap});
-  final String label;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(border: Border.all(color: kLine)),
-      child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-    ),
-  );
-}
-
-class _SquareIconButton extends StatelessWidget {
-  const _SquareIconButton ({required this.icon, required this.onTap});
-  final IconData icon;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(border: Border.all(color: kLine)),
-      child: Icon(icon, size: 18, color: kInk),
-    ),
-  );
-}
-
-class _AccountsButton extends StatelessWidget {
-  const _AccountsButton({required this.count, required this.onTap});
-  final int count;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(border: Border.all(color: kLine)),
-      child: Badge(
-        backgroundColor: kPending,
-        textColor: kOnInk,
-        smallSize: 12, // ignoré ici (pas de dot), laissé pour cohérence
-        largeSize: 19, // <- c'est CE paramètre qui change la taille du badge numéroté
-        alignment: Alignment.topRight,
-        offset: const Offset(15, -15),
-        label: Text(count > 9 ? '9+' : '$count', style: const TextStyle(fontSize: 12)),
-        isLabelVisible: count > 0,
-        child: Icon(Icons.group_outlined, size: 18, color: kInk),
-      ),
-    ),
-  );
-}
-
-/// Badge = number of alerts in the alerts panel (web: alerts.length).
-class _BellButton extends StatelessWidget {
-  const _BellButton ({required this.onTap});
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<List<StockAlert>>(
-    valueListenable: stockAlertsNotifier,
-    builder: (context, alerts, _) => _bell(alerts.length),
-  );
-
-  Widget _bell(int count) => InkWell(
-    onTap: onTap,
-    child: Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(border: Border.all(color: kLine)),
-      child: Badge(
-        backgroundColor: kInk,
-        textColor: kOnInk,
-        smallSize: 12,
-        largeSize: 19,
-        alignment: Alignment.topRight,
-        offset: const Offset(15, -15),
-        label: Text(count > 9 ? '9+' : '$count', style: const TextStyle(fontSize: 12)),
-        isLabelVisible: count > 0,
-        child: Icon(Icons.notifications_none, size: 18, color: kInk),
-      ),
-    ),
-  );
-}
-
-class _ProfileMenu extends StatelessWidget {
-  const _ProfileMenu({required this.user, required this.onTap});
+/// Web profile button: avatar, then name + role from `sm:`, chevron.
+/// Filled ink while the profile panel is open.
+class _ProfileButton extends StatefulWidget {
+  const _ProfileButton({
+    required this.user, required this.height, required this.showName,
+    required this.active, required this.onTap,
+  });
   final CurrentUser user;
+  final double height;
+  final bool showName;
+  final bool active;
   final VoidCallback onTap;
+
+  @override
+  State<_ProfileButton> createState() => _ProfileButtonState();
+}
+
+class _ProfileButtonState extends State<_ProfileButton> {
+  bool hovered = false;
 
   static String _roleLabel(AppLocalizations t, String role) => switch (role) {
     'admin' => t.roleAdmin,
@@ -301,22 +247,42 @@ class _ProfileMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final photo = user.photoUrl;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(border: Border.all(color: kLine)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          UserAvatar(photoUrl: photo, initials: initialsOf(user.name), size: 32),
-          const SizedBox(width: 10),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(user.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(_roleLabel(t, user.role).toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1, color: kMuted)),
+    final user = widget.user;
+    final active = widget.active;
+    final fg = active ? kOnInk : kInk;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => hovered = true),
+      onExit: (_) => setState(() => hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: widget.height,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: active ? kInk : Colors.transparent,
+            border: Border.all(color: active || hovered ? kInk : kLine),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            UserAvatar(photoUrl: user.photoUrl, initials: initialsOf(user.name), size: 28),
+            if (widget.showName) ...[
+              const SizedBox(width: 10),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w600, height: 1.2, color: fg)),
+                  Text(_roleLabel(t, user.role).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 9.3, letterSpacing: 1.5, color: active ? kOnInk.withValues(alpha: 0.7) : kMuted)),
+                ]),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.keyboard_arrow_down, size: 15, color: active ? kOnInk : kMuted),
+            ],
           ]),
-          const SizedBox(width: 6),
-          Icon(Icons.keyboard_arrow_down, size: 18, color: kMuted),
-        ]),
+        ),
       ),
     );
   }

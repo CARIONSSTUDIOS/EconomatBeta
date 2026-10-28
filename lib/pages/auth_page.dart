@@ -2,6 +2,7 @@ import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/components/widgets/auth_widgets.dart';
+import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
 import '../api/locale_notifier.dart';
@@ -38,11 +39,10 @@ class _PasswordFieldState extends State<PasswordField> {
       obscureText: hidden,
       onSubmitted: widget.onSubmitted,
       decoration: InputDecoration(
-        labelText: t.enter_password,
-        border: OutlineInputBorder(),
+        hintText: t.enter_password,
         suffixIcon: IconButton(
           onPressed: () => setState(() => hidden = !hidden),
-          icon: Icon(hidden ? Icons.visibility : Icons.visibility_off),
+          icon: Icon(hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18, color: kMuted),
         ),
       ),
     );
@@ -120,9 +120,9 @@ class _LoginFormState extends State<LoginForm> {
           controller: emailController,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
-            labelText: t.enter_mail, border: OutlineInputBorder(),),
+              hintText: t.enter_mail),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 20),
         FieldLabel(t.password),
         PasswordField(
             controller: passwordController, onSubmitted: (_) => login()),
@@ -130,14 +130,14 @@ class _LoginFormState extends State<LoginForm> {
           const SizedBox(height: 16),
           Text(
             notice == LogoutReason.inactivity ? t.noticeInactivity : t.noticeSessionExpired,
-            style: TextStyle(color: kMuted),
+            style: TextStyle(fontSize: 13, color: kInkSoft),
           ),
         ],
         if (error != null) ...[
           const SizedBox(height: 16),
           Text(
             t.apiError(error!),
-            style: TextStyle(color: kDanger),
+            style: TextStyle(fontSize: 13, color: kDanger),
             textAlign: TextAlign.center,
           ),
         ],
@@ -232,36 +232,36 @@ class _SignUpFormState extends State<SignUpForm> {
           controller: nameController,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.name],
-          decoration: InputDecoration(labelText: t.enter_name, border: const OutlineInputBorder()),
+          decoration: InputDecoration(hintText: t.enter_name),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 20),
         FieldLabel(t.email),
         TextField(
           controller: emailController,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
-          decoration: InputDecoration(labelText: t.enter_mail, border: const OutlineInputBorder()),
+          decoration: InputDecoration(hintText: t.enter_mail),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 20),
         FieldLabel(t.password),
         PasswordField(controller: passwordController, onSubmitted: (_) => submit()),
-        const SizedBox(height: 32),
+        const SizedBox(height: 20),
         FieldLabel(t.requested_role),
         DropdownButtonFormField<String>(
           initialValue: role,
           isExpanded: true,
-          decoration: InputDecoration(labelText: t.role, border: const OutlineInputBorder()),
+          decoration: const InputDecoration(),
           items: _roles.map((r) => DropdownMenuItem(value: r, child: Text(_roleLabel(t, r)))).toList(),
           onChanged: isLoading ? null : (v) => setState(() => role = v ?? role),
         ),
         if (error != null) ...[
           const SizedBox(height: 16),
-          Text(t.apiError(error!), style: TextStyle(color: kDanger)),
+          Text(t.apiError(error!), style: TextStyle(fontSize: 13, color: kDanger)),
         ],
         if (sent) ...[
           const SizedBox(height: 16),
-          Text(t.requestSent, style: TextStyle(color: kMuted)),
+          Text(t.requestSent, style: TextStyle(fontSize: 13, color: kInkSoft)),
         ],
         const SizedBox(height: 24),
         SizedBox(
@@ -283,77 +283,65 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isFr = localeNotifier.value.languageCode == 'fr';
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            // Language button, top right corner
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: kInk,
-                    side: BorderSide(color: kLine),
-                    shape: const RoundedRectangleBorder(),
-                  ),
-                  onPressed: () => localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr'),
-                  child: Text(localeNotifier.value.languageCode == 'fr' ? 'EN' : 'FR'),
+        child: Stack(children: [
+          LayoutBuilder(builder: (context, constraints) {
+            // Web: two columns from 1024 px (lg); below, the form first and the brand under it.
+            final wide = constraints.maxWidth >= 1024;
+            final roomy = constraints.maxWidth >= 640; // web sm:p-10
+
+            final card = Container(
+              padding: EdgeInsets.all(roomy ? 40 : 28),
+              decoration: BoxDecoration(
+                color: kPaper,
+                border: Border.all(color: kLine),
+                // Web --shadow-soft.
+                boxShadow: [
+                  BoxShadow(color: palette.panelShadow.withValues(alpha: 0.35), blurRadius: 50, spreadRadius: -36, offset: const Offset(0, 18)),
+                ],
+              ),
+              child: Column(children: [
+                AuthTabs(showLogin: showLogin, onChanged: (v) => setState(() => showLogin = v)),
+                const SizedBox(height: 32),
+                showLogin ? const LoginForm() : const SignUpForm(),
+              ]),
+            );
+
+            return Center(
+              child: SingleChildScrollView(
+                // Extra top room on small screens for the language button.
+                padding: EdgeInsets.fromLTRB(wide ? 48 : 24, wide ? 48 : 72, wide ? 48 : 24, 48),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1280),
+                  child: wide
+                      ? Row(children: [
+                    const Expanded(child: BrandPanel()),
+                    const SizedBox(width: 96),
+                    ConstrainedBox(constraints: const BoxConstraints(minWidth: 380, maxWidth: 460), child: card),
+                  ])
+                      : Column(children: [
+                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: card),
+                    const SizedBox(height: 40),
+                    const BrandPanel(),
+                  ]),
                 ),
               ),
+            );
+          }),
+          // Language toggle, top right (shows the language it switches TO).
+          Positioned(
+            top: 16,
+            right: 16,
+            child: SquareIconButton(
+              label: isFr ? 'EN' : 'FR',
+              size: 40,
+              tooltip: isFr ? 'Switch to English' : 'Passer en français',
+              onTap: () => localeNotifier.value = isFr ? const Locale('en') : const Locale('fr'),
             ),
-            Expanded(
-              child: LayoutBuilder(builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 800;
-
-                final card = Container(
-                  padding: EdgeInsets.all(wide ? 40 : 20),
-                  decoration: BoxDecoration(
-                    color: kPaper,
-                    border: Border.all(color: kLine),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x14000000), blurRadius: 40, offset: Offset(0, 16)),
-                    ],
-                  ),
-                  child: Column(
-                      children: [
-                        AuthTabs(
-                            showLogin: showLogin,
-                            onChanged: (v) => setState(() => showLogin = v)
-                        ),
-                        const SizedBox(height: 32),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 0),
-                          child: showLogin ? const LoginForm() : const SignUpForm(),
-                        ),
-                      ]),
-                );
-
-                return Center(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.all(wide ? 40 : 12),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1100),
-                      child: wide
-                          ? Row(children: [
-                        const Expanded(flex: 5, child: BrandPanel()),
-                        const SizedBox(width: 64),
-                        Expanded(flex: 5, child: card),
-                      ])
-                          : Column(
-                        children: [
-                          card,
-                          const SizedBox(height: 48),
-                          const BrandPanel(),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            )],
-        ),
+          ),
+        ]),
       ),
     );
   }

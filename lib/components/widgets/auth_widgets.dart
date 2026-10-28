@@ -1,9 +1,10 @@
 import 'package:economat/api/utils/branding.dart';
+import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
 
-/// Label above a field
+/// Label above a field (web `.field-label`).
 class FieldLabel extends StatelessWidget {
   const FieldLabel(this.text, {super.key});
   final String text;
@@ -11,15 +12,12 @@ class FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(text.toUpperCase(),
-      style: TextStyle(
-          fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w500, color: kMuted
-      ),
-    ),
+    child: Text(text.toUpperCase(), style: labelStyle(size: 9.9).copyWith(letterSpacing: 2.2)),
   );
 }
 
-/// SIGN IN / REQUEST tabs with underline
+/// SIGN IN / REQUEST tabs: 48 px, line underneath and a 2 px ink bar that
+/// slides under the active tab (web LoginView).
 class AuthTabs extends StatelessWidget {
   const AuthTabs({super.key, required this.showLogin, required this.onChanged});
   final bool showLogin;
@@ -28,20 +26,12 @@ class AuthTabs extends StatelessWidget {
   Widget _tab(String label, bool selected, VoidCallback onTap) => Expanded(
     child: InkWell(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: selected ? kInk : kLine, width: selected ? 2 : 1),
-          ),
-        ),
-        child: Text(label.toUpperCase(),
-          style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 2,
-              color: selected ? kInk : kMuted
+      child: SizedBox(
+        height: 48,
+        child: Center(
+          child: Text(
+            label.toUpperCase(),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 2.3, color: selected ? kInk : kFaint),
           ),
         ),
       ),
@@ -51,49 +41,65 @@ class AuthTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    return Row(children: [
-      _tab(t.signin, showLogin, () => onChanged(true)),
-      _tab(t.signup, !showLogin, () => onChanged(false)),
-    ],);
+    return Container(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
+      child: Stack(children: [
+        Row(children: [
+          _tab(t.signin, showLogin, () => onChanged(true)),
+          _tab(t.signup, !showLogin, () => onChanged(false)),
+        ]),
+        Positioned.fill(
+          child: AnimatedAlign(
+            duration: const Duration(milliseconds: 300),
+            curve: const Cubic(0.22, 1, 0.36, 1),
+            alignment: showLogin ? Alignment.bottomLeft : Alignment.bottomRight,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              child: Container(height: 2, color: kInk),
+            ),
+          ),
+        ),
+      ]),
+    );
   }
 }
 
-/// Left bloc : name, sub-title, 3 cells
+/// Brand block: eyebrow, restaurant name, rule, subtitle, 3 cells.
 class BrandPanel extends StatelessWidget {
   const BrandPanel({super.key});
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final wide = MediaQuery.sizeOf(context).width >= 800;
+    // Web h1: clamp(3rem, 8vw, 5.8rem), light, written as typed (no uppercase).
+    final titleSize = (MediaQuery.sizeOf(context).width * 0.08).clamp(48.0, 92.8);
 
     return ValueListenableBuilder<Branding?>(
-        valueListenable: brandingNotifier,
-        builder: (_, brand, _) {
-          final name = brand?.name ?? '';
-          return Column(
+      valueListenable: brandingNotifier,
+      builder: (_, brand, _) {
+        final name = brand?.displayName ?? '';
+        return ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(t.brandEyebrow.toUpperCase(),
-                  style: TextStyle(fontSize: 11, letterSpacing: 3, color: kMuted)
-              ),
+              Eyebrow(t.brandEyebrow),
               const SizedBox(height: 24),
               if (name.isNotEmpty)
-                Text(name.toUpperCase(),
-                    style: TextStyle(
-                        fontSize: wide ? 64 : 44,
-                        fontWeight: FontWeight.w200, height: 1.1
-                    )
-                ),
-              const SizedBox(height: 24),
-              Container(width: 160, height: 1, color: kInk),
-              const SizedBox(height: 24),
-              Text(t.brandSubtitle, style: TextStyle(fontSize: 16)),
-              const SizedBox(height: 32),
-              const FeatureStrip(),
+                Text(name, style: displayStyle(titleSize).copyWith(height: 0.95)),
+              const SizedBox(height: 28),
+              Container(width: 160, height: 1, color: kInk), // web .meander
+              const SizedBox(height: 28),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 448),
+                child: Text(t.brandSubtitle, style: TextStyle(fontSize: 16, height: 1.6, color: kInkSoft)),
+              ),
+              const SizedBox(height: 40),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 448), child: const FeatureStrip()),
             ],
-          );
-        }
+          ),
+        );
+      },
     );
   }
 }
@@ -110,30 +116,29 @@ class FeatureStrip extends StatelessWidget {
       (t.featureFefo, t.featureFefoSub),
     ];
     return Container(
-      decoration: BoxDecoration(
-        color: kSurface,
-        border: Border.all(color: kLine),
-      ),
+      decoration: BoxDecoration(color: kLine, border: Border.all(color: kLine)),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) VerticalDivider(width: 1, color: kLine),
+              if (i > 0) const SizedBox(width: 1),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+                child: Container(
+                  color: kSurface,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(items[i].$1, style: const TextStyle(fontSize: 16)),
-                      const SizedBox(height: 8),
-                      Text(items[i].$2.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+                      Text(items[i].$1, style: numericStyle(18)),
+                      const SizedBox(height: 4),
+                      Text(items[i].$2.toUpperCase(),
+                          style: TextStyle(fontSize: 9.9, letterSpacing: 1.4, color: kMuted)),
                     ],
                   ),
                 ),
               ),
-            ]
+            ],
           ],
         ),
       ),

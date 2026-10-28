@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
@@ -11,42 +10,18 @@ import 'package:economat/api/session.dart';
 import 'package:economat/api/theme_mode_controller.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
+import 'package:economat/components/widgets/side_panel.dart';
 import 'package:economat/components/widgets/stat_strip.dart';
+import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-Future<void> showSettingsPanel(BuildContext context) {
-  return showGeneralDialog(
-      context: context,
-      barrierLabel: 'Settings',
-      barrierColor: Colors.black.withAlpha(90),
-      barrierDismissible: true, // enables Esc (the tap-outside is handled by the panel)
-      transitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (_, _, _) => Stack(children: [
-        // Screen blur behind the panel
-        Positioned.fill(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-            child: Container(color: Colors.black.withValues(alpha: 0.15)),
-          ),
-        ),
-        const _SettingsPanel(),
-      ]),
-      transitionBuilder: (_, anim, _, child) {
-        final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
-            child: child,
-          ),
-        );
-      }
-  );
-}
+/// Web: SettingsPanel uses the wide panel.
+Future<void> showSettingsPanel(BuildContext context) =>
+    showSidePanel(context, label: 'Settings', wide: true, builder: (_) => const _SettingsPanel());
 
 // ===========================================================================
 // Panel
@@ -124,25 +99,13 @@ class _SettingsPanelState extends State<_SettingsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 700;
-      return Stack(children: [
-        Positioned.fill(
-          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(context).pop()),
-        ),
-        Align(
-          alignment: wide ? Alignment.centerRight : Alignment.center,
-          child: Material(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: SizedBox(
-              width: wide ? math.min(760, constraints.maxWidth) : constraints.maxWidth,
-              height: constraints.maxHeight,
-              child: SafeArea(child: _buildContent(context, wide)),
-            ),
-          ),
-        ),
-      ]);
-    });
+    final t = AppLocalizations.of(context)!;
+    return SidePanel(
+      eyebrow: t.settings,
+      title: t.settingsTitle,
+      // Two-column layouts are decided on the panel's real width.
+      child: LayoutBuilder(builder: (context, constraints) => _buildContent(context, constraints.maxWidth >= 600)),
+    );
   }
 
   Widget _buildContent(BuildContext context, bool wide) {
@@ -155,75 +118,57 @@ class _SettingsPanelState extends State<_SettingsPanel> {
     final canCategories = user.hasAnyPermission(const ['manage_categories', 'edit_thresholds']);
     // Web: backup is gated by manage_users, identity/danger zone by the admin role.
     final canBackup = user.hasAnyPermission(const ['manage_users']);
-    final pad = wide ? 32.0 : 20.0;
 
-    return Column(children: [
-      Container(
-        padding: EdgeInsetsGeometry.fromLTRB(pad, 20, 16, 16),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.settings.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 3, color: kMuted)),
-              const SizedBox(height: 4),
-              Text(t.settingsTitle, style: const TextStyle(fontSize: 22)),
-            ]),
+    return SingleChildScrollView(
+      padding: SidePanel.bodyPadding,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _SectionLabel(t.appearanceSection),
+        const _AppearanceSelector(),
+
+        const _Gap(),
+        _SectionLabel(t.serverSection),
+        _ServerCard(reachable: serverReachable, onRetry: _checkServer),
+        const SizedBox(height: 16),
+        // Web: always 3 small cells.
+        StatStrip(columns: 3, padding: const EdgeInsets.all(16), cells: [
+          _StatCell(
+            label: t.serverLabel,
+            value: switch (serverReachable) { null => '…', true => t.serverActive, false => t.serverDown },
           ),
-          _CloseButton(onTap: () => Navigator.of(context).pop()),
+          _StatCell(label: t.categoryModeFefo, value: t.categoriesCount(_countMode('fefo'))),
+          _StatCell(label: t.categoryModeMultiLots, value: t.categoriesCount(_countMode('multi_lots'))),
         ]),
-      ),
-      Expanded(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(pad, 28, pad, 40),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _SectionLabel(t.appearanceSection),
-            const _AppearanceSelector(),
 
-            const _Gap(),
-            _SectionLabel(t.serverSection),
-            _ServerCard(reachable: serverReachable, onRetry: _checkServer),
-            const SizedBox(height: 24),
-            StatStrip(columns: wide ? 3 : 1, cells: [
-              _StatCell(
-                label: t.serverLabel,
-                value: switch (serverReachable) { null => '…', true => t.serverActive, false => t.serverDown },
-              ),
-              _StatCell(label: t.categoryModeFefo, value: t.categoriesCount(_countMode('fefo'))),
-              _StatCell(label: t.categoryModeMultiLots, value: t.categoriesCount(_countMode('multi_lots'))),
-            ]),
+        if (canSuppliers) ...[
+          const _Gap(),
+          _SectionLabel(t.supplierBook),
+          _SupplierBook(key: ValueKey('suppliers-$dataGeneration'), wide: wide),
+        ],
 
-            if (canSuppliers) ...[
-              const _Gap(),
-              _SectionLabel(t.supplierBook),
-              _SupplierBook(key: ValueKey('suppliers-$dataGeneration'), wide: wide),
-            ],
+        if (canBackup) ...[
+          const _Gap(),
+          _SectionLabel(t.localBackup),
+          const _BackupSection(),
+        ],
 
-            if (canBackup) ...[
-              const _Gap(),
-              _SectionLabel(t.localBackup),
-              const _BackupSection(),
-            ],
+        if (user.isAdmin) ...[
+          const _Gap(),
+          _SectionLabel(t.identitySection),
+          const _IdentitySection(),
+          const _Gap(),
+          _SectionLabel(t.dangerZone),
+          _DangerZone(onWiped: _onDatabaseWiped),
+        ],
 
-            if (user.isAdmin) ...[
-              const _Gap(),
-              _SectionLabel(t.identitySection),
-              const _IdentitySection(),
-              const _Gap(),
-              _SectionLabel(t.dangerZone),
-              _DangerZone(onWiped: _onDatabaseWiped),
-            ],
-
-            if (canCategories) ...[
-              const _Gap(),
-              _SectionLabel(t.newCategory),
-              _CategoryCreator(onCreated: (c) => _loadCategories(select: c.id)),
-              const _Gap(),
-              ..._buildCategoryEditor(t, wide),
-            ],
-          ]),
-        ),
-      ),
-    ]);
+        if (canCategories) ...[
+          const _Gap(),
+          _SectionLabel(t.newCategory),
+          _CategoryCreator(onCreated: (c) => _loadCategories(select: c.id)),
+          const _Gap(),
+          ..._buildCategoryEditor(t, wide),
+        ],
+      ]),
+    );
   }
 
   List<Widget> _buildCategoryEditor(AppLocalizations t, bool wide) {
@@ -240,7 +185,7 @@ class _SettingsPanelState extends State<_SettingsPanel> {
     final selected = list.firstWhere((c) => c.id == selectedCategoryId, orElse: () => list.first);
     return [
       _SectionLabel(t.activeCategory),
-      Wrap(spacing: 12, runSpacing: 12, children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
         for (final c in list)
           _CategoryChip(
             label: c.name,
@@ -248,7 +193,7 @@ class _SettingsPanelState extends State<_SettingsPanel> {
             onTap: () => setState(() => selectedCategoryId = c.id),
           ),
       ]),
-      const SizedBox(height: 20),
+      const SizedBox(height: 12),
       // Keyed by id: switching chips gives a fresh editor (fresh draft).
       _CategoryEditor(key: ValueKey(selected.id), category: selected, wide: wide, onSaved: _onCategorySaved),
     ];
@@ -326,46 +271,46 @@ class _ServerCardState extends State<_ServerCard> {
         Row(children: [
           Icon(
             reachable == false ? Icons.wifi_off : Icons.wifi,
-            size: 20,
+            size: 18,
             color: reachable == false ? kDanger : kInk,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               switch (reachable) { null => t.serverChecking, true => t.serverReachable, false => t.serverUnreachable },
-              style: const TextStyle(fontSize: 16),
+              style: const TextStyle(fontSize: 14.7),
             ),
           ),
           if (reachable == false) ...[
-            TextButton(style: _quietButtonStyle(), onPressed: widget.onRetry, child: Text(t.retry.toUpperCase())),
+            TextButton(style: ghostButtonStyle(), onPressed: widget.onRetry, child: Text(t.retry.toUpperCase())),
             const SizedBox(width: 8),
           ],
-          if (scheme.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(border: Border.all(color: kInk)),
-              child: Text(scheme, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 2)),
-            ),
+          if (scheme.isNotEmpty) AppChip(scheme),
         ]),
         const SizedBox(height: 16),
+        // Web: underlined address + small Copy button.
         Row(children: [
           Expanded(
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kMuted))),
-              child: const SelectableText(ApiService.baseUrl, style: TextStyle(fontSize: 16)),
+              padding: const EdgeInsets.only(bottom: 4),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLineStrong))),
+              child: const SelectableText(
+                ApiService.baseUrl,
+                maxLines: 1,
+                style: TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()]),
+              ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 8),
           OutlinedButton.icon(
             style: hoverFillStyle(),
             onPressed: _copy,
-            icon: Icon(copied ? Icons.check : Icons.copy_outlined, size: 16),
+            icon: Icon(copied ? Icons.check : Icons.copy_outlined, size: 13),
             label: Text((copied ? t.copied : t.copy).toUpperCase()),
           ),
         ]),
-        const SizedBox(height: 16),
-        Text(t.serverNetworkHint, style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
+        const SizedBox(height: 12),
+        Text(t.serverNetworkHint, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
       ]),
     );
   }
@@ -534,7 +479,7 @@ class _SupplierBookState extends State<_SupplierBook> {
       return loadError == null ? const _Loading() : _ErrorRetry(error: loadError!, onRetry: _load);
     }
 
-    final list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    Widget list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _SupplierTile(
         icon: Icons.add,
         title: t.newSupplier,
@@ -542,7 +487,7 @@ class _SupplierBookState extends State<_SupplierBook> {
         onTap: _busy ? null : () => _select(null),
       ),
       for (final s in suppliers!) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         _SupplierTile(
           title: s.name,
           subtitle: s.contact ?? s.phone ?? s.email,
@@ -553,15 +498,19 @@ class _SupplierBookState extends State<_SupplierBook> {
       ],
     ]);
 
+    // Web: lg:grid-cols-[200px_1fr], list limited to 260 px and scrollable.
+    if (widget.wide) {
+      list = ConstrainedBox(constraints: const BoxConstraints(maxHeight: 260), child: SingleChildScrollView(child: list));
+    }
     return widget.wide
         ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: 220, child: list),
-      const SizedBox(width: 24),
+      SizedBox(width: 200, child: list),
+      const SizedBox(width: 12),
       Expanded(child: _buildForm(t)),
     ])
         : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       list,
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       _buildForm(t),
     ]);
   }
@@ -572,7 +521,7 @@ class _SupplierBookState extends State<_SupplierBook> {
 
     return _Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s?.name ?? t.newSupplier, style: const TextStyle(fontSize: 22)),
+        Text(s?.name ?? t.newSupplier, style: displayStyle(18)),
         const SizedBox(height: 20),
         _FieldGrid(columns: widget.wide ? 2 : 1, children: [
           _LabeledField(label: t.name, controller: nameCtrl, maxLength: 100, enabled: !_busy),
@@ -597,8 +546,7 @@ class _SupplierBookState extends State<_SupplierBook> {
                 // Web: "Désactiver" in danger style, "Réactiver" in neutral style.
                 style: (s.isActive
                     ? hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger)
-                    : hoverFillStyle())
-                    .copyWith(minimumSize: const WidgetStatePropertyAll(Size(0, 48))),
+                    : hoverFillStyle()),
                 onPressed: _busy ? null : _toggleActive,
                 child: isToggling
                     ? _spinner()
@@ -637,18 +585,18 @@ class _SupplierTile extends StatelessWidget {
     child: Opacity(
       opacity: active == false ? 0.55 : 1, // web: inactive suppliers are dimmed
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? kSurface : kPaper,
+          color: selected ? kSurface : null,
           border: Border.all(color: selected ? kInk : kLine),
         ),
         child: Row(children: [
-          if (icon != null) ...[Icon(icon, size: 18, color: kInk), const SizedBox(width: 12)],
+          if (icon != null) ...[Icon(icon, size: 14, color: kInk), const SizedBox(width: 8)],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.8)),
               if (subtitle != null && subtitle!.isNotEmpty)
-                Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: kMuted)),
+                Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.2, color: kMuted)),
             ]),
           ),
           if (active != null) ...[
@@ -729,7 +677,7 @@ class _BackupSectionState extends State<_BackupSection> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final style = hoverFillStyle().copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(52)));
+    final style = hoverFillStyle().copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(36)));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       OutlinedButton.icon(
         style: style,
@@ -746,7 +694,7 @@ class _BackupSectionState extends State<_BackupSection> {
         label: Text(t.restoreLabel.toUpperCase()),
       ),
       const SizedBox(height: 12),
-      Text(t.restoreUnavailable, style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
+      Text(t.restoreUnavailable, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
       _Feedback(error: error, notice: notice),
     ]);
   }
@@ -819,7 +767,7 @@ class _IdentitySectionState extends State<_IdentitySection> {
         void save() => _run(() => ApiService.updateBranding(name: typed), t.nameSaved);
 
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t.identityHint, style: TextStyle(fontSize: 14, color: kMuted, height: 1.5)),
+          Text(t.identityHint, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(
@@ -827,7 +775,7 @@ class _IdentitySectionState extends State<_IdentitySection> {
                 controller: ctrl,
                 enabled: !isSaving,
                 inputFormatters: [LengthLimitingTextInputFormatter(120)],
-                decoration: InputDecoration(filled: true, fillColor: kPaper),
+                decoration: InputDecoration(hintText: brand?.defaultName),
                 onSubmitted: canSave ? (_) => save() : null,
               ),
             ),
@@ -842,7 +790,7 @@ class _IdentitySectionState extends State<_IdentitySection> {
           if (brand != null) ...[
             const SizedBox(height: 8),
             TextButton.icon(
-              style: _quietButtonStyle(),
+              style: ghostButtonStyle(),
               onPressed: canRestore ? () => _run(() => ApiService.updateBranding(restore: true), t.nameRestored) : null,
               icon: const Icon(Icons.sync, size: 16),
               label: Text(t.restoreDefaultName(brand.defaultName).toUpperCase()),
@@ -917,12 +865,14 @@ class _DangerZoneState extends State<_DangerZone> {
     final t = AppLocalizations.of(context)!;
     final armed = ctrl.text == _confirmWord && !isWiping;
 
+    // Web: card with a red border, small red title, outline danger button.
     return _Card(
+      borderColor: kDanger,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.resetDatabaseTitle, style: TextStyle(fontSize: 20, color: kDanger)),
+        Text(t.resetDatabaseTitle, style: TextStyle(fontSize: 15.2, color: kDanger)),
+        const SizedBox(height: 8),
+        Text(t.resetDatabaseMessage, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
         const SizedBox(height: 12),
-        Text(t.resetDatabaseMessage, style: TextStyle(fontSize: 14, color: kMuted, height: 1.6)),
-        const SizedBox(height: 20),
         Row(children: [
           Expanded(
             child: TextField(
@@ -931,14 +881,14 @@ class _DangerZoneState extends State<_DangerZone> {
               autocorrect: false,
               enableSuggestions: false,
               textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(filled: true, fillColor: kPaper, hintText: t.resetConfirmHint),
+              decoration: InputDecoration(hintText: t.resetConfirmHint),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 8),
           OutlinedButton.icon(
-            style: _dangerSolidStyle(),
+            style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger),
             onPressed: armed ? _wipe : null,
-            icon: isWiping ? _spinner(color: kOnInk) : const Icon(Icons.delete_outline, size: 18),
+            icon: isWiping ? _spinner(color: kDanger) : const Icon(Icons.delete_outline, size: 14),
             label: Text(t.resetAction.toUpperCase()),
           ),
         ]),
@@ -1016,7 +966,7 @@ class _CategoryCreatorState extends State<_CategoryCreator> {
             controller: ctrl,
             enabled: !isCreating,
             inputFormatters: [LengthLimitingTextInputFormatter(50)], // Category.name max_length
-            decoration: InputDecoration(filled: true, fillColor: kPaper, hintText: t.categoryNameHint),
+            decoration: InputDecoration(hintText: t.categoryNameHint),
             onSubmitted: (_) {
               if (_canAdd) _create();
             },
@@ -1042,20 +992,7 @@ class _CategoryChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      decoration: BoxDecoration(
-        color: selected ? kInk : kPaper,
-        border: Border.all(color: selected ? kInk : kMuted),
-      ),
-      child: Text(
-        label.toUpperCase(),
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2, color: selected ? kOnInk : kInk),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => InkWell(onTap: onTap, child: AppChip(label, active: selected));
 }
 
 class _CategoryEditor extends StatefulWidget {
@@ -1149,17 +1086,15 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     return _Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(saved.name, style: const TextStyle(fontSize: 22))),
+          Expanded(child: Text(saved.name, style: displayStyle(20))),
           // Saved mode (not the draft one), like the mockup.
-          Text(
-            _modeLabel(t, saved.mode).toUpperCase(),
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 3, color: kMuted),
-          ),
+          Eyebrow(_modeLabel(t, saved.mode)),
         ]),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         FieldLabel(t.managementMode),
         _Segmented<String>(
-          height: 48,
+          height: 36,
+          fontSize: 9.9,
           selected: draft.mode,
           onChanged: isSaving ? (_) {} : _setMode,
           options: [
@@ -1205,7 +1140,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
             else
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
-                child: Text(t.expiryEnteredAtDelivery, style: TextStyle(fontSize: 13, color: kMuted)),
+                child: Text(t.expiryEnteredAtDelivery, style: TextStyle(fontSize: 11.5, color: kMuted)),
               ),
             if (draft.isMultiLots)
               _NumberField(
@@ -1245,49 +1180,30 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: Text(
-      text.toUpperCase(),
-      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 3, color: kMuted),
-    ),
+    padding: const EdgeInsets.only(bottom: 12), // web: Eyebrow then mt-3
+    child: Eyebrow(text),
   );
 }
 
 class _Gap extends StatelessWidget {
   const _Gap();
   @override
-  Widget build(BuildContext context) => const SizedBox(height: 40);
+  Widget build(BuildContext context) => const SizedBox(height: 32); // web gap-8
 }
 
+/// Web `.card p-4`.
 class _Card extends StatelessWidget {
-  const _Card({required this.child});
+  const _Card({required this.child, this.borderColor});
   final Widget child;
+
+  /// Default: the normal line color (danger zone: kDanger).
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(24),
-    decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: kPaper, border: Border.all(color: borderColor ?? kLine)),
     child: child,
-  );
-}
-
-class _CloseButton extends StatelessWidget {
-  const _CloseButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: AppLocalizations.of(context)!.closeLabel,
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
-        child: Icon(Icons.close, size: 18, color: kInk),
-      ),
-    ),
   );
 }
 
@@ -1298,9 +1214,9 @@ class _StatCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
-    const SizedBox(height: 6),
-    Text(value, style: const TextStyle(fontSize: 18)),
+    Text(label.toUpperCase(), style: labelStyle(size: 9.3).copyWith(fontWeight: FontWeight.w400, letterSpacing: 1.5)),
+    const SizedBox(height: 4),
+    Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.8)),
   ]);
 }
 
@@ -1314,16 +1230,20 @@ class _SegmentOption<T> {
 
 /// Row of equal-width exclusive buttons (Appearance, Management mode).
 class _Segmented<T> extends StatelessWidget {
-  const _Segmented({required this.options, required this.selected, required this.onChanged, this.height = 56});
+  const _Segmented({
+    required this.options, required this.selected, required this.onChanged,
+    this.height = 44, this.fontSize = 11.2,
+  });
   final List<_SegmentOption<T>> options;
   final T selected;
   final ValueChanged<T> onChanged;
   final double height;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) => Row(children: [
     for (var i = 0; i < options.length; i++) ...[
-      if (i > 0) const SizedBox(width: 12),
+      if (i > 0) const SizedBox(width: 8),
       Expanded(child: _segment(options[i])),
     ],
   ]);
@@ -1338,17 +1258,17 @@ class _Segmented<T> extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected ? kInk : kPaper,
+          color: isSelected ? kInk : null,
           border: Border.all(color: isSelected ? kInk : kLine),
         ),
         // scaleDown: on a phone, "FEFO STRICT" shrinks instead of overflowing.
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (o.icon != null) ...[Icon(o.icon, size: 18, color: fg), const SizedBox(width: 10)],
+            if (o.icon != null) ...[Icon(o.icon, size: 15, color: fg), const SizedBox(width: 8)],
             Text(
               o.label.toUpperCase(),
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2, color: fg),
+              style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600, letterSpacing: fontSize * 0.15, color: fg),
             ),
           ]),
         ),
@@ -1372,10 +1292,10 @@ class _FieldGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i += columns) {
-      if (rows.isNotEmpty) rows.add(const SizedBox(height: 20));
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 12)); // web gap-3
       rows.add(Row(crossAxisAlignment: crossAxisAlignment, children: [
         for (var c = 0; c < columns; c++) ...[
-          if (c > 0) const SizedBox(width: 20),
+          if (c > 0) const SizedBox(width: 12),
           Expanded(child: i + c < children.length ? children[i + c] : const SizedBox.shrink()),
         ],
       ]));
@@ -1406,7 +1326,6 @@ class _LabeledField extends StatelessWidget {
       enabled: enabled,
       keyboardType: keyboardType,
       inputFormatters: [if (maxLength != null) LengthLimitingTextInputFormatter(maxLength)],
-      decoration: InputDecoration(filled: true, fillColor: kPaper),
     ),
   ]);
 }
@@ -1442,8 +1361,6 @@ class _NumberField extends StatelessWidget {
       inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)],
       onChanged: (v) => onChanged(int.tryParse(v) ?? 0),
       decoration: InputDecoration(
-        filled: true,
-        fillColor: kPaper,
         suffixText: suffix,
         suffixIcon: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
           InkWell(onTap: enabled ? () => _bump(1) : null, child: const Icon(Icons.keyboard_arrow_up, size: 18)),
@@ -1463,7 +1380,7 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(message, style: TextStyle(fontSize: 13, color: kMuted, height: 1.4));
+    final text = Text(message, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.4));
     // Wrap: on a narrow phone the buttons move to the next line instead of overflowing.
     final buttons = Wrap(
       alignment: WrapAlignment.end,
@@ -1500,7 +1417,7 @@ class _Feedback extends StatelessWidget {
       padding: const EdgeInsets.only(top: 10),
       child: Text(
         error != null ? t.apiError(error!) : notice!,
-        style: TextStyle(fontSize: 13, color: error != null ? kDanger : kInk),
+        style: TextStyle(fontSize: 12.5, color: error != null ? kDanger : kInkSoft),
       ),
     );
   }
@@ -1529,25 +1446,3 @@ class _ErrorRetry extends StatelessWidget {
 }
 
 Widget _spinner({Color? color}) => SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: color ?? kInk));
-
-ButtonStyle _quietButtonStyle() => TextButton.styleFrom(
-  foregroundColor: kInk,
-  disabledForegroundColor: kMuted.withValues(alpha: 0.6),
-  shape: const RoundedRectangleBorder(),
-  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-  textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 2),
-);
-
-/// "Reset" button: white/pale red while disarmed, solid red once RESET is typed.
-ButtonStyle _dangerSolidStyle() => ButtonStyle(
-  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 22, vertical: 14)),
-  minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
-  shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
-  overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-  textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2)),
-  side: WidgetStateProperty.resolveWith((states) => BorderSide(
-    color: states.contains(WidgetState.disabled) ? kDanger.withValues(alpha: 0.35) : kDanger,
-  )),
-  backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? kPaper : kDanger),
-  foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? kDanger.withValues(alpha: 0.45) : kOnInk),
-);
