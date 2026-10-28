@@ -1,3 +1,4 @@
+import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/session.dart';
@@ -5,6 +6,7 @@ import 'package:economat/api/session_lifecycle.dart';
 import 'package:economat/api/stock_rules.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/api/locale_notifier.dart';
+import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/pages/accounts_panel.dart';
@@ -106,9 +108,16 @@ class _AppShellState extends State<AppShell> {
       (icon: Icons.camera_alt_outlined, label: t.navScan, page: const Center(child: Text('Scan - to build'))),
     ];
     final current = index.clamp(0, tabs.length - 1);
+    final navItems = [for (final tab in tabs) (icon: tab.icon, label: tab.label)];
 
-    final width = MediaQuery.sizeOf(context).width;
+    final size = MediaQuery.sizeOf(context);
+    final width = size.width;
     final topPadding = MediaQuery.paddingOf(context).top;
+    // Phone sideways: shorter top bar and a side rail instead of the bottom bar.
+    final landscape = isCompactLandscape(size);
+    final barHeight = landscape ? 56.0 : 72.0;
+    // Dual screen: the brand stays on the left screen.
+    final hinge = verticalHinge(context);
     final compact = width < 768; // web @media (max-width: 767px)
     final showNames = width >= 640; // web `sm:` breakpoint
     final buttonSize = compact ? 37.0 : 42.0;
@@ -117,7 +126,7 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(72 + topPadding),
+        preferredSize: Size.fromHeight(barHeight + topPadding),
         child: ValueListenableBuilder<Branding?>(
           valueListenable: brandingNotifier,
           builder: (_, brand, _) => Container(
@@ -127,28 +136,34 @@ class _AppShellState extends State<AppShell> {
             ),
             padding: EdgeInsets.only(top: topPadding, left: sidePadding, right: sidePadding),
             child: SizedBox(
-              height: 72,
+              height: barHeight,
               child: Row(children: [
                 // Brand (web .topbar-brand) + "Économat" eyebrow from `sm:`.
-                Flexible(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                    Flexible(
-                      child: Text(
-                        (brand?.displayName ?? '').toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: compact ? 14.5 : 16.8,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: compact ? 2.9 : 5.7,
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: hinge != null ? hinge.left - sidePadding - 12 : double.infinity),
+                      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                        Flexible(
+                          child: Text(
+                            (brand?.displayName ?? '').toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: compact ? 14.5 : 16.8,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: compact ? 2.9 : 5.7,
+                            ),
+                          ),
                         ),
-                      ),
+                        if (showNames) ...[
+                          const SizedBox(width: 8),
+                          Text(t.brandEyebrow.toUpperCase(), style: labelStyle(size: 9.3).copyWith(letterSpacing: 1.7)),
+                        ],
+                      ]),
                     ),
-                    if (showNames) ...[
-                      const SizedBox(width: 8),
-                      Text(t.brandEyebrow.toUpperCase(), style: labelStyle(size: 9.3).copyWith(letterSpacing: 1.7)),
-                    ],
-                  ]),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 // Language: shows the language it switches TO (web and login page).
@@ -210,12 +225,15 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
       ),
-      body: IndexedStack(index: current, children: [for (final tab in tabs) tab.page]),
-      bottomNavigationBar: AppBottomNav(
-        items: [for (final tab in tabs) (icon: tab.icon, label: tab.label)],
-        selected: current,
-        onSelected: (i) => setState(() => index = i),
-      ),
+      body: landscape
+          ? Row(children: [
+        AppSideNav(items: navItems, selected: current, onSelected: (i) => setState(() => index = i)),
+        Expanded(child: IndexedStack(index: current, children: [for (final tab in tabs) tab.page])),
+      ])
+          : IndexedStack(index: current, children: [for (final tab in tabs) tab.page]),
+      bottomNavigationBar: landscape
+          ? null
+          : AppBottomNav(items: navItems, selected: current, onSelected: (i) => setState(() => index = i)),
     );
   }
 }
@@ -240,13 +258,6 @@ class _ProfileButton extends StatefulWidget {
 class _ProfileButtonState extends State<_ProfileButton> {
   bool hovered = false;
 
-  static String _roleLabel(AppLocalizations t, String role) => switch (role) {
-    'admin' => t.roleAdmin,
-    'econome' => t.roleSteward,
-    'cook' => t.roleCook,
-    _ => role,
-  };
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -262,8 +273,9 @@ class _ProfileButtonState extends State<_ProfileButton> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          height: widget.height,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          // Minimum, not fixed: with large text the name + role need more room.
+          constraints: BoxConstraints(minHeight: widget.height),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: BoxDecoration(
             color: active ? kInk : Colors.transparent,
             border: Border.all(color: active || hovered ? kInk : kLine),
@@ -277,7 +289,7 @@ class _ProfileButtonState extends State<_ProfileButton> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text(user.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w600, height: 1.2, color: fg)),
-                  Text(_roleLabel(t, user.role).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                  Text(roleLabel(t, user.role).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 9.3, letterSpacing: 1.5, color: active ? kOnInk.withValues(alpha: 0.7) : kMuted)),
                 ]),
               ),

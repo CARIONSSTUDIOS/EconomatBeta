@@ -25,6 +25,9 @@ Future<void> showSidePanel(
     barrierLabel: label,
     barrierColor: Colors.transparent, // the dim + blur is drawn below
     barrierDismissible: true, // enables Esc
+    // Dual screen: open on the right screen (Flutter keeps dialog routes off
+    // the hinge, on the screen holding this point).
+    anchorPoint: const Offset(double.infinity, 0),
     transitionDuration: const Duration(milliseconds: 280),
     pageBuilder: (context, animation, _) => _SidePanelLayer(
       animation: animation,

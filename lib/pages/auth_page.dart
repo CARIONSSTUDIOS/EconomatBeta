@@ -1,6 +1,8 @@
+import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/session.dart';
+import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/components/widgets/auth_widgets.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
@@ -219,8 +221,6 @@ class _SignUpFormState extends State<SignUpForm> {
     }
   }
 
-  String _roleLabel(AppLocalizations t, String r) => r == 'econome' ? t.roleSteward : t.roleCook;
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -252,7 +252,7 @@ class _SignUpFormState extends State<SignUpForm> {
           initialValue: role,
           isExpanded: true,
           decoration: const InputDecoration(),
-          items: _roles.map((r) => DropdownMenuItem(value: r, child: Text(_roleLabel(t, r)))).toList(),
+          items: _roles.map((r) => DropdownMenuItem(value: r, child: Text(roleLabel(t, r)))).toList(),
           onChanged: isLoading ? null : (v) => setState(() => role = v ?? role),
         ),
         if (error != null) ...[
@@ -308,6 +308,19 @@ class _AuthPageState extends State<AuthPage> {
                 showLogin ? const LoginForm() : const SignUpForm(),
               ]),
             );
+
+            // Dual screen: brand on the left screen, form on the right one.
+            final hinge = verticalHinge(context);
+            if (hinge != null && hinge.left < constraints.maxWidth) {
+              Widget half(Widget child) => Center(
+                child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(32, 72, 32, 48), child: child),
+              );
+              return Row(children: [
+                SizedBox(width: hinge.left, child: half(const BrandPanel())),
+                SizedBox(width: hinge.width),
+                Expanded(child: half(ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460), child: card))),
+              ]);
+            }
 
             return Center(
               child: SingleChildScrollView(

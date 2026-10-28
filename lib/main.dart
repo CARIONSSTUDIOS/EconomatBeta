@@ -1,11 +1,15 @@
+import 'dart:io' show Platform;
+
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/session_lifecycle.dart';
 import 'package:economat/api/theme_mode_controller.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/theme.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:window_manager/window_manager.dart';
 import 'l10n/app_localizations.dart';
 import 'api/locale_notifier.dart';
 import 'api/api_service.dart';
@@ -14,9 +18,25 @@ import 'pages/app_shell.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
+/// Largest text size the layouts are built and tested for (top and bottom
+/// bars have fixed heights). The OS setting is followed up to this value.
+const kMaxTextScale = 1.5;
+
+/// Desktop: the window can't be made smaller than this.
+const kMinWindowSize = Size(400, 600);
+
+/// Wraps every screen (MaterialApp.builder): caps the OS text size.
+Widget appBuilder(BuildContext context, Widget? child) =>
+    MediaQuery.withClampedTextScaling(maxScaleFactor: kMaxTextScale, child: child!);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
+    await windowManager.ensureInitialized();
+    await windowManager.setMinimumSize(kMinWindowSize);
+  }
   await ThemeModeController.instance.init(); // saved light/dark choice
+  await initLocale(); // saved language
   runApp(const EconomatApp());
 }
 
@@ -82,6 +102,7 @@ class _EconomatAppState extends State<EconomatApp> {
           theme: buildTheme(AppPalette.light, Brightness.light),
           darkTheme: buildTheme(AppPalette.dark, Brightness.dark),
           themeMode: themeMode,
+          builder: appBuilder,
           debugShowCheckedModeBanner: false,
         ),
       ),

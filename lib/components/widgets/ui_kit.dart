@@ -1,3 +1,4 @@
+import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
 
@@ -165,7 +166,8 @@ class _SquareIconButtonState extends State<SquareIconButton> {
 
 /// `.bottomnav`: thin top border, uppercase labels, a 2 px ink tick above the
 /// active item (no Material pill). Centered on large screens, evenly spread
-/// on phones (web @media max-width 767px).
+/// on phones (web @media max-width 767px). Across a hinge, half the items go
+/// on each screen so none sits on the hinge.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.items, required this.selected, required this.onSelected});
   final List<({IconData icon, String label})> items;
@@ -178,34 +180,88 @@ class AppBottomNav extends StatelessWidget {
     final compact = width < 768;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final gap = (width * 0.05).clamp(8.0, 56.0);
+    final hinge = verticalHinge(context);
 
     final cells = [
       for (var i = 0; i < items.length; i++)
         _NavItem(icon: items[i].icon, label: items[i].label, active: i == selected, onTap: () => onSelected(i)),
     ];
 
-    return Container(
-      height: (compact ? 64 : 72) + bottomInset,
-      padding: EdgeInsets.only(bottom: bottomInset, left: 16, right: 16),
-      decoration: BoxDecoration(color: kPaper, border: Border(top: BorderSide(color: kLine))),
-      child: compact
-          ? Row(children: [for (final c in cells) Expanded(child: c)])
-          : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+    final Widget row;
+    if (hinge != null) {
+      final split = (cells.length + 1) ~/ 2;
+      row = Row(children: [
+        SizedBox(width: hinge.left, child: Row(children: [for (final c in cells.take(split)) Expanded(child: c)])),
+        SizedBox(width: hinge.width),
+        Expanded(child: Row(children: [for (final c in cells.skip(split)) Expanded(child: c)])),
+      ]);
+    } else if (compact) {
+      row = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [for (final c in cells) Expanded(child: c)]),
+      );
+    } else {
+      row = Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (var i = 0; i < cells.length; i++) ...[
           if (i > 0) SizedBox(width: gap),
           ConstrainedBox(constraints: const BoxConstraints(minWidth: 70), child: cells[i]),
         ],
+      ]);
+    }
+
+    return Container(
+      height: (compact ? 64 : 72) + bottomInset,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      decoration: BoxDecoration(color: kPaper, border: Border(top: BorderSide(color: kLine))),
+      child: row,
+    );
+  }
+}
+
+/// Phone held sideways: the same items in a narrow rail on the left, with
+/// the tick on the item's left edge.
+class AppSideNav extends StatelessWidget {
+  const AppSideNav({super.key, required this.items, required this.selected, required this.onSelected});
+  final List<({IconData icon, String label})> items;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final leftInset = MediaQuery.paddingOf(context).left; // notch side
+    return Container(
+      width: 84 + leftInset,
+      padding: EdgeInsets.only(left: leftInset),
+      decoration: BoxDecoration(color: kPaper, border: Border(right: BorderSide(color: kLine))),
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        for (var i = 0; i < items.length; i++)
+          SizedBox(
+            height: 64,
+            child: _NavItem(
+              icon: items[i].icon,
+              label: items[i].label,
+              active: i == selected,
+              tickOnLeft: true,
+              onTap: () => onSelected(i),
+            ),
+          ),
       ]),
     );
   }
 }
 
 class _NavItem extends StatefulWidget {
-  const _NavItem({required this.icon, required this.label, required this.active, required this.onTap});
+  const _NavItem({
+    required this.icon, required this.label, required this.active, required this.onTap,
+    this.tickOnLeft = false,
+  });
   final IconData icon;
   final String label;
   final bool active;
   final VoidCallback onTap;
+
+  /// Side rail: the active tick is vertical, on the left edge.
+  final bool tickOnLeft;
 
   @override
   State<_NavItem> createState() => _NavItemState();
@@ -218,7 +274,14 @@ class _NavItemState extends State<_NavItem> {
   Widget build(BuildContext context) {
     final color = widget.active || hovered ? kInk : kMuted;
     // Phones: tighter spacing and up to 2 lines ("Tableau de bord").
-    final compact = MediaQuery.sizeOf(context).width < 768;
+    final compact = widget.tickOnLeft || MediaQuery.sizeOf(context).width < 768;
+    final tick = AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      width: widget.tickOnLeft ? 2 : (widget.active ? 26 : 0),
+      height: widget.tickOnLeft ? (widget.active ? 26 : 0) : 2,
+      color: kInk,
+    );
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => hovered = true),
@@ -238,16 +301,7 @@ class _NavItemState extends State<_NavItem> {
               style: TextStyle(fontSize: 9, fontWeight: FontWeight.w500, letterSpacing: compact ? 1 : 1.8, height: 1.2, color: color),
             ),
           ]),
-          Positioned(
-            top: 0,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-              width: widget.active ? 26 : 0,
-              height: 2,
-              color: kInk,
-            ),
-          ),
+          if (widget.tickOnLeft) Positioned(left: 0, child: tick) else Positioned(top: 0, child: tick),
         ]),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/account_models.dart';
@@ -171,21 +172,6 @@ class _AccountRowState extends State<_AccountRow> {
     }
   }
 
-  String _roleLabel(AppLocalizations t, String role) => switch(role) {
-    'admin' => t.roleAdmin,
-    'econome' => t.roleSteward,
-    'cook' => t.roleCook,
-    _ => role,
-  };
-
-  String _statusLabel(AppLocalizations t, String status) => switch(status) {
-    'active' => t.statusActive,
-    'pending' => t.statusPending,
-    'rejected' => t.statusRejected,
-    'disabled' => t.statusDisabled,
-    _ => status,
-  };
-
   Future<void> _persist() async {
     setState(() {
       isBusy = true;
@@ -319,7 +305,7 @@ class _AccountRowState extends State<_AccountRow> {
           ),
           const SizedBox(width: 12),
           // Web: pending = ink chip (status-low), others = quiet chip.
-          AppChip(_statusLabel(t, u.status), strong: isPending),
+          AppChip(statusLabel(t, u.status), strong: isPending),
         ]),
         const SizedBox(height: 12),
         Wrap(
@@ -328,7 +314,7 @@ class _AccountRowState extends State<_AccountRow> {
           spacing: 12,
           runSpacing: 10,
           children: [
-            Text('${_roleLabel(t, u.role)} · ${t.rightsCount(u.effectivePermissions.length)}',
+            Text('${roleLabel(t, u.role)} · ${t.rightsCount(u.effectivePermissions.length)}',
                 style: TextStyle(fontSize: 11.8, color: kMuted)),
             Wrap(spacing: 8, runSpacing: 8, children: [
               OutlinedButton(
@@ -391,13 +377,6 @@ class _RightsEditor extends StatelessWidget {
 
   static const _roleOptions = ['admin', 'econome', 'cook'];
 
-  String _roleLabel(AppLocalizations t, String r) => switch (r) {
-    'admin' => t.roleAdmin,
-    'econome' => t.roleSteward,
-    'cook' => t.roleCook,
-    _ => r,
-  };
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -418,7 +397,7 @@ class _RightsEditor extends StatelessWidget {
               value: role,
               isExpanded: true,
               icon: const Icon(Icons.keyboard_arrow_down, size: 18),
-              items: _roleOptions.map((r) => DropdownMenuItem(value: r, child: Text(_roleLabel(t, r)))).toList(),
+              items: _roleOptions.map((r) => DropdownMenuItem(value: r, child: Text(roleLabel(t, r)))).toList(),
               onChanged: isBusy ? null : onRoleChanged,
             ),
           ),

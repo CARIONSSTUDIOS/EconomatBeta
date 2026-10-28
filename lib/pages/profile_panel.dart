@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
@@ -179,7 +180,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(user.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.2)),
             const SizedBox(height: 4),
-            Text('${_roleLabel(t, user.role)} · ${_statusLabel(t, user.status)}'.toUpperCase(),
+            Text('${roleLabel(t, user.role)} · ${statusLabel(t, user.status)}'.toUpperCase(),
                 style: TextStyle(fontSize: 11.5, letterSpacing: 1.8, color: kMuted)),
           ]),
         ),
@@ -228,8 +229,8 @@ class _ProfilePanelState extends State<_ProfilePanel> {
       ],
       const SizedBox(height: 20),
       StatStrip(columns: 3, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), cells: [
-        _LabelValue(label: t.role, value: _roleLabel(t, user.role)),
-        _LabelValue(label: t.status, value: _statusLabel(t, user.status)),
+        _LabelValue(label: t.role, value: roleLabel(t, user.role)),
+        _LabelValue(label: t.status, value: statusLabel(t, user.status)),
         _LabelValue(label: t.rights, value: user.effectivePermissions.length.toString()),
       ]),
       const SizedBox(height: 20),
@@ -289,20 +290,6 @@ class _ProfilePanelState extends State<_ProfilePanel> {
     ]);
   }
 
-  static String _roleLabel(AppLocalizations t, String role) => switch (role) {
-    'admin' => t.roleAdmin,
-    'econome' => t.roleSteward,
-    'cook' => t.roleCook,
-    _ => role,
-  };
-
-  static String _statusLabel(AppLocalizations t, String status) => switch (status) {
-    'active' => t.statusActive,
-    'pending' => t.statusPending,
-    'rejected' => t.statusRejected,
-    'disabled' => t.statusDisabled,
-    _ => status,
-  };
 }
 
 /// Web `.card p-4`.

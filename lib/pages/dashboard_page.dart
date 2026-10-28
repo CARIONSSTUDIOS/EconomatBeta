@@ -5,6 +5,7 @@ import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/dashboard_models.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/stock_rules.dart';
+import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/components/widgets/alert_labels.dart';
 import 'package:economat/components/widgets/stat_strip.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
@@ -110,11 +111,16 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
 
+    // Dual screen: a centered message would sit on the hinge -> left screen.
+    final hinge = verticalHinge(context);
+    Widget onScreen(Widget child) =>
+        hinge == null ? child : Row(children: [SizedBox(width: hinge.left, child: child), const Spacer()]);
+
     if (isLoading && data == null) {
-      return Center(child: CircularProgressIndicator(color: kInk));
+      return onScreen(Center(child: CircularProgressIndicator(color: kInk)));
     }
     if (error != null && data == null) {
-      return Center(
+      return onScreen(Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -123,53 +129,73 @@ class _DashboardPageState extends State<DashboardPage> {
             ElevatedButton(onPressed: _load, child: Text(t.retry.toUpperCase())),
           ]),
         ),
-      );
+      ));
     }
 
     final d = data!;
+    const sectionGap = SizedBox(height: 48); // web flex-col gap-12
+
+    // One scrollable column of sections; [width] = the space it gets (the
+    // breakpoints below are the web's, measured on that width).
+    Widget column(double width, List<Widget> Function(double width) sections) {
+      // Web .app-shell: centered, max 1320 px, side padding clamp(1rem, 4vw, 3rem).
+      final side = (width * 0.04).clamp(16.0, 48.0);
+      return SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(side, 28, side, 40),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1224),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sections(width)),
+          ),
+        ),
+      );
+    }
+
+    List<Widget> summary(double w) => [
+      _DashboardHeader(data: d),
+      sectionGap,
+      _KpiGrid(data: d, columns: w >= 768 ? 4 : 2), // web md:grid-cols-4
+      if (d.topPriority != null) ...[
+        sectionGap,
+        _OperationalPriorityCard(alert: d.topPriority!),
+      ],
+    ];
+
+    List<Widget> details(double w) => [
+      // Web lg:grid-cols-2 with gap-10.
+      w >= 1024
+          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: _WatchQueueCard(alerts: d.alerts)),
+        const SizedBox(width: 40),
+        Expanded(child: _RecentActivityCard(items: d.recentActivity)),
+      ])
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _WatchQueueCard(alerts: d.alerts),
+        sectionGap,
+        _RecentActivityCard(items: d.recentActivity),
+      ]),
+      if (d.categoryStats.isNotEmpty) ...[
+        sectionGap,
+        _ActiveRulesSection(stats: d.categoryStats),
+      ],
+    ];
+
     return RefreshIndicator(
       onRefresh: _load,
       color: kInk,
       child: LayoutBuilder(builder: (context, constraints) {
         final w = constraints.maxWidth;
-        // Web .app-shell: centered, max 1320 px, side padding clamp(1rem, 4vw, 3rem).
-        final side = (w * 0.04).clamp(16.0, 48.0);
-        const sectionGap = SizedBox(height: 48); // web flex-col gap-12
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(side, 28, side, 40),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1224),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _DashboardHeader(data: d),
-                sectionGap,
-                _KpiGrid(data: d, columns: w >= 768 ? 4 : 2), // web md:grid-cols-4
-                if (d.topPriority != null) ...[
-                  sectionGap,
-                  _OperationalPriorityCard(alert: d.topPriority!),
-                ],
-                sectionGap,
-                // Web lg:grid-cols-2 with gap-10.
-                w >= 1024
-                    ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: _WatchQueueCard(alerts: d.alerts)),
-                  const SizedBox(width: 40),
-                  Expanded(child: _RecentActivityCard(items: d.recentActivity)),
-                ])
-                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _WatchQueueCard(alerts: d.alerts),
-                  sectionGap,
-                  _RecentActivityCard(items: d.recentActivity),
-                ]),
-                if (d.categoryStats.isNotEmpty) ...[
-                  sectionGap,
-                  _ActiveRulesSection(stats: d.categoryStats),
-                ],
-              ]),
-            ),
-          ),
-        );
+        // Dual screen: summary on the left screen, lists on the right one,
+        // each scrolling on its own; nothing is drawn under the hinge.
+        if (hinge != null && hinge.left < w) {
+          return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(width: hinge.left, child: column(hinge.left, summary)),
+            SizedBox(width: hinge.width),
+            Expanded(child: column(w - hinge.right, details)),
+          ]);
+        }
+        return column(w, (width) => [...summary(width), sectionGap, ...details(width)]);
       }),
     );
   }

@@ -282,12 +282,10 @@ class _ServerCardState extends State<_ServerCard> {
               style: const TextStyle(fontSize: 14.7),
             ),
           ),
-          if (reachable == false) ...[
-            TextButton(style: ghostButtonStyle(), onPressed: widget.onRetry, child: Text(t.retry.toUpperCase())),
-            const SizedBox(width: 8),
-          ],
           if (scheme.isNotEmpty) AppChip(scheme),
         ]),
+        if (reachable == false)
+          TextButton(style: ghostButtonStyle(), onPressed: widget.onRetry, child: Text(t.retry.toUpperCase())),
         const SizedBox(height: 16),
         // Web: underlined address + small Copy button.
         Row(children: [
