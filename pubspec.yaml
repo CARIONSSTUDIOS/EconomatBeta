@@ -38,6 +38,7 @@ dependencies:
   image_picker: ^1.1.2
   image: ^4.2.0
   file_picker: ^13.1.0
+  shared_preferences: ^2.5.6
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.

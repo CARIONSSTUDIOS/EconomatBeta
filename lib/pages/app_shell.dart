@@ -103,8 +103,8 @@ class _AppShellState extends State<AppShell> {
           child: ValueListenableBuilder<Branding?>(
             valueListenable: brandingNotifier,
             builder: (_, brand, _) => Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: kPaper,
                 border: Border(bottom: BorderSide(color: kLine)),
               ),
               padding: EdgeInsets.only(top: topPadding, left: wide ? 35 : 15, right: wide ? 35 :  15),
@@ -182,8 +182,8 @@ class _AppShellState extends State<AppShell> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: current,
           onDestinationSelected: (i) => setState(() => index = i),
-          backgroundColor: Colors.white,
-          indicatorColor: const Color(0xFFF4F4F2),
+          backgroundColor: kPaper,
+          indicatorColor: kSurface,
           destinations: [
             for (final tab in tabs) NavigationDestination(icon: Icon(tab.icon), label: tab.label),
           ],
@@ -241,14 +241,14 @@ class _AccountsButton extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: kLine)),
       child: Badge(
         backgroundColor: kPending,
-        textColor: Colors.white,
+        textColor: kOnInk,
         smallSize: 12, // ignoré ici (pas de dot), laissé pour cohérence
         largeSize: 19, // <- c'est CE paramètre qui change la taille du badge numéroté
         alignment: Alignment.topRight,
         offset: const Offset(15, -15),
         label: Text(count > 9 ? '9+' : '$count', style: const TextStyle(fontSize: 12)),
         isLabelVisible: count > 0,
-        child: const Icon(Icons.group_outlined, size: 18, color: kInk),
+        child: Icon(Icons.group_outlined, size: 18, color: kInk),
       ),
     ),
   );
@@ -273,14 +273,14 @@ class _BellButton extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: kLine)),
       child: Badge(
         backgroundColor: kInk,
-        textColor: Colors.white,
+        textColor: kOnInk,
         smallSize: 12,
         largeSize: 19,
         alignment: Alignment.topRight,
         offset: const Offset(15, -15),
         label: Text(count > 9 ? '9+' : '$count', style: const TextStyle(fontSize: 12)),
         isLabelVisible: count > 0,
-        child: const Icon(Icons.notifications_none, size: 18, color: kInk),
+        child: Icon(Icons.notifications_none, size: 18, color: kInk),
       ),
     ),
   );
@@ -312,10 +312,10 @@ class _ProfileMenu extends StatelessWidget {
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(user.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(_roleLabel(t, user.role).toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1, color: kMuted)),
+            Text(_roleLabel(t, user.role).toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1, color: kMuted)),
           ]),
           const SizedBox(width: 6),
-          const Icon(Icons.keyboard_arrow_down, size: 18, color: kMuted),
+          Icon(Icons.keyboard_arrow_down, size: 18, color: kMuted),
         ]),
       ),
     );

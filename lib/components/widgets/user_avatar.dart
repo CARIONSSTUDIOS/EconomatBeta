@@ -21,10 +21,10 @@ class UserAvatar extends StatelessWidget {
       height: size,
       child: Stack(children: [
         Container(
-          decoration: const BoxDecoration(color: kInk, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: kInk, shape: BoxShape.circle),
           alignment: Alignment.center,
           child: Text(initials,
-              style: TextStyle(color: Colors.white, fontSize: size * 0.38, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: kOnInk, fontSize: size * 0.38, fontWeight: FontWeight.w600)),
         ),
         if (hasPhoto) ClipOval(child: _PhotoImage(url: photo, size: size)),
       ]),

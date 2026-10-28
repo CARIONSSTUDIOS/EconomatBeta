@@ -1,5 +1,6 @@
 import 'package:economat/api/session.dart';
 import 'package:economat/api/session_lifecycle.dart';
+import 'package:economat/api/theme_mode_controller.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +13,11 @@ import 'pages/app_shell.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
-void main() { runApp(const EconomatApp()); }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ThemeModeController.instance.init(); // saved light/dark choice
+  runApp(const EconomatApp());
+}
 
 class EconomatApp extends StatefulWidget {
   const EconomatApp ({super.key});
@@ -57,21 +62,27 @@ class _EconomatAppState extends State<EconomatApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Locale>(
-      valueListenable: localeNotifier,
-      builder: (_, locale, _) => MaterialApp(
-        navigatorKey: navigatorKey,
-        locale: locale,
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: const ConnectionCheckPage(),
-        theme: buildTheme(),
-        debugShowCheckedModeBanner: false,
+    // Theme first, then language: each rebuilds MaterialApp when it changes.
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeModeController.instance.mode,
+      builder: (_, themeMode, _) => ValueListenableBuilder<Locale>(
+        valueListenable: localeNotifier,
+        builder: (_, locale, _) => MaterialApp(
+          navigatorKey: navigatorKey,
+          locale: locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const ConnectionCheckPage(),
+          theme: buildTheme(AppPalette.light, Brightness.light),
+          darkTheme: buildTheme(AppPalette.dark, Brightness.dark),
+          themeMode: themeMode,
+          debugShowCheckedModeBanner: false,
+        ),
       ),
     );
   }
@@ -139,7 +150,7 @@ class _ConnectionCheckPageState extends State<ConnectionCheckPage> {
               : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off, size: 64, color: Colors.red),
+              Icon(Icons.cloud_off, size: 64, color: kDanger),
               const SizedBox(height: 16),
               const Text("Connexion to the server impossible", style: TextStyle(fontSize: 20)),
               const SizedBox(height: 8),

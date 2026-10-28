@@ -8,6 +8,7 @@ import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/settings_models.dart';
 import 'package:economat/api/session.dart';
+import 'package:economat/api/theme_mode_controller.dart';
 import 'package:economat/api/utils/branding.dart';
 import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
 import 'package:economat/components/widgets/stat_strip.dart';
@@ -159,11 +160,11 @@ class _SettingsPanelState extends State<_SettingsPanel> {
     return Column(children: [
       Container(
         padding: EdgeInsetsGeometry.fromLTRB(pad, 20, 16, 16),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kLine))),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.settings.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 3, color: kMuted)),
+              Text(t.settings.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 3, color: kMuted)),
               const SizedBox(height: 4),
               Text(t.settingsTitle, style: const TextStyle(fontSize: 22)),
             ]),
@@ -234,7 +235,7 @@ class _SettingsPanelState extends State<_SettingsPanel> {
             : _ErrorRetry(error: categoriesError ?? const ApiException(ApiError.unknown), onRetry: () => _loadCategories()),
       ];
     }
-    if (list.isEmpty) return [Text(t.noCategories, style: const TextStyle(color: kMuted))];
+    if (list.isEmpty) return [Text(t.noCategories, style: TextStyle(color: kMuted))];
 
     final selected = list.firstWhere((c) => c.id == selectedCategoryId, orElse: () => list.first);
     return [
@@ -255,24 +256,28 @@ class _SettingsPanelState extends State<_SettingsPanel> {
 }
 
 // ===========================================================================
-// Appearance (dark mode wired later)
+// Appearance
 // ===========================================================================
 
+/// Web parity: shows the theme in use (the system one until the user picks),
+/// and remembers the choice.
 class _AppearanceSelector extends StatelessWidget {
   const _AppearanceSelector();
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    // TODO(dark-mode): replace with a themeModeNotifier (same pattern as
-    // localeNotifier) + `darkTheme`/`themeMode` in MaterialApp.
-    return _Segmented<ThemeMode>(
-      selected: ThemeMode.light,
-      onChanged: (_) {},
-      options: [
-        _SegmentOption(ThemeMode.light, t.themeLight, icon: Icons.light_mode_outlined),
-        _SegmentOption(ThemeMode.dark, t.themeDark, icon: Icons.dark_mode_outlined, enabled: false),
-      ],
+    final controller = ThemeModeController.instance;
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: controller.mode,
+      builder: (_, _, _) => _Segmented<ThemeMode>(
+        selected: controller.isDark ? ThemeMode.dark : ThemeMode.light,
+        onChanged: controller.set,
+        options: [
+          _SegmentOption(ThemeMode.light, t.themeLight, icon: Icons.light_mode_outlined),
+          _SegmentOption(ThemeMode.dark, t.themeDark, icon: Icons.dark_mode_outlined),
+        ],
+      ),
     );
   }
 }
@@ -347,7 +352,7 @@ class _ServerCardState extends State<_ServerCard> {
           Expanded(
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kMuted))),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: kMuted))),
               child: const SelectableText(ApiService.baseUrl, style: TextStyle(fontSize: 16)),
             ),
           ),
@@ -360,7 +365,7 @@ class _ServerCardState extends State<_ServerCard> {
           ),
         ]),
         const SizedBox(height: 16),
-        Text(t.serverNetworkHint, style: const TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
+        Text(t.serverNetworkHint, style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
       ]),
     );
   }
@@ -602,7 +607,7 @@ class _SupplierBookState extends State<_SupplierBook> {
             FilledButton.icon(
               style: solidButtonStyle(),
               onPressed: canSubmit ? _submit : null,
-              icon: isSaving ? _spinner(color: Colors.white) : const Icon(Icons.save_outlined, size: 18),
+              icon: isSaving ? _spinner(color: kOnInk) : const Icon(Icons.save_outlined, size: 18),
               label: Text((s == null ? t.create : t.save).toUpperCase()),
             ),
           ],
@@ -634,7 +639,7 @@ class _SupplierTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFF4F4F2) : Colors.white,
+          color: selected ? kSurface : kPaper,
           border: Border.all(color: selected ? kInk : kLine),
         ),
         child: Row(children: [
@@ -741,7 +746,7 @@ class _BackupSectionState extends State<_BackupSection> {
         label: Text(t.restoreLabel.toUpperCase()),
       ),
       const SizedBox(height: 12),
-      Text(t.restoreUnavailable, style: const TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
+      Text(t.restoreUnavailable, style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
       _Feedback(error: error, notice: notice),
     ]);
   }
@@ -814,7 +819,7 @@ class _IdentitySectionState extends State<_IdentitySection> {
         void save() => _run(() => ApiService.updateBranding(name: typed), t.nameSaved);
 
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t.identityHint, style: const TextStyle(fontSize: 14, color: kMuted, height: 1.5)),
+          Text(t.identityHint, style: TextStyle(fontSize: 14, color: kMuted, height: 1.5)),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(
@@ -822,7 +827,7 @@ class _IdentitySectionState extends State<_IdentitySection> {
                 controller: ctrl,
                 enabled: !isSaving,
                 inputFormatters: [LengthLimitingTextInputFormatter(120)],
-                decoration: const InputDecoration(filled: true, fillColor: Colors.white),
+                decoration: InputDecoration(filled: true, fillColor: kPaper),
                 onSubmitted: canSave ? (_) => save() : null,
               ),
             ),
@@ -830,7 +835,7 @@ class _IdentitySectionState extends State<_IdentitySection> {
             FilledButton.icon(
               style: solidButtonStyle(),
               onPressed: canSave ? save : null,
-              icon: isSaving ? _spinner(color: Colors.white) : const Icon(Icons.save_outlined, size: 18),
+              icon: isSaving ? _spinner(color: kOnInk) : const Icon(Icons.save_outlined, size: 18),
               label: Text(t.save.toUpperCase()),
             ),
           ]),
@@ -914,9 +919,9 @@ class _DangerZoneState extends State<_DangerZone> {
 
     return _Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.resetDatabaseTitle, style: const TextStyle(fontSize: 20, color: kDanger)),
+        Text(t.resetDatabaseTitle, style: TextStyle(fontSize: 20, color: kDanger)),
         const SizedBox(height: 12),
-        Text(t.resetDatabaseMessage, style: const TextStyle(fontSize: 14, color: kMuted, height: 1.6)),
+        Text(t.resetDatabaseMessage, style: TextStyle(fontSize: 14, color: kMuted, height: 1.6)),
         const SizedBox(height: 20),
         Row(children: [
           Expanded(
@@ -926,14 +931,14 @@ class _DangerZoneState extends State<_DangerZone> {
               autocorrect: false,
               enableSuggestions: false,
               textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(filled: true, fillColor: Colors.white, hintText: t.resetConfirmHint),
+              decoration: InputDecoration(filled: true, fillColor: kPaper, hintText: t.resetConfirmHint),
             ),
           ),
           const SizedBox(width: 16),
           OutlinedButton.icon(
             style: _dangerSolidStyle(),
             onPressed: armed ? _wipe : null,
-            icon: isWiping ? _spinner(color: Colors.white) : const Icon(Icons.delete_outline, size: 18),
+            icon: isWiping ? _spinner(color: kOnInk) : const Icon(Icons.delete_outline, size: 18),
             label: Text(t.resetAction.toUpperCase()),
           ),
         ]),
@@ -1011,7 +1016,7 @@ class _CategoryCreatorState extends State<_CategoryCreator> {
             controller: ctrl,
             enabled: !isCreating,
             inputFormatters: [LengthLimitingTextInputFormatter(50)], // Category.name max_length
-            decoration: InputDecoration(filled: true, fillColor: Colors.white, hintText: t.categoryNameHint),
+            decoration: InputDecoration(filled: true, fillColor: kPaper, hintText: t.categoryNameHint),
             onSubmitted: (_) {
               if (_canAdd) _create();
             },
@@ -1021,7 +1026,7 @@ class _CategoryCreatorState extends State<_CategoryCreator> {
         FilledButton.icon(
           style: solidButtonStyle(),
           onPressed: _canAdd ? _create : null,
-          icon: isCreating ? _spinner(color: Colors.white) : const Icon(Icons.add, size: 18),
+          icon: isCreating ? _spinner(color: kOnInk) : const Icon(Icons.add, size: 18),
           label: Text(t.add.toUpperCase()),
         ),
       ]),
@@ -1042,12 +1047,12 @@ class _CategoryChip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
-        color: selected ? kInk : Colors.white,
+        color: selected ? kInk : kPaper,
         border: Border.all(color: selected ? kInk : kMuted),
       ),
       child: Text(
         label.toUpperCase(),
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2, color: selected ? Colors.white : kInk),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 2, color: selected ? kOnInk : kInk),
       ),
     ),
   );
@@ -1148,7 +1153,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
           // Saved mode (not the draft one), like the mockup.
           Text(
             _modeLabel(t, saved.mode).toUpperCase(),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 3, color: kMuted),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 3, color: kMuted),
           ),
         ]),
         const SizedBox(height: 20),
@@ -1220,7 +1225,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
             FilledButton.icon(
               style: solidButtonStyle(),
               onPressed: dirty && !isSaving ? _save : null,
-              icon: isSaving ? _spinner(color: Colors.white) : const Icon(Icons.save_outlined, size: 18),
+              icon: isSaving ? _spinner(color: kOnInk) : const Icon(Icons.save_outlined, size: 18),
               label: Text(t.save.toUpperCase()),
             ),
           ],
@@ -1243,7 +1248,7 @@ class _SectionLabel extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 16),
     child: Text(
       text.toUpperCase(),
-      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 3, color: kMuted),
+      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 3, color: kMuted),
     ),
   );
 }
@@ -1261,7 +1266,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(24),
-    decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
+    decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
     child: child,
   );
 }
@@ -1279,8 +1284,8 @@ class _CloseButton extends StatelessWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
-        child: const Icon(Icons.close, size: 18, color: kInk),
+        decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
+        child: Icon(Icons.close, size: 18, color: kInk),
       ),
     ),
   );
@@ -1293,7 +1298,7 @@ class _StatCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+    Text(label.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
     const SizedBox(height: 6),
     Text(value, style: const TextStyle(fontSize: 18)),
   ]);
@@ -1325,7 +1330,7 @@ class _Segmented<T> extends StatelessWidget {
 
   Widget _segment(_SegmentOption<T> o) {
     final isSelected = o.value == selected;
-    final fg = isSelected ? Colors.white : (o.enabled ? kMuted : kLine);
+    final fg = isSelected ? kOnInk : (o.enabled ? kMuted : kLine);
     return InkWell(
       onTap: (o.enabled && !isSelected) ? () => onChanged(o.value) : null,
       child: Container(
@@ -1333,7 +1338,7 @@ class _Segmented<T> extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected ? kInk : Colors.white,
+          color: isSelected ? kInk : kPaper,
           border: Border.all(color: isSelected ? kInk : kLine),
         ),
         // scaleDown: on a phone, "FEFO STRICT" shrinks instead of overflowing.
@@ -1401,7 +1406,7 @@ class _LabeledField extends StatelessWidget {
       enabled: enabled,
       keyboardType: keyboardType,
       inputFormatters: [if (maxLength != null) LengthLimitingTextInputFormatter(maxLength)],
-      decoration: const InputDecoration(filled: true, fillColor: Colors.white),
+      decoration: InputDecoration(filled: true, fillColor: kPaper),
     ),
   ]);
 }
@@ -1438,7 +1443,7 @@ class _NumberField extends StatelessWidget {
       onChanged: (v) => onChanged(int.tryParse(v) ?? 0),
       decoration: InputDecoration(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: kPaper,
         suffixText: suffix,
         suffixIcon: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
           InkWell(onTap: enabled ? () => _bump(1) : null, child: const Icon(Icons.keyboard_arrow_up, size: 18)),
@@ -1458,7 +1463,7 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(message, style: const TextStyle(fontSize: 13, color: kMuted, height: 1.4));
+    final text = Text(message, style: TextStyle(fontSize: 13, color: kMuted, height: 1.4));
     // Wrap: on a narrow phone the buttons move to the next line instead of overflowing.
     final buttons = Wrap(
       alignment: WrapAlignment.end,
@@ -1516,14 +1521,14 @@ class _ErrorRetry extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(t.apiError(error), style: const TextStyle(fontSize: 13, color: kDanger)),
+      Text(t.apiError(error), style: TextStyle(fontSize: 13, color: kDanger)),
       const SizedBox(height: 10),
       OutlinedButton(style: hoverFillStyle(), onPressed: onRetry, child: Text(t.retry.toUpperCase())),
     ]);
   }
 }
 
-Widget _spinner({Color color = kInk}) => SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: color));
+Widget _spinner({Color? color}) => SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: color ?? kInk));
 
 ButtonStyle _quietButtonStyle() => TextButton.styleFrom(
   foregroundColor: kInk,
@@ -1543,6 +1548,6 @@ ButtonStyle _dangerSolidStyle() => ButtonStyle(
   side: WidgetStateProperty.resolveWith((states) => BorderSide(
     color: states.contains(WidgetState.disabled) ? kDanger.withValues(alpha: 0.35) : kDanger,
   )),
-  backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? Colors.white : kDanger),
-  foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? kDanger.withValues(alpha: 0.45) : Colors.white),
+  backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? kPaper : kDanger),
+  foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? kDanger.withValues(alpha: 0.45) : kOnInk),
 );

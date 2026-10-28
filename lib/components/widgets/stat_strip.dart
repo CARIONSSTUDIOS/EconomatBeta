@@ -9,12 +9,13 @@ class StatStrip extends StatelessWidget {
     super.key,
     required this.cells,
     required this.columns,
-    this.background = const Color(0xFFF4F4F2),
+    this.background,
   });
 
   final List<Widget> cells;
   final int columns;
-  final Color background;
+  /// null = the theme's grey surface (kSurface).
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +26,7 @@ class StatStrip extends StatelessWidget {
     }
 
     return Container(
-      decoration: BoxDecoration(color: background, border: Border.all(color: kLine)),
+      decoration: BoxDecoration(color: background ?? kSurface, border: Border.all(color: kLine)),
       child: Column(children: [
         for (var r = 0; r < rows.length; r++) ...[
           if (r > 0) Container(height: 1, color: kLine,),
@@ -34,7 +35,7 @@ class StatStrip extends StatelessWidget {
               for (var i = 0; i < columns; i++) ...[
                 if (i > 0) Container(width: 1, color: kLine,),
                 Expanded(
-                    child: i < rows[r].length
+                  child: i < rows[r].length
                       ? Padding(padding: const EdgeInsets.all(20), child: rows[r][i],)
                       : const SizedBox(),
                 )

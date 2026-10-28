@@ -192,12 +192,12 @@ class _DashboardHeader extends StatelessWidget {
           width: 420,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${t.dashboardServiceLabel.toUpperCase()} · $dateLabel',
-                style: const TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)
+                style: TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)
             ),
             const SizedBox(height: 8),
             Text(_dayPart(t), style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w200)),
             const SizedBox(height: 8),
-            Text(t.dashboardTagline, style: const TextStyle(fontSize: 15, color: kMuted)),
+            Text(t.dashboardTagline, style: TextStyle(fontSize: 15, color: kMuted)),
           ]),
         ),
         Wrap(spacing: 32, runSpacing: 12, children: [
@@ -231,7 +231,7 @@ class _MetaStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+    Text(label.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
     const SizedBox(height: 4),
     Text(value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
   ]);
@@ -286,7 +286,7 @@ class _KpiContent extends StatelessWidget {
       const SizedBox(height: 8),
       Text(label.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
       const SizedBox(height: 2),
-      Text(subtitle, style: const TextStyle(fontSize: 11, color: kMuted)),
+      Text(subtitle, style: TextStyle(fontSize: 11, color: kMuted)),
     ],
   );
 }
@@ -309,7 +309,7 @@ class _OperationalPriorityCard extends StatelessWidget {
     final fill = (alert.productQuantity / threshold).clamp(0.06, 1.0).toDouble();
 
     return Container(
-      decoration: BoxDecoration(border: Border.all(color: kLine), color: Colors.white),
+      decoration: BoxDecoration(border: Border.all(color: kLine), color: kPaper),
       padding: const EdgeInsets.all(28),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -445,7 +445,7 @@ class _RecentActivityCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text(t.recentActivity, style: const TextStyle(fontSize: 18)),
-          Text(t.traceability.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
+          Text(t.traceability.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
         ]),
         Divider(
           color: kMuted,
@@ -457,7 +457,7 @@ class _RecentActivityCard extends StatelessWidget {
         if (items.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text(t.noRecentActivity, style: const TextStyle(color: kMuted)),
+            child: Text(t.noRecentActivity, style: TextStyle(color: kMuted)),
           )
         else
           for (final item in items) ...[
@@ -467,13 +467,13 @@ class _RecentActivityCard extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_title(t, item.type), style: const TextStyle(fontSize: 14)),
-                    Text(item.detail, style: const TextStyle(fontSize: 12, color: kMuted)),
+                    Text(item.detail, style: TextStyle(fontSize: 12, color: kMuted)),
                   ]),
                 ),
-                Text(_time(item.time), style: const TextStyle(fontSize: 12, color: kMuted)),
+                Text(_time(item.time), style: TextStyle(fontSize: 12, color: kMuted)),
               ]),
             ),
-            if (item != items.last) const Divider(height: 1, color: kLine),
+            if (item != items.last) Divider(height: 1, color: kLine),
           ],
       ]),
     );

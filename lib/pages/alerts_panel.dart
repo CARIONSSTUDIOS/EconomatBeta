@@ -97,7 +97,7 @@ class _AlertsPanelState extends State<_AlertsPanel> {
         Align(
           alignment: wide ? Alignment.centerRight : Alignment.center,
           child: Material(
-            color: Colors.white,
+            color: kPaper,
             child: SizedBox(
               width: wide ? 480 : constraints.maxWidth,
               height: constraints.maxHeight,
@@ -225,12 +225,12 @@ class _PriorityCounters extends StatelessWidget {
     return InkWell(
       onTap: () => onSelected(dark ? null : priority),
       child: Container(
-        color: dark ? kInk : const Color(0xFFF4F4F2),
+        color: dark ? kInk : kSurface,
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$value', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w200, color: dark ? Colors.white : kInk)),
+          Text('$value', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w200, color: dark ? kOnInk : kInk)),
           const SizedBox(height: 4),
-          Text(label.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.2, color: dark ? Colors.white70 : kMuted)),
+          Text(label.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.2, color: dark ? kOnInk.withValues(alpha: 0.7) : kMuted)),
         ]),
       ),
     );
@@ -367,7 +367,7 @@ class _CloseButton extends StatelessWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
+        decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
         child: Icon(Icons.close, size: 18, color: kInk),
       ),
     ),

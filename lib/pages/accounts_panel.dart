@@ -131,7 +131,7 @@ class _AccountsPanelState extends State<_AccountsPanel> {
         Align(
           alignment: wide ? Alignment.centerRight : Alignment.center,
           child: Material(
-            color: Colors.white,
+            color: kPaper,
             child: SizedBox(
               width: wide ? 560 : constraints.maxWidth,
               height: constraints.maxHeight,
@@ -154,12 +154,12 @@ class _AccountsPanelState extends State<_AccountsPanel> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.accountsEyebrow.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
+              Text(t.accountsEyebrow.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
               const SizedBox(height: 4),
               Text(t.accountsTitle, style: const TextStyle(fontSize: 22)),
             ]),
           ),
-          Text(t.accountsCount(count).toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
+          Text(t.accountsCount(count).toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
           const SizedBox(width: 8),
           _CloseButton(onTap: () => Navigator.of(context).pop()),
         ]),
@@ -180,7 +180,7 @@ class _AccountsPanelState extends State<_AccountsPanel> {
           ),
         )
             : users!.isEmpty
-            ? Center(child: Text(t.noAccounts, style: const TextStyle(color: kMuted)))
+            ? Center(child: Text(t.noAccounts, style: TextStyle(color: kMuted)))
             : ListView.separated(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
           separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -354,7 +354,7 @@ class _AccountRowState extends State<_AccountRow> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(u.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-              Text(u.email, style: const TextStyle(fontSize: 13, color: kMuted)),
+              Text(u.email, style: TextStyle(fontSize: 13, color: kMuted)),
             ]),
           ),
           Container(
@@ -364,7 +364,7 @@ class _AccountRowState extends State<_AccountRow> {
           ),
         ]),
         const SizedBox(height: 12),
-        Text('${_roleLabel(t, u.role)} · ${t.rightsCount(u.effectivePermissions.length)}', style: const TextStyle(fontSize: 13, color: kMuted)),
+        Text('${_roleLabel(t, u.role)} · ${t.rightsCount(u.effectivePermissions.length)}', style: TextStyle(fontSize: 13, color: kMuted)),
         const SizedBox(height: 12),
         Wrap(spacing: 10, runSpacing: 10, children: [
           OutlinedButton.icon(
@@ -399,11 +399,11 @@ class _AccountRowState extends State<_AccountRow> {
         ]),
         if (rowError != null) ...[
           const SizedBox(height: 8),
-          Text(t.apiError(rowError!), style: const TextStyle(fontSize: 12, color: Colors.red)),
+          Text(t.apiError(rowError!), style: TextStyle(fontSize: 12, color: kDanger)),
         ],
         if (expanded) ...[
           const SizedBox(height: 16),
-          const Divider(height: 1, color: kLine),
+          Divider(height: 1, color: kLine),
           const SizedBox(height: 16),
           _RightsEditor(
             role: selectedRole,
@@ -447,7 +447,7 @@ class _RightsEditor extends StatelessWidget {
       final wide = constraints.maxWidth >= 420;
 
       final roleField = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.role.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+        Text(t.role.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
         const SizedBox(height: 8),
         Container(
           width: wide ? 160 : double.infinity,
@@ -466,10 +466,10 @@ class _RightsEditor extends StatelessWidget {
       ]);
 
       final permsField = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.customPermissions.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+        Text(t.customPermissions.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
         const SizedBox(height: 8),
         if (isAdminRole)
-          Text(t.adminFullAccessNote, style: const TextStyle(fontSize: 13, color: kMuted))
+          Text(t.adminFullAccessNote, style: TextStyle(fontSize: 13, color: kMuted))
         else
           _PermissionGrid(selected: permissions, enabled: !isBusy, onToggled: onPermissionToggled),
       ]);
@@ -516,10 +516,10 @@ class _PermissionGrid extends StatelessWidget {
       onTap: enabled ? () => onToggled(key) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: checked ? kInk : Colors.white, border: Border.all(color: checked ? kInk : kLine)),
+        decoration: BoxDecoration(color: checked ? kInk : kPaper, border: Border.all(color: checked ? kInk : kLine)),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Expanded(child: Text(permissionLabel(t, key), style: TextStyle(fontSize: 14, color: checked ? Colors.white : kInk))),
-          if (checked) const Icon(Icons.check, size: 16, color: Colors.white),
+          Expanded(child: Text(permissionLabel(t, key), style: TextStyle(fontSize: 14, color: checked ? kOnInk : kInk))),
+          if (checked) Icon(Icons.check, size: 16, color: kOnInk),
         ]),
       ),
     );
@@ -539,8 +539,8 @@ class _CloseButton extends StatelessWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
-        child: const Icon(Icons.close, size: 18, color: kInk),
+        decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
+        child: Icon(Icons.close, size: 18, color: kInk),
       ),
     ),
   );

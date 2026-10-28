@@ -130,14 +130,14 @@ class _LoginFormState extends State<LoginForm> {
           const SizedBox(height: 16),
           Text(
             notice == LogoutReason.inactivity ? t.noticeInactivity : t.noticeSessionExpired,
-            style: const TextStyle(color: kMuted),
+            style: TextStyle(color: kMuted),
           ),
         ],
         if (error != null) ...[
           const SizedBox(height: 16),
           Text(
             t.apiError(error!),
-            style: const TextStyle(color: Colors.red),
+            style: TextStyle(color: kDanger),
             textAlign: TextAlign.center,
           ),
         ],
@@ -257,11 +257,11 @@ class _SignUpFormState extends State<SignUpForm> {
         ),
         if (error != null) ...[
           const SizedBox(height: 16),
-          Text(t.apiError(error!), style: const TextStyle(color: Colors.red)),
+          Text(t.apiError(error!), style: TextStyle(color: kDanger)),
         ],
         if (sent) ...[
           const SizedBox(height: 16),
-          Text(t.requestSent, style: const TextStyle(color: kMuted)),
+          Text(t.requestSent, style: TextStyle(color: kMuted)),
         ],
         const SizedBox(height: 24),
         SizedBox(
@@ -295,7 +295,7 @@ class _AuthPageState extends State<AuthPage> {
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: kInk,
-                    side: const BorderSide(color: kLine),
+                    side: BorderSide(color: kLine),
                     shape: const RoundedRectangleBorder(),
                   ),
                   onPressed: () => localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr'),
@@ -310,7 +310,7 @@ class _AuthPageState extends State<AuthPage> {
                 final card = Container(
                   padding: EdgeInsets.all(wide ? 40 : 20),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: kPaper,
                     border: Border.all(color: kLine),
                     boxShadow: const [
                       BoxShadow(color: Color(0x14000000), blurRadius: 40, offset: Offset(0, 16)),

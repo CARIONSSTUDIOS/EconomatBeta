@@ -7,13 +7,13 @@ import 'package:flutter/material.dart';
 class FieldLabel extends StatelessWidget {
   const FieldLabel(this.text, {super.key});
   final String text;
-  
+
   @override
   Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: 8),
     child: Text(text.toUpperCase(),
-      style: const TextStyle(
-        fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w500, color: kMuted
+      style: TextStyle(
+          fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w500, color: kMuted
       ),
     ),
   );
@@ -38,10 +38,10 @@ class AuthTabs extends StatelessWidget {
         ),
         child: Text(label.toUpperCase(),
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 2,
-            color: selected ? kInk : kMuted
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 2,
+              color: selected ? kInk : kMuted
           ),
         ),
       ),
@@ -61,39 +61,39 @@ class AuthTabs extends StatelessWidget {
 /// Left bloc : name, sub-title, 3 cells
 class BrandPanel extends StatelessWidget {
   const BrandPanel({super.key});
-  
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final wide = MediaQuery.sizeOf(context).width >= 800;
-    
+
     return ValueListenableBuilder<Branding?>(
-      valueListenable: brandingNotifier, 
-      builder: (_, brand, _) {
-        final name = brand?.name ?? '';
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(t.brandEyebrow.toUpperCase(),
-              style: const TextStyle(fontSize: 11, letterSpacing: 3, color: kMuted)
-            ),
-            const SizedBox(height: 24),
-            if (name.isNotEmpty)
-              Text(name.toUpperCase(),
-                style: TextStyle(
-                  fontSize: wide ? 64 : 44,
-                  fontWeight: FontWeight.w200, height: 1.1
-                )
+        valueListenable: brandingNotifier,
+        builder: (_, brand, _) {
+          final name = brand?.name ?? '';
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.brandEyebrow.toUpperCase(),
+                  style: TextStyle(fontSize: 11, letterSpacing: 3, color: kMuted)
               ),
-            const SizedBox(height: 24),
-            Container(width: 160, height: 1, color: kInk),
-            const SizedBox(height: 24),
-            Text(t.brandSubtitle, style: TextStyle(fontSize: 16)),
-            const SizedBox(height: 32),
-            const FeatureStrip(),
-          ],
-        );
-      }
+              const SizedBox(height: 24),
+              if (name.isNotEmpty)
+                Text(name.toUpperCase(),
+                    style: TextStyle(
+                        fontSize: wide ? 64 : 44,
+                        fontWeight: FontWeight.w200, height: 1.1
+                    )
+                ),
+              const SizedBox(height: 24),
+              Container(width: 160, height: 1, color: kInk),
+              const SizedBox(height: 24),
+              Text(t.brandSubtitle, style: TextStyle(fontSize: 16)),
+              const SizedBox(height: 32),
+              const FeatureStrip(),
+            ],
+          );
+        }
     );
   }
 }
@@ -111,7 +111,7 @@ class FeatureStrip extends StatelessWidget {
     ];
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF4F4F2),
+        color: kSurface,
         border: Border.all(color: kLine),
       ),
       child: IntrinsicHeight(
@@ -119,7 +119,7 @@ class FeatureStrip extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const VerticalDivider(width: 1, color: kLine),
+              if (i > 0) VerticalDivider(width: 1, color: kLine),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -128,7 +128,7 @@ class FeatureStrip extends StatelessWidget {
                     children: [
                       Text(items[i].$1, style: const TextStyle(fontSize: 16)),
                       const SizedBox(height: 8),
-                      Text(items[i].$2.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+                      Text(items[i].$2.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
                     ],
                   ),
                 ),

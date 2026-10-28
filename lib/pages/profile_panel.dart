@@ -203,7 +203,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
             Align(
               alignment: wide ? Alignment.centerRight : Alignment.center,
               child: Material(
-                color: Colors.white,
+                color: kPaper,
                 child: SizedBox(
                   width: wide ? 480 : constraints.maxWidth,
                   height: constraints.maxHeight,
@@ -227,7 +227,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t.profileEyebrow.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
+              Text(t.profileEyebrow.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 2, color: kMuted)),
               const SizedBox(height: 4),
               Text(user.name, style: const TextStyle(fontSize: 22)),
             ]),
@@ -246,7 +246,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(user.email, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 4),
-                  Text('${_roleLabel(t, user.role)} · ${_statusLabel(t, user.status)}'.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
+                  Text('${_roleLabel(t, user.role)} · ${_statusLabel(t, user.status)}'.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1, color: kMuted)),
                 ]),
               ),
             ]),
@@ -272,7 +272,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
             ]),
             if (photoError != null) ...[
               const SizedBox(height: 8),
-              Text(t.apiError(photoError!), style: const TextStyle(fontSize: 12, color: Colors.red)),
+              Text(t.apiError(photoError!), style: TextStyle(fontSize: 12, color: kDanger)),
             ],
             if (editingPhoto) ...[
               const SizedBox(height: 20),
@@ -304,12 +304,12 @@ class _ProfilePanelState extends State<_ProfilePanel> {
               _PermissionsGrid(permissions: user.effectivePermissions),
             ],
             const SizedBox(height: 28),
-            Text(t.passwordSection.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
+            Text(t.passwordSection.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
             const SizedBox(height: 12),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.currentPassword.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+                  Text(t.currentPassword.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
                   const SizedBox(height: 6),
                   TextField(controller: currentPasswordCtrl, obscureText: true),
                 ]),
@@ -317,7 +317,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.newPassword.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+                  Text(t.newPassword.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
                   const SizedBox(height: 6),
                   TextField(controller: newPasswordCtrl, obscureText: true),
                 ]),
@@ -325,11 +325,11 @@ class _ProfilePanelState extends State<_ProfilePanel> {
             ]),
             if (passwordError != null) ...[
               const SizedBox(height: 8),
-              Text(t.apiError(passwordError!), style: const TextStyle(fontSize: 12, color: Colors.red)),
+              Text(t.apiError(passwordError!), style: TextStyle(fontSize: 12, color: kDanger)),
             ],
             if (passwordJustChanged) ...[
               const SizedBox(height: 8),
-              Text(t.passwordChanged, style: const TextStyle(fontSize: 12, color: kMuted)),
+              Text(t.passwordChanged, style: TextStyle(fontSize: 12, color: kMuted)),
             ],
             const SizedBox(height: 12),
             Align(
@@ -380,7 +380,7 @@ class _LabelValue extends StatelessWidget {
   final String value;
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label.toUpperCase(), style: const TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
+    Text(label.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.5, color: kMuted)),
     const  SizedBox(height: 4),
     Text(value, style: const TextStyle(fontSize: 16)),
   ]);
@@ -409,7 +409,7 @@ class _PermissionsGrid extends StatelessWidget {
   }
 
   Widget _permissionItem(String label) => Row(children: [
-    const Icon(Icons.check, size: 16, color: kInk),
+    Icon(Icons.check, size: 16, color: kInk),
     const SizedBox(width: 8),
     Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
   ]);
@@ -439,14 +439,14 @@ class _CropSection extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: kLine)),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(t.cropPhoto.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
+        Text(t.cropPhoto.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 1.5, color: kMuted)),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ClipRect(
             child: Container(
               width: 96,
               height: 96,
-              color: const Color(0xFFF4F4F2),
+              color: kSurface,
               // APPROXIMATE preview: the exact crop (and the only one that matters)
               // is recalculated in pixels upon confirmation (see _cropToDataUrl). The
               // sliders here only affect a low-cost visual transform.
@@ -492,7 +492,7 @@ class _CropSection extends StatelessWidget {
 
   Widget _sliderRow(BuildContext context, String label, double value, double min, double max, ValueChanged<double> onChanged) {
     return Row(children: [
-      SizedBox(width: 70, child: Text(label.toUpperCase(), style: const TextStyle(fontSize: 9, color: kMuted))),
+      SizedBox(width: 70, child: Text(label.toUpperCase(), style: TextStyle(fontSize: 9, color: kMuted))),
       Expanded(
         child: SliderTheme(
           data: SliderTheme.of(context).copyWith(
@@ -554,8 +554,8 @@ class _CloseButton extends StatelessWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: kLine)),
-        child: const Icon(Icons.close, size: 18, color: kInk),
+        decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
+        child: Icon(Icons.close, size: 18, color: kInk),
       ),
     ),
   );
