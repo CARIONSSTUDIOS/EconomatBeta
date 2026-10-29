@@ -62,8 +62,13 @@ class LoginForm extends StatefulWidget {
 class _LoginFormState extends State<LoginForm> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  // Restored account (no password yet): its owner chooses a new one here.
+  final newPasswordController = TextEditingController();
+  final confirmController = TextEditingController();
 
   bool isLoading = false;
+  bool choosingPassword = false;
+  bool newPasswordSaved = false;
   Object? error;
   LogoutReason? notice;
 
@@ -79,6 +84,8 @@ class _LoginFormState extends State<LoginForm> {
   void dispose() {
     emailController.dispose();
     passwordController.dispose();
+    newPasswordController.dispose();
+    confirmController.dispose();
     super.dispose();
   }
 
@@ -92,6 +99,7 @@ class _LoginFormState extends State<LoginForm> {
       isLoading = true;
       error = null;
       notice = null;
+      newPasswordSaved = false;
     });
 
     try {
@@ -102,10 +110,98 @@ class _LoginFormState extends State<LoginForm> {
       sessionController.value = session; // -> main.dart bascule vers AppShell
     } catch (e) {
       if (!mounted) return;
+      // Restored account: no password yet, its owner chooses one.
+      if (e is ApiException && e.error == ApiError.accountToRestore) {
+        passwordController.clear();
+        setState(() => choosingPassword = true);
+        return;
+      }
       setState(() => error = e);
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
+  }
+
+  /// The account then waits for an admin's confirmation (server: RESTORED).
+  Future<void> saveNewPassword() async {
+    final password = newPasswordController.text;
+    if (password.isEmpty) {
+      setState(() => error = const ApiException(ApiError.emptyFields));
+      return;
+    }
+    if (password != confirmController.text) {
+      setState(() => error = const ApiException(ApiError.passwordsDiffer));
+      return;
+    }
+    setState(() {
+      isLoading = true;
+      error = null;
+    });
+    try {
+      await ApiService.chooseRestoredPassword(email: emailController.text.trim(), password: password);
+      if (!mounted) return;
+      newPasswordController.clear();
+      confirmController.clear();
+      setState(() {
+        choosingPassword = false;
+        newPasswordSaved = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => error = e);
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  void backToLogin() => setState(() {
+    choosingPassword = false;
+    error = null;
+    newPasswordController.clear();
+    confirmController.clear();
+  });
+
+  Widget _choosePasswordForm(AppLocalizations t) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(t.restoreAccountTitle, style: displayStyle(22)),
+        const SizedBox(height: 8),
+        Text(t.restoreAccountIntro, style: TextStyle(fontSize: 13, color: kInkSoft, height: 1.5)),
+        const SizedBox(height: 20),
+        FieldLabel(t.email),
+        Text(emailController.text.trim(), style: const TextStyle(fontSize: 14)),
+        const SizedBox(height: 20),
+        FieldLabel(t.password),
+        PasswordField(controller: newPasswordController),
+        const SizedBox(height: 20),
+        FieldLabel(t.confirmPasswordLabel),
+        PasswordField(controller: confirmController, onSubmitted: (_) => saveNewPassword()),
+        if (error != null) ...[
+          const SizedBox(height: 16),
+          Text(t.apiError(error!), style: TextStyle(fontSize: 13, color: kDanger)),
+        ],
+        const SizedBox(height: 24),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: isLoading ? null : saveNewPassword,
+            child: isLoading
+                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(t.saveNewPassword),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: TextButton(
+            style: ghostButtonStyle(),
+            onPressed: isLoading ? null : backToLogin,
+            child: Text(t.backToLogin.toUpperCase()),
+          ),
+        ),
+      ],
+    );
   }
 
 
@@ -114,6 +210,7 @@ class _LoginFormState extends State<LoginForm> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    if (choosingPassword) return _choosePasswordForm(t);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -134,6 +231,10 @@ class _LoginFormState extends State<LoginForm> {
             notice == LogoutReason.inactivity ? t.noticeInactivity : t.noticeSessionExpired,
             style: TextStyle(fontSize: 13, color: kInkSoft),
           ),
+        ],
+        if (newPasswordSaved && error == null) ...[
+          const SizedBox(height: 16),
+          Text(t.restorePasswordSent, style: TextStyle(fontSize: 13, color: kInkSoft)),
         ],
         if (error != null) ...[
           const SizedBox(height: 16),

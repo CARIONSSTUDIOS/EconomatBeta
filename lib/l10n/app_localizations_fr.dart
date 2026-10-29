@@ -887,4 +887,111 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accountsExportDone => 'Comptes exportés.';
+
+  @override
+  String get errorAccountRestorePending =>
+      'Votre nouveau mot de passe attend la confirmation d\'un administrateur.';
+
+  @override
+  String get errorRestoreAlreadyPending =>
+      'Un nouveau mot de passe attend déjà la confirmation d\'un administrateur pour ce compte. Si ce n\'est pas vous, prévenez un administrateur.';
+
+  @override
+  String get errorRestoreNotAvailable =>
+      'Ce compte n\'attend pas de nouveau mot de passe.';
+
+  @override
+  String get errorPasswordsDiffer => 'Les deux mots de passe sont différents.';
+
+  @override
+  String get errorNotAccountsFile =>
+      'Ce fichier n\'est pas un export des comptes.';
+
+  @override
+  String get errorRestoreFailed => 'Restauration impossible.';
+
+  @override
+  String get statusToRestore => 'Mot de passe à choisir';
+
+  @override
+  String get statusRestored => 'Mot de passe à confirmer';
+
+  @override
+  String get restoreAccountTitle => 'Compte restauré';
+
+  @override
+  String get restoreAccountIntro =>
+      'Votre compte a été restauré depuis une sauvegarde. Choisissez un nouveau mot de passe : un administrateur le confirmera avec vous.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirmer le mot de passe';
+
+  @override
+  String get saveNewPassword => 'Enregistrer le mot de passe';
+
+  @override
+  String get backToLogin => 'Retour à la connexion';
+
+  @override
+  String get restorePasswordSent =>
+      'Mot de passe enregistré. Un administrateur doit le confirmer avant votre première connexion.';
+
+  @override
+  String get confirmIdentityLabel => 'Confirmer';
+
+  @override
+  String passwordChosenAt(String date) {
+    return 'Mot de passe choisi le $date. Confirmez seulement après avoir vérifié avec la personne que c\'est bien elle.';
+  }
+
+  @override
+  String get waitingForPasswordNote =>
+      'Cette personne choisira un nouveau mot de passe à sa prochaine connexion.';
+
+  @override
+  String get askNewPasswordLabel => 'Nouveau mot de passe';
+
+  @override
+  String get askNewPasswordTitle => 'Demander un nouveau mot de passe ?';
+
+  @override
+  String askNewPasswordMessage(String name) {
+    return 'Le mot de passe actuel de $name sera effacé et sa session fermée. À sa prochaine connexion, cette personne en choisira un nouveau, que vous confirmerez ici.';
+  }
+
+  @override
+  String get refuseRestoredTitle => 'Refuser ce mot de passe ?';
+
+  @override
+  String refuseRestoredMessage(String name) {
+    return 'Le mot de passe choisi pour $name sera effacé. La personne pourra en choisir un nouveau.';
+  }
+
+  @override
+  String get restoreAccountsLabel => 'Restaurer les comptes';
+
+  @override
+  String get restoreAccountsMessage =>
+      'Confirmez avec votre mot de passe administrateur. Rien n\'est modifié avant votre accord.';
+
+  @override
+  String get restoreAccountsPreviewTitle => 'Restaurer les comptes ?';
+
+  @override
+  String restoreAccountsPreview(int created, int kept) {
+    return '$created compte(s) seront créés, sans mot de passe : chaque personne en choisira un nouveau à sa connexion, puis vous le confirmerez. $kept compte(s) déjà présents ne changent pas.';
+  }
+
+  @override
+  String restoreAccountsInvalid(int n) {
+    return '$n ligne(s) illisible(s) seront ignorée(s).';
+  }
+
+  @override
+  String restoreAccountsDone(int created) {
+    return '$created compte(s) restauré(s). Chaque personne choisit un nouveau mot de passe à sa connexion ; vous le confirmez ensuite dans Comptes.';
+  }
+
+  @override
+  String get nextLabel => 'Suivant';
 }

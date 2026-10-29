@@ -16,5 +16,7 @@ String statusLabel(AppLocalizations t, String status) => switch (status) {
   'pending' => t.statusPending,
   'rejected' => t.statusRejected,
   'disabled' => t.statusDisabled,
+  'to_restore' => t.statusToRestore,
+  'restored' => t.statusRestored,
   _ => status,
 };

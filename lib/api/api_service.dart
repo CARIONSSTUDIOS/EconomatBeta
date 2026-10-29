@@ -149,6 +149,8 @@ class ApiService {
         switch (_safeDecode(response)['status']) {
           'pending' => ApiError.accountPending,
           'rejected' => ApiError.accountRejected,
+          'to_restore' => ApiError.accountToRestore,
+          'restored' => ApiError.accountRestorePending,
           _ => ApiError.accountDisabled,
         },
         statusCode: 403,
@@ -216,6 +218,33 @@ class ApiService {
     throw ApiException(ApiError.registerFailed, statusCode: response.statusCode);
   }
 
+  /// Restored account (no password yet): its owner chooses one from the login
+  /// screen. The account then waits for an admin's confirmation.
+  static Future<void> chooseRestoredPassword({required String email, required String password}) async {
+    final response = await http
+        .post(
+      Uri.parse('$baseUrl/api/accounts/restore-password/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'password': password}),
+    )
+        .timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) return;
+    if (response.statusCode == 429) throw const ApiException(ApiError.tooManyAttempts, statusCode: 429);
+    if (response.statusCode == 409) throw const ApiException(ApiError.restoreAlreadyPending, statusCode: 409);
+    final detail = _safeDecode(response)['detail']?.toString();
+    throw ApiException(
+      switch (detail) {
+        'Password too short' => ApiError.passwordTooShort,
+        'No account waiting for a new password' => ApiError.restoreNotAvailable,
+        null => ApiError.restoreFailed,
+        _ => ApiError.passwordRejected, // Django validators: shown as sent
+      },
+      statusCode: response.statusCode,
+      detail: detail,
+    );
+  }
+
   // ---------------------------------------------------------------------
   // Authenticated (automatically uses the current session)
   // ---------------------------------------------------------------------
@@ -247,7 +276,7 @@ class ApiService {
   static Future<int> getPendingAccountsCount() async {
     try {
       final list = await _getList('/api/accounts/');
-      return list.where((u) => (u as Map)['status'] == 'pending').length;
+      return list.where((u) => kAwaitingAdminStatuses.contains((u as Map)['status'])).length;
     } on ApiException catch (e) {
       if (e.error == ApiError.sessionExpired) rethrow;
       return 0;
@@ -401,6 +430,22 @@ class ApiService {
       throw const ApiException(ApiError.incorrectPassword, statusCode: 403);
     }
     throw ApiException(ApiError.exportFailed, statusCode: response.statusCode);
+  }
+
+  /// Accounts restore (admin only): sends the accounts file; the server checks
+  /// [password]. [dryRun] only counts, to show what will happen first.
+  static Future<AccountsRestoreResult> restoreAccounts(Map<String, dynamic> file, String password, {required bool dryRun}) async {
+    final response = await _post('/api/accounts/restore/', {'password': password, 'file': file, 'dry_run': dryRun});
+    if (response.statusCode == 200) return AccountsRestoreResult.fromJson(_decode(utf8.decode(response.bodyBytes)));
+    if (response.statusCode == 429) throw const ApiException(ApiError.tooManyAttempts, statusCode: 429);
+    final detail = _safeDecode(response)['detail'];
+    if (response.statusCode == 403 && detail == 'Incorrect password') {
+      throw const ApiException(ApiError.incorrectPassword, statusCode: 403);
+    }
+    if (response.statusCode == 400 && detail == 'Not an accounts export file') {
+      throw const ApiException(ApiError.notAnAccountsFile, statusCode: 400);
+    }
+    throw ApiException(ApiError.restoreFailed, statusCode: response.statusCode);
   }
 
   /// Batch/Delivery.supplier are SET_NULL server-side: history is kept.

@@ -11,6 +11,7 @@ import 'package:economat/components/widgets/user_avatar.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 /// Web: UsersPanel uses the wide panel.
 Future<void> showAccountsPanel(BuildContext context) =>
@@ -65,7 +66,7 @@ class _AccountsPanelState extends State<_AccountsPanel> {
     try {
       final list = await ApiService.getUsers();
       if (!mounted) return;
-      pendingAccountsNotifier.value = list.where((u) => u.status == 'pending').length;
+      pendingAccountsNotifier.value = list.where((u) => u.awaitsAdmin).length;
       setState(() {
         users = list;
         error = null;
@@ -82,12 +83,12 @@ class _AccountsPanelState extends State<_AccountsPanel> {
 
   void _onRowUpdated(ManagedUser updated) {
     setState(() => users = [for (final u in users!) if (u.id == updated.id) updated else u]);
-    pendingAccountsNotifier.value = users!.where((u) => u.status == 'pending').length;
+    pendingAccountsNotifier.value = users!.where((u) => u.awaitsAdmin).length;
   }
 
   void _onRowRemoved(int id) {
     setState(() => users = [for (final u in users!) if (u.id != id) u]);
-    pendingAccountsNotifier.value = users!.where((u) => u.status == 'pending').length;
+    pendingAccountsNotifier.value = users!.where((u) => u.awaitsAdmin).length;
   }
 
   @override
@@ -221,7 +222,8 @@ class _AccountRowState extends State<_AccountRow> {
       rowError = null;
     });
     try {
-      final updated = await ApiService.updateUser(widget.user.id, status: status, isActive: status == 'active');
+      // to_restore: not disabled, only waiting for its owner's new password.
+      final updated = await ApiService.updateUser(widget.user.id, status: status, isActive: status != 'disabled' && status != 'rejected');
       if (!mounted) return;
       setState(() => isBusy = false);
       widget.onUpdated(updated);
@@ -234,9 +236,31 @@ class _AccountRowState extends State<_AccountRow> {
     }
   }
 
-  Future<void> _approve() => _setStatus('active');
+  /// A restored account that never got a password can't be made active: its
+  /// owner first chooses one at login (to_restore), then you confirm it.
+  String get _activeOrNewPassword => widget.user.hasPassword ? 'active' : 'to_restore';
 
-  Future<void> _toggleActive() => _setStatus(widget.user.status == 'disabled' ? 'active' : 'disabled');
+  Future<void> _approve() => _setStatus(_activeOrNewPassword);
+
+  Future<void> _toggleActive() => _setStatus(widget.user.status == 'disabled' ? _activeOrNewPassword : 'disabled');
+
+  /// Restored account whose owner chose a password that isn't really theirs
+  /// (or someone else's): erased, the real person chooses again.
+  Future<void> _refuseRestored() async {
+    final t = AppLocalizations.of(context)!;
+    final confirmed = await _confirmDialog(context, title: t.refuseRestoredTitle, message: t.refuseRestoredMessage(widget.user.name), confirmLabel: t.refuseLabel);
+    if (!confirmed) return;
+    await _setStatus('to_restore');
+  }
+
+  /// Forgotten password: erases it and closes the session; the person
+  /// chooses a new one at sign-in, then you confirm it here.
+  Future<void> _askNewPassword() async {
+    final t = AppLocalizations.of(context)!;
+    final confirmed = await _confirmDialog(context, title: t.askNewPasswordTitle, message: t.askNewPasswordMessage(widget.user.name), confirmLabel: t.askNewPasswordLabel);
+    if (!confirmed) return;
+    await _setStatus('to_restore');
+  }
 
   /// Web parity: a refused request is kept as "rejected" (not deleted), so the
   /// person gets "Account refused" at login instead of being able to re-apply.
@@ -281,6 +305,9 @@ class _AccountRowState extends State<_AccountRow> {
     // "Disable" (it was never active).
     final isRejected = u.status == 'rejected';
     final isDisabled = u.status == 'disabled';
+    // Accounts restore: no password yet / new password to confirm.
+    final isToRestore = u.status == 'to_restore';
+    final isRestored = u.status == 'restored';
     // Web parity: admin accounts keep full access; their status and role
     // can't be changed from here (prevents locking every admin out).
     final isAdminRow = u.role == 'admin';
@@ -305,8 +332,16 @@ class _AccountRowState extends State<_AccountRow> {
           ),
           const SizedBox(width: 12),
           // Web: pending = ink chip (status-low), others = quiet chip.
-          AppChip(statusLabel(t, u.status), strong: isPending),
+          AppChip(statusLabel(t, u.status), strong: u.awaitsAdmin),
         ]),
+        if (isRestored && u.passwordSetAt != null) ...[
+          const SizedBox(height: 10),
+          Text(t.passwordChosenAt(DateFormat.yMMMd(t.localeName).add_Hm().format(u.passwordSetAt!)),
+              style: TextStyle(fontSize: 11.8, color: kInkSoft, height: 1.5)),
+        ] else if (isToRestore) ...[
+          const SizedBox(height: 10),
+          Text(t.waitingForPasswordNote, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.5)),
+        ],
         const SizedBox(height: 12),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
@@ -325,13 +360,23 @@ class _AccountRowState extends State<_AccountRow> {
               if (isPending) ...[
                 FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.approveLabel.toUpperCase())),
                 OutlinedButton(style: danger, onPressed: isBusy ? null : _refuse, child: Text(t.refuseLabel.toUpperCase())),
+              ] else if (isRestored) ...[
+                // Also for restored admins: someone has to confirm them.
+                FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.confirmIdentityLabel.toUpperCase())),
+                OutlinedButton(style: danger, onPressed: isBusy ? null : _refuseRestored, child: Text(t.refuseLabel.toUpperCase())),
               ] else if (isRejected)
                 FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.approveLabel.toUpperCase()))
-              else
+              else if (!isToRestore)
+                  OutlinedButton(
+                    style: hoverFillStyle(),
+                    onPressed: (isBusy || widget.isSelf || isAdminRow) ? null : _toggleActive,
+                    child: Text((isDisabled ? t.reactivateLabel : t.disableLabel).toUpperCase()),
+                  ),
+              if (u.status == 'active' && !widget.isSelf)
                 OutlinedButton(
                   style: hoverFillStyle(),
-                  onPressed: (isBusy || widget.isSelf || isAdminRow) ? null : _toggleActive,
-                  child: Text((isDisabled ? t.reactivateLabel : t.disableLabel).toUpperCase()),
+                  onPressed: isBusy ? null : _askNewPassword,
+                  child: Text(t.askNewPasswordLabel.toUpperCase()),
                 ),
               if (!widget.isSelf)
                 OutlinedButton.icon(

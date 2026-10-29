@@ -43,6 +43,13 @@ extension ApiErrorL10n on AppLocalizations {
             ? errorPasswordRejected(error.detail!)
             : errorPasswordChangeFailed,
         ApiError.incorrectPassword => errorIncorrectPassword,
+        ApiError.accountToRestore => restoreAccountIntro,
+        ApiError.accountRestorePending => errorAccountRestorePending,
+        ApiError.restoreAlreadyPending => errorRestoreAlreadyPending,
+        ApiError.restoreNotAvailable => errorRestoreNotAvailable,
+        ApiError.passwordsDiffer => errorPasswordsDiffer,
+        ApiError.notAnAccountsFile => errorNotAccountsFile,
+        ApiError.restoreFailed => errorRestoreFailed,
       };
     }
     if (error is TimeoutException) return errorTimeout;

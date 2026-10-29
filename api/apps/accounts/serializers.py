@@ -26,11 +26,22 @@ class LoginSerializer(serializers.Serializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    # WHEN/WHY: accounts restore. A restored account has no password until its
+    # owner chooses one; the app needs to know so that "reactivate" asks for a
+    # new password instead of being refused.
+    has_password = serializers.SerializerMethodField()
+
+    def get_has_password(self, obj):
+        return obj.has_usable_password()
+
     class Meta:
         model = User
         # WHEN/WHY: surfaced status + permissions for the frontend users panel,
         # then photo_url for the avatar. Originally id/name/email/role/created_at.
-        fields = ['id', 'name', 'email', 'role', 'status', 'permissions', 'photo_url', 'is_active', 'created_at']
+        # password_set_at: accounts restore (when a restored account's owner
+        # chose their new password).
+        fields = ['id', 'name', 'email', 'role', 'status', 'permissions', 'photo_url', 'is_active', 'created_at',
+                  'password_set_at', 'has_password']
 
 
 class CreateUserSerializer(serializers.ModelSerializer):

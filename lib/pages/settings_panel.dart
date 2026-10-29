@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
+import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/settings_models.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/theme_mode_controller.dart';
@@ -624,7 +625,8 @@ class _SupplierTile extends StatelessWidget {
 /// - data (articles, batches, movements, deliveries, categories, suppliers,
 ///   alerts), for whoever can open this section;
 /// - accounts, admin only, after re-entering the admin password (checked by
-///   the server). Restore comes later.
+///   the server). The admin can also restore an accounts file: accounts come
+///   back without a password, each owner chooses a new one at sign-in.
 class _BackupSection extends StatefulWidget {
   const _BackupSection({required this.canExportAccounts});
   final bool canExportAccounts;
@@ -635,10 +637,11 @@ class _BackupSection extends StatefulWidget {
 class _BackupSectionState extends State<_BackupSection> {
   bool isExportingData = false;
   bool isExportingAccounts = false;
+  bool isRestoringAccounts = false;
   Object? error;
   String? notice;
 
-  bool get _busy => isExportingData || isExportingAccounts;
+  bool get _busy => isExportingData || isExportingAccounts || isRestoringAccounts;
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -694,10 +697,16 @@ class _BackupSectionState extends State<_BackupSection> {
     });
     // The dialog asks the password and calls the server; it returns the
     // file content, or null if cancelled.
-    final content = await showDialog<Map<String, dynamic>>(
+    final exported = await showDialog<(Map<String, dynamic>, String)>(
       context: context,
-      builder: (_) => const _AccountsPasswordDialog(),
+      builder: (_) => _AdminPasswordDialog(
+        title: t.exportAccountsLabel,
+        message: t.exportAccountsMessage,
+        actionLabel: t.exportLabel,
+        run: ApiService.exportAccounts,
+      ),
     );
+    final content = exported?.$1;
     if (content == null || !mounted) return;
     setState(() => isExportingAccounts = true);
     try {
@@ -714,6 +723,93 @@ class _BackupSectionState extends State<_BackupSection> {
         error = const ApiException(ApiError.exportFailed);
       });
     }
+  }
+
+  /// Reads the .json file the user picks; null if cancelled. A file that
+  /// isn't JSON comes back empty (then refused for its format).
+  Future<Map<String, dynamic>?> _pickBackup(String dialogTitle) async {
+    final file = await FilePicker.pickFile(dialogTitle: dialogTitle, type: FileType.custom, allowedExtensions: const ['json']);
+    if (file == null) return null;
+    try {
+      final decoded = jsonDecode(utf8.decode(await file.readAsBytes()));
+      return decoded is Map<String, dynamic> ? decoded : const <String, dynamic>{};
+    } catch (_) {
+      return const <String, dynamic>{};
+    }
+  }
+
+  /// File -> admin password + dry run (nothing written) -> what will happen
+  /// -> restore. Restored accounts have no password: each owner chooses one
+  /// at sign-in, then an admin confirms it in Accounts.
+  Future<void> _restoreAccounts() async {
+    final t = AppLocalizations.of(context)!;
+    setState(() {
+      error = null;
+      notice = null;
+    });
+    final file = await _pickBackup(t.restoreAccountsLabel);
+    if (file == null || !mounted) return;
+    if (file['format'] != 'economat-accounts') {
+      setState(() => error = const ApiException(ApiError.notAnAccountsFile));
+      return;
+    }
+    final checked = await showDialog<(AccountsRestoreResult, String)>(
+      context: context,
+      builder: (_) => _AdminPasswordDialog(
+        title: t.restoreAccountsLabel,
+        message: t.restoreAccountsMessage,
+        actionLabel: t.nextLabel,
+        run: (password) => ApiService.restoreAccounts(file, password, dryRun: true),
+      ),
+    );
+    if (checked == null || !mounted) return;
+    final (preview, password) = checked;
+    if (!await _confirmAccountsRestore(preview) || !mounted) return;
+    setState(() => isRestoringAccounts = true);
+    try {
+      final done = await ApiService.restoreAccounts(file, password, dryRun: false);
+      if (!mounted) return;
+      setState(() {
+        isRestoringAccounts = false;
+        notice = t.restoreAccountsDone(done.created);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isRestoringAccounts = false;
+        error = e is ApiException ? e : const ApiException(ApiError.restoreFailed);
+      });
+    }
+  }
+
+  Future<bool> _confirmAccountsRestore(AccountsRestoreResult preview) async {
+    final t = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: const RoundedRectangleBorder(),
+        title: Text(t.restoreAccountsPreviewTitle),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.restoreAccountsPreview(preview.created, preview.kept), style: TextStyle(fontSize: 13, height: 1.5, color: kInkSoft)),
+            if (preview.invalid > 0) ...[
+              const SizedBox(height: 8),
+              Text(t.restoreAccountsInvalid(preview.invalid), style: TextStyle(fontSize: 13, height: 1.5, color: kMuted)),
+            ],
+          ]),
+        ),
+        actions: [
+          TextButton(style: ghostButtonStyle(), onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(t.cancel.toUpperCase())),
+          FilledButton(
+            style: solidButtonStyle(),
+            onPressed: preview.created > 0 ? () => Navigator.of(dialogContext).pop(true) : null,
+            child: Text(t.restoreLabel.toUpperCase()),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   @override
@@ -735,6 +831,13 @@ class _BackupSectionState extends State<_BackupSection> {
           icon: isExportingAccounts ? _spinner() : const Icon(Icons.lock_outline, size: 18),
           label: Text(t.exportAccountsLabel.toUpperCase()),
         ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: style,
+          onPressed: _busy ? null : _restoreAccounts,
+          icon: isRestoringAccounts ? _spinner() : const Icon(Icons.manage_accounts_outlined, size: 18),
+          label: Text(t.restoreAccountsLabel.toUpperCase()),
+        ),
       ],
       const SizedBox(height: 12),
       // Disabled: the server does not expose an import endpoint yet.
@@ -755,16 +858,21 @@ class _BackupSectionState extends State<_BackupSection> {
   }
 }
 
-/// Asks the admin's password, then calls the export endpoint (the server
-/// checks the password). Stays open on a wrong password; pops the file
-/// content on success.
-class _AccountsPasswordDialog extends StatefulWidget {
-  const _AccountsPasswordDialog();
+/// Asks the admin's password, then calls [run] with it (accounts export or
+/// restore: the server checks the password). Stays open on a wrong password;
+/// on success pops (result, password): the restore needs it again to confirm.
+class _AdminPasswordDialog<T> extends StatefulWidget {
+  const _AdminPasswordDialog({required this.title, required this.message, required this.actionLabel, required this.run});
+  final String title;
+  final String message;
+  final String actionLabel;
+  final Future<T> Function(String password) run;
+
   @override
-  State<_AccountsPasswordDialog> createState() => _AccountsPasswordDialogState();
+  State<_AdminPasswordDialog<T>> createState() => _AdminPasswordDialogState<T>();
 }
 
-class _AccountsPasswordDialogState extends State<_AccountsPasswordDialog> {
+class _AdminPasswordDialogState<T> extends State<_AdminPasswordDialog<T>> {
   final ctrl = TextEditingController();
   bool isChecking = false;
   Object? error;
@@ -788,9 +896,9 @@ class _AccountsPasswordDialogState extends State<_AccountsPasswordDialog> {
       error = null;
     });
     try {
-      final content = await ApiService.exportAccounts(ctrl.text);
+      final result = await widget.run(ctrl.text);
       if (!mounted) return;
-      Navigator.of(context).pop(content);
+      Navigator.of(context).pop((result, ctrl.text));
     } catch (e) {
       if (!mounted) return;
       ctrl.clear();
@@ -806,11 +914,11 @@ class _AccountsPasswordDialogState extends State<_AccountsPasswordDialog> {
     final t = AppLocalizations.of(context)!;
     return AlertDialog(
       shape: const RoundedRectangleBorder(),
-      title: Text(t.exportAccountsLabel),
+      title: Text(widget.title),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(t.exportAccountsMessage, style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
+          Text(widget.message, style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
           const SizedBox(height: 16),
           FieldLabel(t.password),
           TextField(
@@ -833,7 +941,7 @@ class _AccountsPasswordDialogState extends State<_AccountsPasswordDialog> {
         FilledButton(
           style: solidButtonStyle(),
           onPressed: ctrl.text.isNotEmpty && !isChecking ? _confirm : null,
-          child: isChecking ? _spinner(color: kOnInk) : Text(t.exportLabel.toUpperCase()),
+          child: isChecking ? _spinner(color: kOnInk) : Text(widget.actionLabel.toUpperCase()),
         ),
       ],
     );

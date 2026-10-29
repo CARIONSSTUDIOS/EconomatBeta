@@ -22,16 +22,12 @@ python api/manage.py makemigrations accounts
 ```
 ###
 
-### Create the first admin directly in shell
+### Create the first admin
+Asks for the password (not shown, never in the shell history) and applies the
+password rules. On an existing e-mail it sets a new password and makes the
+account an active admin again: the way back in if every admin forgot theirs.
 ```bash
-python api/manage.py shell -c "
-from apps.accounts.models import User
-User.objects.create_user(
-    email='admin@economat.sn',
-    name='Admin',
-    role='admin',
-    password='secret123'
-)"
+python api/manage.py create_admin --email admin@economat.sn --name "Admin"
 ```
 ###
 
@@ -508,3 +504,22 @@ curl -s -X POST http://localhost:8000/api/system/wipe/ \
 # and non-admin users. Admin accounts and the branding row are kept.
 ```
 #
+### Accounts restore (admin)
+`file` is the content of an accounts export. `dry_run: true` only counts.
+Accounts come back without a password (status `to_restore`); existing e-mails
+are left untouched.
+```bash
+curl -s -X POST http://localhost:8000/api/accounts/restore/ \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"password":"<admin password>","dry_run":true,"file":{"format":"economat-accounts","version":1,"accounts":[]}}'
+```
+###
+
+### Restored account: choose a new password (no login)
+The account then waits for an admin's confirmation (status `restored`).
+```bash
+curl -s -X POST http://localhost:8000/api/accounts/restore-password/ \
+  -H "Content-Type: application/json" \
+  -d '{"email":"marie@resto.fr","password":"<new password>"}'
+```
+###

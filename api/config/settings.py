@@ -96,6 +96,10 @@ REST_FRAMEWORK = {
     },
 }
 
+# WHEN/WHY: restoring a backup sends the whole file in one request; Django's
+# default 2.5 MB limit is too small once avatars and movements are in it.
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(os.getenv('MAX_UPLOAD_MB', '20')) * 1024 * 1024
+
 MIDDLEWARE = [
     # WHEN/WHY: CorsMiddleware must sit as high as possible (django-cors-headers
     # docs), before any middleware that can generate a response (CommonMiddleware

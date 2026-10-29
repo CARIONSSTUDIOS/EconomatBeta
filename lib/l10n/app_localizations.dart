@@ -1687,6 +1687,180 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Comptes exportés.'**
   String get accountsExportDone;
+
+  /// No description provided for @errorAccountRestorePending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre nouveau mot de passe attend la confirmation d\'un administrateur.'**
+  String get errorAccountRestorePending;
+
+  /// No description provided for @errorRestoreAlreadyPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un nouveau mot de passe attend déjà la confirmation d\'un administrateur pour ce compte. Si ce n\'est pas vous, prévenez un administrateur.'**
+  String get errorRestoreAlreadyPending;
+
+  /// No description provided for @errorRestoreNotAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce compte n\'attend pas de nouveau mot de passe.'**
+  String get errorRestoreNotAvailable;
+
+  /// No description provided for @errorPasswordsDiffer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux mots de passe sont différents.'**
+  String get errorPasswordsDiffer;
+
+  /// No description provided for @errorNotAccountsFile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n\'est pas un export des comptes.'**
+  String get errorNotAccountsFile;
+
+  /// No description provided for @errorRestoreFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restauration impossible.'**
+  String get errorRestoreFailed;
+
+  /// No description provided for @statusToRestore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe à choisir'**
+  String get statusToRestore;
+
+  /// No description provided for @statusRestored.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe à confirmer'**
+  String get statusRestored;
+
+  /// No description provided for @restoreAccountTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte restauré'**
+  String get restoreAccountTitle;
+
+  /// No description provided for @restoreAccountIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre compte a été restauré depuis une sauvegarde. Choisissez un nouveau mot de passe : un administrateur le confirmera avec vous.'**
+  String get restoreAccountIntro;
+
+  /// No description provided for @confirmPasswordLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer le mot de passe'**
+  String get confirmPasswordLabel;
+
+  /// No description provided for @saveNewPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer le mot de passe'**
+  String get saveNewPassword;
+
+  /// No description provided for @backToLogin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour à la connexion'**
+  String get backToLogin;
+
+  /// No description provided for @restorePasswordSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe enregistré. Un administrateur doit le confirmer avant votre première connexion.'**
+  String get restorePasswordSent;
+
+  /// No description provided for @confirmIdentityLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer'**
+  String get confirmIdentityLabel;
+
+  /// No description provided for @passwordChosenAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe choisi le {date}. Confirmez seulement après avoir vérifié avec la personne que c\'est bien elle.'**
+  String passwordChosenAt(String date);
+
+  /// No description provided for @waitingForPasswordNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette personne choisira un nouveau mot de passe à sa prochaine connexion.'**
+  String get waitingForPasswordNote;
+
+  /// No description provided for @askNewPasswordLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau mot de passe'**
+  String get askNewPasswordLabel;
+
+  /// No description provided for @askNewPasswordTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander un nouveau mot de passe ?'**
+  String get askNewPasswordTitle;
+
+  /// No description provided for @askNewPasswordMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot de passe actuel de {name} sera effacé et sa session fermée. À sa prochaine connexion, cette personne en choisira un nouveau, que vous confirmerez ici.'**
+  String askNewPasswordMessage(String name);
+
+  /// No description provided for @refuseRestoredTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser ce mot de passe ?'**
+  String get refuseRestoredTitle;
+
+  /// No description provided for @refuseRestoredMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot de passe choisi pour {name} sera effacé. La personne pourra en choisir un nouveau.'**
+  String refuseRestoredMessage(String name);
+
+  /// No description provided for @restoreAccountsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer les comptes'**
+  String get restoreAccountsLabel;
+
+  /// No description provided for @restoreAccountsMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmez avec votre mot de passe administrateur. Rien n\'est modifié avant votre accord.'**
+  String get restoreAccountsMessage;
+
+  /// No description provided for @restoreAccountsPreviewTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer les comptes ?'**
+  String get restoreAccountsPreviewTitle;
+
+  /// No description provided for @restoreAccountsPreview.
+  ///
+  /// In fr, this message translates to:
+  /// **'{created} compte(s) seront créés, sans mot de passe : chaque personne en choisira un nouveau à sa connexion, puis vous le confirmerez. {kept} compte(s) déjà présents ne changent pas.'**
+  String restoreAccountsPreview(int created, int kept);
+
+  /// No description provided for @restoreAccountsInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} ligne(s) illisible(s) seront ignorée(s).'**
+  String restoreAccountsInvalid(int n);
+
+  /// No description provided for @restoreAccountsDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'{created} compte(s) restauré(s). Chaque personne choisit un nouveau mot de passe à sa connexion ; vous le confirmez ensuite dans Comptes.'**
+  String restoreAccountsDone(int created);
+
+  /// No description provided for @nextLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivant'**
+  String get nextLabel;
 }
 
 class _AppLocalizationsDelegate

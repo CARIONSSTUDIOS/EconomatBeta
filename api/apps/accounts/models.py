@@ -17,6 +17,13 @@ class UserStatus(models.TextChoices):
     ACTIVE = 'active', 'Active'
     REJECTED = 'rejected', 'Rejected'
     DISABLED = 'disabled', 'Disabled'
+    # WHEN/WHY: accounts restore. Exports never contain passwords, so a
+    # restored account has none. TO_RESTORE: waiting for its owner to choose
+    # one from the login screen. RESTORED: chosen, waiting for an admin to
+    # confirm it is really them. An admin can also send any account back to
+    # TO_RESTORE ("ask for a new password").
+    TO_RESTORE = 'to_restore', 'To restore'
+    RESTORED = 'restored', 'Restored'
 
 
 class UserManager(BaseUserManager):
@@ -66,6 +73,13 @@ class User(AbstractBaseUser):
     active_session_id = models.UUIDField(null=True, blank=True)
     session_started_at = models.DateTimeField(null=True, blank=True)
     session_last_seen = models.DateTimeField(null=True, blank=True)
+
+    # WHY: accounts restore. `legacy_id` is the account's id in the export
+    # file, so a data restore can link movements and deliveries back to the
+    # person; `password_set_at` tells the admin when the new password was
+    # chosen (shown when confirming). WHEN: added with the accounts restore.
+    legacy_id = models.IntegerField(null=True, blank=True)
+    password_set_at = models.DateTimeField(null=True, blank=True)
 
     objects = UserManager()
 

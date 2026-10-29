@@ -874,4 +874,110 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountsExportDone => 'Accounts exported.';
+
+  @override
+  String get errorAccountRestorePending =>
+      'Your new password is waiting for an administrator\'s confirmation.';
+
+  @override
+  String get errorRestoreAlreadyPending =>
+      'A new password is already waiting for an administrator\'s confirmation for this account. If it wasn\'t you, tell an administrator.';
+
+  @override
+  String get errorRestoreNotAvailable =>
+      'This account isn\'t waiting for a new password.';
+
+  @override
+  String get errorPasswordsDiffer => 'The two passwords are different.';
+
+  @override
+  String get errorNotAccountsFile => 'This file isn\'t an accounts export.';
+
+  @override
+  String get errorRestoreFailed => 'Restore failed.';
+
+  @override
+  String get statusToRestore => 'Needs a new password';
+
+  @override
+  String get statusRestored => 'Password to confirm';
+
+  @override
+  String get restoreAccountTitle => 'Account restored';
+
+  @override
+  String get restoreAccountIntro =>
+      'Your account was restored from a backup. Choose a new password: an administrator will confirm it with you.';
+
+  @override
+  String get confirmPasswordLabel => 'Confirm the password';
+
+  @override
+  String get saveNewPassword => 'Save the password';
+
+  @override
+  String get backToLogin => 'Back to sign in';
+
+  @override
+  String get restorePasswordSent =>
+      'Password saved. An administrator must confirm it before you can sign in.';
+
+  @override
+  String get confirmIdentityLabel => 'Confirm';
+
+  @override
+  String passwordChosenAt(String date) {
+    return 'Password chosen on $date. Confirm only after checking with the person that it was them.';
+  }
+
+  @override
+  String get waitingForPasswordNote =>
+      'This person will choose a new password at their next sign-in.';
+
+  @override
+  String get askNewPasswordLabel => 'New password';
+
+  @override
+  String get askNewPasswordTitle => 'Ask for a new password?';
+
+  @override
+  String askNewPasswordMessage(String name) {
+    return '$name\'s current password will be erased and their session closed. At their next sign-in they choose a new one, which you then confirm here.';
+  }
+
+  @override
+  String get refuseRestoredTitle => 'Refuse this password?';
+
+  @override
+  String refuseRestoredMessage(String name) {
+    return 'The password chosen for $name will be erased. The person can choose a new one.';
+  }
+
+  @override
+  String get restoreAccountsLabel => 'Restore accounts';
+
+  @override
+  String get restoreAccountsMessage =>
+      'Confirm with your administrator password. Nothing changes before you agree.';
+
+  @override
+  String get restoreAccountsPreviewTitle => 'Restore the accounts?';
+
+  @override
+  String restoreAccountsPreview(int created, int kept) {
+    return '$created account(s) will be created, without a password: each person chooses a new one at sign-in, then you confirm it. $kept account(s) already here stay as they are.';
+  }
+
+  @override
+  String restoreAccountsInvalid(int n) {
+    return '$n unreadable line(s) will be skipped.';
+  }
+
+  @override
+  String restoreAccountsDone(int created) {
+    return '$created account(s) restored. Each person chooses a new password at sign-in; you then confirm it in Accounts.';
+  }
+
+  @override
+  String get nextLabel => 'Next';
 }

@@ -37,6 +37,18 @@ enum ApiError {
   passwordRejected,
   // Accounts export: the admin's password didn't match.
   incorrectPassword,
+  // Accounts restore. Login: the account has no password yet (the app then
+  // asks for a new one) or its new password awaits an admin's confirmation.
+  accountToRestore,
+  accountRestorePending,
+  // Choosing the new password: someone already did (first come, locked),
+  // or the account isn't waiting for one.
+  restoreAlreadyPending,
+  restoreNotAvailable,
+  passwordsDiffer,
+  // Restoring the accounts file.
+  notAnAccountsFile,
+  restoreFailed,
 }
 
 class ApiException implements Exception {
