@@ -18,7 +18,7 @@ class ApiService {
   /// shows a warning), and iOS / Android block HTTP unless explicitly allowed.
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://192.168.1.4:8000',
+    defaultValue: 'http://172.20.10.2:8000',
   );
 
   static Map<String, String> _authHeaders() {

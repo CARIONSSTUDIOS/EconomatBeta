@@ -37,7 +37,7 @@ DEBUG = os.getenv("DEBUG") == "True"
 # list now comes from .env — e.g. ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("ALLOWED_HOSTS", "192.168.1.4").split(",")
+    for host in os.getenv("ALLOWED_HOSTS", "172.20.10.2").split(",")
     if host.strip()
 ]
 

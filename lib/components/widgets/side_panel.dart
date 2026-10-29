@@ -48,7 +48,9 @@ class _SidePanelLayer extends StatelessWidget {
     final curved = CurvedAnimation(parent: animation, curve: _ease);
     return LayoutBuilder(builder: (context, constraints) {
       final screen = constraints.maxWidth;
-      final width = wide ? math.min(780.0, screen * 0.96) : math.min(440.0, screen * 0.92);
+      // Never under the inset on the far side (iPhone Duo camera column).
+      final room = screen - MediaQuery.paddingOf(context).left;
+      final width = math.min(room, wide ? math.min(780.0, screen * 0.96) : math.min(440.0, screen * 0.92));
       return Stack(children: [
         // Backdrop (web .panel-backdrop): tap = close.
         Positioned.fill(

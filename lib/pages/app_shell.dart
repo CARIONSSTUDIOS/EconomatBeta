@@ -92,37 +92,77 @@ class _AppShellState extends State<AppShell> {
   void _toggleLocale() =>
       localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr');
 
-  @override
-  Widget build(BuildContext context) {
+  void _select(int i) => setState(() => index = i);
+
+  /// Web parity: the Delivery tab needs validate_deliveries.
+  List<({IconData icon, String label, Widget page})> _tabs(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final user = sessionController.value?.user;
-    // Web parity: Delivery tab needs validate_deliveries, Settings needs
-    // manage_categories or edit_thresholds (admins always pass).
-    final canDeliver = user?.hasAnyPermission(const ['validate_deliveries']) ?? false;
-    final canSettings = user?.hasAnyPermission(const ['manage_categories', 'edit_thresholds']) ?? false;
-    final tabs = <({IconData icon, String label, Widget page})>[
+    final canDeliver = sessionController.value?.user.hasAnyPermission(const ['validate_deliveries']) ?? false;
+    return [
       (icon: Icons.grid_view_outlined, label: t.navDashboard, page: const DashboardPage()),
       if (canDeliver)
         (icon: Icons.local_shipping_outlined, label: t.navDelivery, page: const Center(child: Text('Livraison - to build'))),
       (icon: Icons.inventory_2_outlined, label: t.navStock, page: const Center(child: Text('Stock - to build'))),
       (icon: Icons.camera_alt_outlined, label: t.navScan, page: const Center(child: Text('Scan - to build'))),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // iPhone Duo: iOS keeps a full-height column on the camera side for its
+    // vertical bars. The navigation goes there, under the clock, and the
+    // rest of the screen is laid out as if the column weren't there.
+    final column = verticalBarColumn(context);
+    if (column == null) return _screen(context, null);
+    final tabs = _tabs(context);
+    final rail = AppSideNav(
+      items: [for (final tab in tabs) (icon: tab.icon, label: tab.label)],
+      selected: index.clamp(0, tabs.length - 1),
+      onSelected: _select,
+      column: column,
+    );
+    final content = Expanded(
+      child: besideColumn(context, column, child: Builder(builder: (context) => _screen(context, column))),
+    );
+    return Material(color: kPaper, child: Row(children: column.onRight ? [content, rail] : [rail, content]));
+  }
+
+  /// Top bar, pages and navigation (none when [column] holds it), laid out
+  /// in [context]'s MediaQuery.
+  Widget _screen(BuildContext context, BarColumn? column) {
+    final t = AppLocalizations.of(context)!;
+    final user = sessionController.value?.user;
+    // Web parity: Settings needs manage_categories or edit_thresholds (admins always pass).
+    final canSettings = user?.hasAnyPermission(const ['manage_categories', 'edit_thresholds']) ?? false;
+    final tabs = _tabs(context);
     final current = index.clamp(0, tabs.length - 1);
     final navItems = [for (final tab in tabs) (icon: tab.icon, label: tab.label)];
 
     final size = MediaQuery.sizeOf(context);
     final width = size.width;
-    final topPadding = MediaQuery.paddingOf(context).top;
+    final padding = MediaQuery.paddingOf(context);
+    final topPadding = padding.top;
     // Phone sideways: shorter top bar and a side rail instead of the bottom bar.
     final landscape = isCompactLandscape(size);
+    final railInBody = landscape && column == null;
     final barHeight = landscape ? 56.0 : 72.0;
     // Dual screen: the brand stays on the left screen.
     final hinge = verticalHinge(context);
     final compact = width < 768; // web @media (max-width: 767px)
-    final showNames = width >= 640; // web `sm:` breakpoint
-    final buttonSize = compact ? 37.0 : 42.0;
     final sidePadding = (width * 0.04).clamp(16.0, 48.0); // web clamp(1rem, 4vw, 3rem)
+    // Web `sm:` breakpoint. Dual screen: the buttons sit on the right screen,
+    // with the name + role only if they fit there (about 450 px with them).
+    final showNames = width >= 640 && (hinge == null || width - hinge.right - sidePadding - padding.right >= 450);
+    final buttonSize = compact ? 37.0 : 42.0;
     final isFr = localeNotifier.value.languageCode == 'fr';
+    // Pages stay clear of the side insets (camera side when held sideways);
+    // the rail, when there, already covers the left one.
+    final pages = SafeArea(
+      top: false,
+      bottom: false,
+      left: !railInBody,
+      child: IndexedStack(index: current, children: [for (final tab in tabs) tab.page]),
+    );
 
     return Scaffold(
       appBar: PreferredSize(
@@ -134,7 +174,8 @@ class _AppShellState extends State<AppShell> {
               color: kPaper,
               border: Border(bottom: BorderSide(color: kLine)),
             ),
-            padding: EdgeInsets.only(top: topPadding, left: sidePadding, right: sidePadding),
+            // Side insets: camera side when held sideways, iPhone Duo clock.
+            padding: EdgeInsets.only(top: topPadding, left: sidePadding + padding.left, right: sidePadding + padding.right),
             child: SizedBox(
               height: barHeight,
               child: Row(children: [
@@ -143,7 +184,7 @@ class _AppShellState extends State<AppShell> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: hinge != null ? hinge.left - sidePadding - 12 : double.infinity),
+                      constraints: BoxConstraints(maxWidth: hinge != null ? hinge.left - padding.left - sidePadding - 12 : double.infinity),
                       child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                         Flexible(
                           child: Text(
@@ -225,15 +266,15 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
       ),
-      body: landscape
+      body: railInBody
           ? Row(children: [
-        AppSideNav(items: navItems, selected: current, onSelected: (i) => setState(() => index = i)),
-        Expanded(child: IndexedStack(index: current, children: [for (final tab in tabs) tab.page])),
+        AppSideNav(items: navItems, selected: current, onSelected: _select),
+        Expanded(child: pages),
       ])
-          : IndexedStack(index: current, children: [for (final tab in tabs) tab.page]),
-      bottomNavigationBar: landscape
+          : pages,
+      bottomNavigationBar: landscape || column != null
           ? null
-          : AppBottomNav(items: navItems, selected: current, onSelected: (i) => setState(() => index = i)),
+          : AppBottomNav(items: navItems, selected: current, onSelected: _select),
     );
   }
 }

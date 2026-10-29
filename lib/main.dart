@@ -5,6 +5,7 @@ import 'package:economat/api/session.dart';
 import 'package:economat/api/session_lifecycle.dart';
 import 'package:economat/api/theme_mode_controller.dart';
 import 'package:economat/api/utils/branding.dart';
+import 'package:economat/components/widgets/duo_bridge.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -25,9 +26,19 @@ const kMaxTextScale = 1.5;
 /// Desktop: the window can't be made smaller than this.
 const kMinWindowSize = Size(400, 600);
 
-/// Wraps every screen (MaterialApp.builder): caps the OS text size.
-Widget appBuilder(BuildContext context, Widget? child) =>
-    MediaQuery.withClampedTextScaling(maxScaleFactor: kMaxTextScale, child: child!);
+/// Wraps every screen (MaterialApp.builder): caps the OS text size and, on
+/// an iPhone Duo, adds the fold to MediaQuery like Android does by itself.
+Widget appBuilder(BuildContext context, Widget? child) => DuoScope(
+  notifier: duoInfo,
+  child: Builder(builder: (context) {
+    final data = MediaQuery.of(context);
+    final duo = DuoScope.of(context);
+    return MediaQuery(
+      data: data.copyWith(displayFeatures: [...data.displayFeatures, ...duo.displayFeatures]),
+      child: MediaQuery.withClampedTextScaling(maxScaleFactor: kMaxTextScale, child: child!),
+    );
+  }),
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +48,7 @@ Future<void> main() async {
   }
   await ThemeModeController.instance.init(); // saved light/dark choice
   await initLocale(); // saved language
+  startDuoBridge(); // iPhone Duo fold and camera areas (iOS only)
   runApp(const EconomatApp());
 }
 

@@ -167,7 +167,7 @@ class _SquareIconButtonState extends State<SquareIconButton> {
 /// `.bottomnav`: thin top border, uppercase labels, a 2 px ink tick above the
 /// active item (no Material pill). Centered on large screens, evenly spread
 /// on phones (web @media max-width 767px). Across a hinge, half the items go
-/// on each screen so none sits on the hinge.
+/// on each screen so none sits on the hinge. Stays clear of the side insets.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.items, required this.selected, required this.onSelected});
   final List<({IconData icon, String label})> items;
@@ -178,7 +178,7 @@ class AppBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 768;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final padding = MediaQuery.paddingOf(context);
     final gap = (width * 0.05).clamp(8.0, 56.0);
     final hinge = verticalHinge(context);
 
@@ -191,7 +191,7 @@ class AppBottomNav extends StatelessWidget {
     if (hinge != null) {
       final split = (cells.length + 1) ~/ 2;
       row = Row(children: [
-        SizedBox(width: hinge.left, child: Row(children: [for (final c in cells.take(split)) Expanded(child: c)])),
+        SizedBox(width: hinge.left - padding.left, child: Row(children: [for (final c in cells.take(split)) Expanded(child: c)])),
         SizedBox(width: hinge.width),
         Expanded(child: Row(children: [for (final c in cells.skip(split)) Expanded(child: c)])),
       ]);
@@ -210,8 +210,8 @@ class AppBottomNav extends StatelessWidget {
     }
 
     return Container(
-      height: (compact ? 64 : 72) + bottomInset,
-      padding: EdgeInsets.only(bottom: bottomInset),
+      height: (compact ? 64 : 72) + padding.bottom,
+      padding: EdgeInsets.only(left: padding.left, right: padding.right, bottom: padding.bottom),
       decoration: BoxDecoration(color: kPaper, border: Border(top: BorderSide(color: kLine))),
       child: row,
     );
@@ -219,21 +219,32 @@ class AppBottomNav extends StatelessWidget {
 }
 
 /// Phone held sideways: the same items in a narrow rail on the left, with
-/// the tick on the item's left edge.
+/// the tick on the rail's outer edge. On an iPhone Duo the rail fills iOS's
+/// bar column instead ([column]), on its side, below the camera and clock.
 class AppSideNav extends StatelessWidget {
-  const AppSideNav({super.key, required this.items, required this.selected, required this.onSelected});
+  const AppSideNav({super.key, required this.items, required this.selected, required this.onSelected, this.column});
   final List<({IconData icon, String label})> items;
   final int selected;
   final ValueChanged<int> onSelected;
+  final BarColumn? column;
 
   @override
   Widget build(BuildContext context) {
-    final leftInset = MediaQuery.paddingOf(context).left; // notch side
+    final padding = MediaQuery.paddingOf(context);
+    final column = this.column;
+    final onRight = column?.onRight ?? false;
+    final edge = BorderSide(color: kLine);
     return Container(
-      width: 84 + leftInset,
-      padding: EdgeInsets.only(left: leftInset),
-      decoration: BoxDecoration(color: kPaper, border: Border(right: BorderSide(color: kLine))),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      // No column: 84 px beside the notch-side inset.
+      width: column?.width ?? 84 + padding.left,
+      padding: column == null
+          ? EdgeInsets.only(left: padding.left)
+          : EdgeInsets.only(top: column.coveredTop, bottom: column.coveredBottom),
+      decoration: BoxDecoration(color: kPaper, border: onRight ? Border(left: edge) : Border(right: edge)),
+      // Centered, and scrolls instead of overflowing if the room left is too
+      // small. Stretch: each item takes the rail's full width, so the tick
+      // sits on the rail's edge instead of against the first letter.
+      child: Center(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < items.length; i++)
           SizedBox(
             height: 64,
@@ -241,27 +252,31 @@ class AppSideNav extends StatelessWidget {
               icon: items[i].icon,
               label: items[i].label,
               active: i == selected,
-              tickOnLeft: true,
+              tick: onRight ? _Tick.right : _Tick.left,
               onTap: () => onSelected(i),
             ),
           ),
-      ]),
+      ]))),
     );
   }
 }
 
+/// Where the active item's tick goes: above it (bottom bar) or on the
+/// rail's outer edge.
+enum _Tick { top, left, right }
+
 class _NavItem extends StatefulWidget {
   const _NavItem({
     required this.icon, required this.label, required this.active, required this.onTap,
-    this.tickOnLeft = false,
+    this.tick = _Tick.top,
   });
   final IconData icon;
   final String label;
   final bool active;
   final VoidCallback onTap;
 
-  /// Side rail: the active tick is vertical, on the left edge.
-  final bool tickOnLeft;
+  /// Side rail: the active tick is vertical, on the left or right edge.
+  final _Tick tick;
 
   @override
   State<_NavItem> createState() => _NavItemState();
@@ -274,12 +289,13 @@ class _NavItemState extends State<_NavItem> {
   Widget build(BuildContext context) {
     final color = widget.active || hovered ? kInk : kMuted;
     // Phones: tighter spacing and up to 2 lines ("Tableau de bord").
-    final compact = widget.tickOnLeft || MediaQuery.sizeOf(context).width < 768;
+    final rail = widget.tick != _Tick.top;
+    final compact = rail || MediaQuery.sizeOf(context).width < 768;
     final tick = AnimatedContainer(
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
-      width: widget.tickOnLeft ? 2 : (widget.active ? 26 : 0),
-      height: widget.tickOnLeft ? (widget.active ? 26 : 0) : 2,
+      width: rail ? 2 : (widget.active ? 26 : 0),
+      height: rail ? (widget.active ? 26 : 0) : 2,
       color: kInk,
     );
     return MouseRegion(
@@ -301,7 +317,11 @@ class _NavItemState extends State<_NavItem> {
               style: TextStyle(fontSize: 9, fontWeight: FontWeight.w500, letterSpacing: compact ? 1 : 1.8, height: 1.2, color: color),
             ),
           ]),
-          if (widget.tickOnLeft) Positioned(left: 0, child: tick) else Positioned(top: 0, child: tick),
+          switch (widget.tick) {
+            _Tick.top => Positioned(top: 0, child: tick),
+            _Tick.left => Positioned(left: 0, child: tick),
+            _Tick.right => Positioned(right: 0, child: tick),
+          },
         ]),
       ),
     );
