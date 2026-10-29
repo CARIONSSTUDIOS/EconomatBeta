@@ -627,6 +627,8 @@ class _SupplierTile extends StatelessWidget {
 /// - accounts, admin only, after re-entering the admin password (checked by
 ///   the server). The admin can also restore an accounts file: accounts come
 ///   back without a password, each owner chooses a new one at sign-in.
+/// Restoring the data (admin, empty stock) comes after the accounts, so the
+/// history links back to the people.
 class _BackupSection extends StatefulWidget {
   const _BackupSection({required this.canExportAccounts});
   final bool canExportAccounts;
@@ -638,10 +640,11 @@ class _BackupSectionState extends State<_BackupSection> {
   bool isExportingData = false;
   bool isExportingAccounts = false;
   bool isRestoringAccounts = false;
+  bool isRestoringData = false;
   Object? error;
   String? notice;
 
-  bool get _busy => isExportingData || isExportingAccounts || isRestoringAccounts;
+  bool get _busy => isExportingData || isExportingAccounts || isRestoringAccounts || isRestoringData;
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -812,6 +815,132 @@ class _BackupSectionState extends State<_BackupSection> {
     return confirmed ?? false;
   }
 
+  /// File -> admin password + dry run -> people without an account? (restore
+  /// the accounts first) -> what will happen -> restore. Empty stock only.
+  Future<void> _restoreData() async {
+    final t = AppLocalizations.of(context)!;
+    setState(() {
+      error = null;
+      notice = null;
+    });
+    final file = await _pickBackup(t.restoreDataLabel);
+    if (file == null || !mounted) return;
+    if (file['format'] != 'economat-data') {
+      setState(() => error = const ApiException(ApiError.notADataFile));
+      return;
+    }
+    final checked = await showDialog<(DataRestoreResult, String)>(
+      context: context,
+      builder: (_) => _AdminPasswordDialog(
+        title: t.restoreDataLabel,
+        message: t.restoreDataMessage,
+        actionLabel: t.nextLabel,
+        run: (password) => ApiService.restoreData(file, password, dryRun: true),
+      ),
+    );
+    if (checked == null || !mounted) return;
+    final (preview, password) = checked;
+    // Guard rail: people in the file without an account here would lose the
+    // link to their movements and deliveries (only their name would stay).
+    if (preview.missingPeople > 0) {
+      final choice = await _askAboutMissingPeople(preview);
+      if (choice == null || !mounted) return;
+      if (choice == _MissingPeople.restoreAccountsFirst) {
+        await _restoreAccounts(); // then "Restore data" again: the links will be there
+        return;
+      }
+    }
+    if (!await _confirmDataRestore(preview) || !mounted) return;
+    setState(() => isRestoringData = true);
+    try {
+      await ApiService.restoreData(file, password, dryRun: false);
+      // The restored restaurant name shows everywhere at once.
+      try {
+        brandingNotifier.value = await ApiService.getBrand();
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        isRestoringData = false;
+        notice = t.restoreDataDone;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isRestoringData = false;
+        error = e is ApiException ? e : const ApiException(ApiError.restoreFailed);
+      });
+    }
+  }
+
+  Future<_MissingPeople?> _askAboutMissingPeople(DataRestoreResult preview) {
+    final t = AppLocalizations.of(context)!;
+    return showDialog<_MissingPeople>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: const RoundedRectangleBorder(),
+        title: Text(t.missingPeopleTitle),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t.missingPeopleMessage(preview.missingPeople), style: TextStyle(fontSize: 13, height: 1.5, color: kInkSoft)),
+            if (preview.missingNames.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(t.missingPeopleNames(preview.missingNames.join(', ')), style: TextStyle(fontSize: 13, height: 1.5, color: kMuted)),
+            ],
+          ]),
+        ),
+        actions: [
+          TextButton(style: ghostButtonStyle(), onPressed: () => Navigator.of(dialogContext).pop(), child: Text(t.cancel.toUpperCase())),
+          OutlinedButton(
+            style: hoverFillStyle(),
+            onPressed: () => Navigator.of(dialogContext).pop(_MissingPeople.restoreAnyway),
+            child: Text(t.restoreAnyway.toUpperCase()),
+          ),
+          FilledButton(
+            style: solidButtonStyle(),
+            onPressed: () => Navigator.of(dialogContext).pop(_MissingPeople.restoreAccountsFirst),
+            child: Text(t.restoreAccountsFirst.toUpperCase()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> _confirmDataRestore(DataRestoreResult preview) async {
+    final t = AppLocalizations.of(context)!;
+    final muted = TextStyle(fontSize: 13, height: 1.5, color: kMuted);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: const RoundedRectangleBorder(),
+        title: Text(t.restoreDataPreviewTitle),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              t.restoreDataPreview(
+                preview.count('categories'), preview.count('suppliers'), preview.count('articles'), preview.count('batches'),
+                preview.count('movements'), preview.count('deliveries'), preview.count('alerts'),
+              ),
+              style: TextStyle(fontSize: 13, height: 1.5, color: kInkSoft),
+            ),
+            if (preview.brandName != null) ...[const SizedBox(height: 8), Text(t.restoreDataBranding(preview.brandName!), style: muted)],
+            if (preview.skipped > 0) ...[const SizedBox(height: 8), Text(t.restoreDataSkipped(preview.skipped), style: muted)],
+          ]),
+        ),
+        actions: [
+          TextButton(style: ghostButtonStyle(), onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(t.cancel.toUpperCase())),
+          FilledButton(
+            style: solidButtonStyle(),
+            onPressed: preview.counts.values.any((n) => n > 0) ? () => Navigator.of(dialogContext).pop(true) : null,
+            child: Text(t.restoreLabel.toUpperCase()),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -839,18 +968,16 @@ class _BackupSectionState extends State<_BackupSection> {
           label: Text(t.restoreAccountsLabel.toUpperCase()),
         ),
       ],
-      const SizedBox(height: 12),
-      // Disabled: the server does not expose an import endpoint yet.
-      OutlinedButton.icon(
-        style: style,
-        onPressed: null,
-        icon: const Icon(Icons.upload_outlined, size: 18),
-        label: Text(t.restoreLabel.toUpperCase()),
-      ),
-      const SizedBox(height: 12),
-      Text(t.restoreUnavailable, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
       if (widget.canExportAccounts) ...[
-        const SizedBox(height: 4),
+        const SizedBox(height: 12),
+        // After the accounts (see _restoreData); the server wants an empty stock.
+        OutlinedButton.icon(
+          style: style,
+          onPressed: _busy ? null : _restoreData,
+          icon: isRestoringData ? _spinner() : const Icon(Icons.upload_outlined, size: 18),
+          label: Text(t.restoreDataLabel.toUpperCase()),
+        ),
+        const SizedBox(height: 12),
         Text(t.backupSensitiveNote, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
       ],
       _Feedback(error: error, notice: notice),
@@ -858,9 +985,12 @@ class _BackupSectionState extends State<_BackupSection> {
   }
 }
 
-/// Asks the admin's password, then calls [run] with it (accounts export or
-/// restore: the server checks the password). Stays open on a wrong password;
+/// Asks the admin's password, then calls [run] with it (accounts export,
+/// accounts or data restore: the server checks the password). Stays open on a wrong password;
 /// on success pops (result, password): the restore needs it again to confirm.
+/// Data restore, people without an account here: what the admin chose.
+enum _MissingPeople { restoreAnyway, restoreAccountsFirst }
+
 class _AdminPasswordDialog<T> extends StatefulWidget {
   const _AdminPasswordDialog({required this.title, required this.message, required this.actionLabel, required this.run});
   final String title;

@@ -50,6 +50,8 @@ extension ApiErrorL10n on AppLocalizations {
         ApiError.passwordsDiffer => errorPasswordsDiffer,
         ApiError.notAnAccountsFile => errorNotAccountsFile,
         ApiError.restoreFailed => errorRestoreFailed,
+        ApiError.notADataFile => errorNotDataFile,
+        ApiError.stockNotEmpty => errorStockNotEmpty,
       };
     }
     if (error is TimeoutException) return errorTimeout;

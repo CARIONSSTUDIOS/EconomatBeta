@@ -448,6 +448,23 @@ class ApiService {
     throw ApiException(ApiError.restoreFailed, statusCode: response.statusCode);
   }
 
+  /// Data restore (admin only), on an empty stock: sends the data file; the
+  /// server checks [password]. [dryRun] only checks and counts.
+  static Future<DataRestoreResult> restoreData(Map<String, dynamic> file, String password, {required bool dryRun}) async {
+    final response = await _post('/api/system/restore/', {'password': password, 'file': file, 'dry_run': dryRun});
+    if (response.statusCode == 200) return DataRestoreResult.fromJson(_decode(utf8.decode(response.bodyBytes)));
+    if (response.statusCode == 429) throw const ApiException(ApiError.tooManyAttempts, statusCode: 429);
+    if (response.statusCode == 409) throw const ApiException(ApiError.stockNotEmpty, statusCode: 409);
+    final detail = _safeDecode(response)['detail'];
+    if (response.statusCode == 403 && detail == 'Incorrect password') {
+      throw const ApiException(ApiError.incorrectPassword, statusCode: 403);
+    }
+    if (response.statusCode == 400 && detail == 'Not a data export file') {
+      throw const ApiException(ApiError.notADataFile, statusCode: 400);
+    }
+    throw ApiException(ApiError.restoreFailed, statusCode: response.statusCode);
+  }
+
   /// Batch/Delivery.supplier are SET_NULL server-side: history is kept.
   static Future<void> deleteSupplier(int id) async {
     final response = await _delete('/api/suppliers/$id/');

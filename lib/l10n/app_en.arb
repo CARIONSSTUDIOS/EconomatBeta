@@ -237,7 +237,6 @@
     "localBackup": "Local backup",
     "exportLabel": "Export",
     "restoreLabel": "Restore",
-    "restoreUnavailable": "Restoring a backup is not available in the app yet.",
     "exportDone": "Backup exported.",
 
     "identitySection": "Identity",
@@ -367,5 +366,24 @@
     "@restoreAccountsInvalid": { "placeholders": { "n": { "type": "int" } } },
     "restoreAccountsDone": "{created} account(s) restored. Each person chooses a new password at sign-in; you then confirm it in Accounts.",
     "@restoreAccountsDone": { "placeholders": { "created": { "type": "int" } } },
-    "nextLabel": "Next"
+    "nextLabel": "Next",
+    "restoreDataLabel": "Restore data",
+    "restoreDataMessage": "Confirm with your administrator password. A restore only works on an empty stock (after RESET); nothing changes before you agree.",
+    "errorNotDataFile": "This file isn't a data export.",
+    "errorStockNotEmpty": "A restore only works on an empty stock: run RESET first, then restore the accounts, then the data.",
+    "missingPeopleTitle": "Restore the accounts first?",
+    "missingPeopleMessage": "This backup mentions {count} person(s) with no account here. Restore their accounts first so their movements and deliveries stay linked to them. Otherwise the history only keeps their names.",
+    "@missingPeopleMessage": { "placeholders": { "count": { "type": "int" } } },
+    "missingPeopleNames": "For example: {names}.",
+    "@missingPeopleNames": { "placeholders": { "names": { "type": "String" } } },
+    "restoreAccountsFirst": "Restore accounts first",
+    "restoreAnyway": "Restore anyway",
+    "restoreDataPreviewTitle": "Restore the data?",
+    "restoreDataPreview": "To be restored: {categories} categories, {suppliers} suppliers, {articles} articles, {batches} batches, {movements} movements, {deliveries} deliveries and {alerts} alerts.",
+    "@restoreDataPreview": { "placeholders": { "categories": { "type": "int" }, "suppliers": { "type": "int" }, "articles": { "type": "int" }, "batches": { "type": "int" }, "movements": { "type": "int" }, "deliveries": { "type": "int" }, "alerts": { "type": "int" } } },
+    "restoreDataBranding": "Restaurant name: {name}.",
+    "@restoreDataBranding": { "placeholders": { "name": { "type": "String" } } },
+    "restoreDataSkipped": "{n} incomplete line(s) will be skipped.",
+    "@restoreDataSkipped": { "placeholders": { "n": { "type": "int" } } },
+    "restoreDataDone": "Data restored."
 }

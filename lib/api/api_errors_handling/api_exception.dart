@@ -49,6 +49,9 @@ enum ApiError {
   // Restoring the accounts file.
   notAnAccountsFile,
   restoreFailed,
+  // Restoring the data file: wrong file, or the stock isn't empty.
+  notADataFile,
+  stockNotEmpty,
 }
 
 class ApiException implements Exception {

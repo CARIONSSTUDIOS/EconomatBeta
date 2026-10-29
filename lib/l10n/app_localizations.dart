@@ -1220,12 +1220,6 @@ abstract class AppLocalizations {
   /// **'Restaurer'**
   String get restoreLabel;
 
-  /// No description provided for @restoreUnavailable.
-  ///
-  /// In fr, this message translates to:
-  /// **'La restauration d\'une sauvegarde n\'est pas encore disponible dans l\'application.'**
-  String get restoreUnavailable;
-
   /// No description provided for @exportDone.
   ///
   /// In fr, this message translates to:
@@ -1861,6 +1855,98 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Suivant'**
   String get nextLabel;
+
+  /// No description provided for @restoreDataLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer les données'**
+  String get restoreDataLabel;
+
+  /// No description provided for @restoreDataMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmez avec votre mot de passe administrateur. La restauration ne fonctionne que sur un stock vide (après RESET) ; rien n\'est modifié avant votre accord.'**
+  String get restoreDataMessage;
+
+  /// No description provided for @errorNotDataFile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n\'est pas un export des données.'**
+  String get errorNotDataFile;
+
+  /// No description provided for @errorStockNotEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'La restauration ne fonctionne que sur un stock vide : faites RESET d\'abord, puis restaurez les comptes, puis les données.'**
+  String get errorStockNotEmpty;
+
+  /// No description provided for @missingPeopleTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer les comptes d\'abord ?'**
+  String get missingPeopleTitle;
+
+  /// No description provided for @missingPeopleMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette sauvegarde mentionne {count} personne(s) qui n\'ont pas de compte ici. Restaurez d\'abord leurs comptes : leurs mouvements et livraisons resteront liés à elles. Sinon, l\'historique garde seulement leur nom.'**
+  String missingPeopleMessage(int count);
+
+  /// No description provided for @missingPeopleNames.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par exemple : {names}.'**
+  String missingPeopleNames(String names);
+
+  /// No description provided for @restoreAccountsFirst.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer les comptes d\'abord'**
+  String get restoreAccountsFirst;
+
+  /// No description provided for @restoreAnyway.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer quand même'**
+  String get restoreAnyway;
+
+  /// No description provided for @restoreDataPreviewTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer les données ?'**
+  String get restoreDataPreviewTitle;
+
+  /// No description provided for @restoreDataPreview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seront restaurés : {categories} catégorie(s), {suppliers} fournisseur(s), {articles} article(s), {batches} lot(s), {movements} mouvement(s), {deliveries} livraison(s) et {alerts} alerte(s).'**
+  String restoreDataPreview(
+    int categories,
+    int suppliers,
+    int articles,
+    int batches,
+    int movements,
+    int deliveries,
+    int alerts,
+  );
+
+  /// No description provided for @restoreDataBranding.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du restaurant : {name}.'**
+  String restoreDataBranding(String name);
+
+  /// No description provided for @restoreDataSkipped.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} ligne(s) incomplète(s) seront ignorée(s).'**
+  String restoreDataSkipped(int n);
+
+  /// No description provided for @restoreDataDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Données restaurées.'**
+  String get restoreDataDone;
 }
 
 class _AppLocalizationsDelegate

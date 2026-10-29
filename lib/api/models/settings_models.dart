@@ -120,3 +120,40 @@ class Supplier {
     };
   }
 }
+/// Answer of the data restore (also its dry run, shown before confirming).
+class DataRestoreResult {
+  const DataRestoreResult({
+    required this.counts, required this.skipped, required this.missingPeople,
+    required this.missingNames, this.brandName,
+  });
+
+  /// Rows per table: categories, suppliers, articles, batches, movements, deliveries, alerts.
+  final Map<String, int> counts;
+
+  /// Incomplete rows that will be left out.
+  final int skipped;
+
+  /// People the file mentions who have no account here (accounts not restored).
+  final int missingPeople;
+  final List<String> missingNames;
+
+  /// Restaurant name in the file, if it had a custom one.
+  final String? brandName;
+
+  int count(String table) => counts[table] ?? 0;
+
+  static Map<String, int> _ints(Object? map) => {
+    for (final e in (map as Map? ?? const {}).entries) e.key.toString(): (e.value as num?)?.toInt() ?? 0,
+  };
+
+  factory DataRestoreResult.fromJson(Map<String, dynamic> json) {
+    final missing = json['missing_people'] as Map? ?? const {};
+    return DataRestoreResult(
+      counts: _ints(json['counts']),
+      skipped: _ints(json['skipped']).values.fold(0, (a, b) => a + b),
+      missingPeople: (missing['count'] as num?)?.toInt() ?? 0,
+      missingNames: [for (final n in missing['names'] as List? ?? const []) n.toString()],
+      brandName: json['branding']?.toString(),
+    );
+  }
+}

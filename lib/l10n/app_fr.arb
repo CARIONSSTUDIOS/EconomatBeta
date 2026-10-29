@@ -237,7 +237,6 @@
     "localBackup": "Sauvegarde locale",
     "exportLabel": "Exporter",
     "restoreLabel": "Restaurer",
-    "restoreUnavailable": "La restauration d'une sauvegarde n'est pas encore disponible dans l'application.",
     "exportDone": "Sauvegarde exportée.",
 
     "identitySection": "Identité",
@@ -367,5 +366,24 @@
     "@restoreAccountsInvalid": { "placeholders": { "n": { "type": "int" } } },
     "restoreAccountsDone": "{created} compte(s) restauré(s). Chaque personne choisit un nouveau mot de passe à sa connexion ; vous le confirmez ensuite dans Comptes.",
     "@restoreAccountsDone": { "placeholders": { "created": { "type": "int" } } },
-    "nextLabel": "Suivant"
+    "nextLabel": "Suivant",
+    "restoreDataLabel": "Restaurer les données",
+    "restoreDataMessage": "Confirmez avec votre mot de passe administrateur. La restauration ne fonctionne que sur un stock vide (après RESET) ; rien n'est modifié avant votre accord.",
+    "errorNotDataFile": "Ce fichier n'est pas un export des données.",
+    "errorStockNotEmpty": "La restauration ne fonctionne que sur un stock vide : faites RESET d'abord, puis restaurez les comptes, puis les données.",
+    "missingPeopleTitle": "Restaurer les comptes d'abord ?",
+    "missingPeopleMessage": "Cette sauvegarde mentionne {count} personne(s) qui n'ont pas de compte ici. Restaurez d'abord leurs comptes : leurs mouvements et livraisons resteront liés à elles. Sinon, l'historique garde seulement leur nom.",
+    "@missingPeopleMessage": { "placeholders": { "count": { "type": "int" } } },
+    "missingPeopleNames": "Par exemple : {names}.",
+    "@missingPeopleNames": { "placeholders": { "names": { "type": "String" } } },
+    "restoreAccountsFirst": "Restaurer les comptes d'abord",
+    "restoreAnyway": "Restaurer quand même",
+    "restoreDataPreviewTitle": "Restaurer les données ?",
+    "restoreDataPreview": "Seront restaurés : {categories} catégorie(s), {suppliers} fournisseur(s), {articles} article(s), {batches} lot(s), {movements} mouvement(s), {deliveries} livraison(s) et {alerts} alerte(s).",
+    "@restoreDataPreview": { "placeholders": { "categories": { "type": "int" }, "suppliers": { "type": "int" }, "articles": { "type": "int" }, "batches": { "type": "int" }, "movements": { "type": "int" }, "deliveries": { "type": "int" }, "alerts": { "type": "int" } } },
+    "restoreDataBranding": "Nom du restaurant : {name}.",
+    "@restoreDataBranding": { "placeholders": { "name": { "type": "String" } } },
+    "restoreDataSkipped": "{n} ligne(s) incomplète(s) seront ignorée(s).",
+    "@restoreDataSkipped": { "placeholders": { "n": { "type": "int" } } },
+    "restoreDataDone": "Données restaurées."
 }

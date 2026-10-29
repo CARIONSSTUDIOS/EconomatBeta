@@ -618,10 +618,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get restoreLabel => 'Restaurer';
 
   @override
-  String get restoreUnavailable =>
-      'La restauration d\'une sauvegarde n\'est pas encore disponible dans l\'application.';
-
-  @override
   String get exportDone => 'Sauvegarde exportée.';
 
   @override
@@ -994,4 +990,66 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get nextLabel => 'Suivant';
+
+  @override
+  String get restoreDataLabel => 'Restaurer les données';
+
+  @override
+  String get restoreDataMessage =>
+      'Confirmez avec votre mot de passe administrateur. La restauration ne fonctionne que sur un stock vide (après RESET) ; rien n\'est modifié avant votre accord.';
+
+  @override
+  String get errorNotDataFile => 'Ce fichier n\'est pas un export des données.';
+
+  @override
+  String get errorStockNotEmpty =>
+      'La restauration ne fonctionne que sur un stock vide : faites RESET d\'abord, puis restaurez les comptes, puis les données.';
+
+  @override
+  String get missingPeopleTitle => 'Restaurer les comptes d\'abord ?';
+
+  @override
+  String missingPeopleMessage(int count) {
+    return 'Cette sauvegarde mentionne $count personne(s) qui n\'ont pas de compte ici. Restaurez d\'abord leurs comptes : leurs mouvements et livraisons resteront liés à elles. Sinon, l\'historique garde seulement leur nom.';
+  }
+
+  @override
+  String missingPeopleNames(String names) {
+    return 'Par exemple : $names.';
+  }
+
+  @override
+  String get restoreAccountsFirst => 'Restaurer les comptes d\'abord';
+
+  @override
+  String get restoreAnyway => 'Restaurer quand même';
+
+  @override
+  String get restoreDataPreviewTitle => 'Restaurer les données ?';
+
+  @override
+  String restoreDataPreview(
+    int categories,
+    int suppliers,
+    int articles,
+    int batches,
+    int movements,
+    int deliveries,
+    int alerts,
+  ) {
+    return 'Seront restaurés : $categories catégorie(s), $suppliers fournisseur(s), $articles article(s), $batches lot(s), $movements mouvement(s), $deliveries livraison(s) et $alerts alerte(s).';
+  }
+
+  @override
+  String restoreDataBranding(String name) {
+    return 'Nom du restaurant : $name.';
+  }
+
+  @override
+  String restoreDataSkipped(int n) {
+    return '$n ligne(s) incomplète(s) seront ignorée(s).';
+  }
+
+  @override
+  String get restoreDataDone => 'Données restaurées.';
 }

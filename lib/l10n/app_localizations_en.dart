@@ -610,10 +610,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreLabel => 'Restore';
 
   @override
-  String get restoreUnavailable =>
-      'Restoring a backup is not available in the app yet.';
-
-  @override
   String get exportDone => 'Backup exported.';
 
   @override
@@ -980,4 +976,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextLabel => 'Next';
+
+  @override
+  String get restoreDataLabel => 'Restore data';
+
+  @override
+  String get restoreDataMessage =>
+      'Confirm with your administrator password. A restore only works on an empty stock (after RESET); nothing changes before you agree.';
+
+  @override
+  String get errorNotDataFile => 'This file isn\'t a data export.';
+
+  @override
+  String get errorStockNotEmpty =>
+      'A restore only works on an empty stock: run RESET first, then restore the accounts, then the data.';
+
+  @override
+  String get missingPeopleTitle => 'Restore the accounts first?';
+
+  @override
+  String missingPeopleMessage(int count) {
+    return 'This backup mentions $count person(s) with no account here. Restore their accounts first so their movements and deliveries stay linked to them. Otherwise the history only keeps their names.';
+  }
+
+  @override
+  String missingPeopleNames(String names) {
+    return 'For example: $names.';
+  }
+
+  @override
+  String get restoreAccountsFirst => 'Restore accounts first';
+
+  @override
+  String get restoreAnyway => 'Restore anyway';
+
+  @override
+  String get restoreDataPreviewTitle => 'Restore the data?';
+
+  @override
+  String restoreDataPreview(
+    int categories,
+    int suppliers,
+    int articles,
+    int batches,
+    int movements,
+    int deliveries,
+    int alerts,
+  ) {
+    return 'To be restored: $categories categories, $suppliers suppliers, $articles articles, $batches batches, $movements movements, $deliveries deliveries and $alerts alerts.';
+  }
+
+  @override
+  String restoreDataBranding(String name) {
+    return 'Restaurant name: $name.';
+  }
+
+  @override
+  String restoreDataSkipped(int n) {
+    return '$n incomplete line(s) will be skipped.';
+  }
+
+  @override
+  String get restoreDataDone => 'Data restored.';
 }
