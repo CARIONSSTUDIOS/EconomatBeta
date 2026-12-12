@@ -1,0 +1,7 @@
+# The lines of /etc/postgresql/18/main/pg_hba.conf that matter (Debian or
+# Ubuntu). The postgres superuser signs in as the Linux user postgres; every
+# Kovo role with its password, over the local socket only. Then:
+#   sudo systemctl reload postgresql
+# TYPE  DATABASE  USER      ADDRESS  METHOD
+local   all       postgres           peer
+local   all       all                scram-sha-256

@@ -1,0 +1,51 @@
+# One restaurant server; %i is its address (e.g. lecarre). kovoctl install
+# enables it. Goes to /etc/systemd/system/ (every file of this folder does).
+[Unit]
+Description=Kovo restaurant server (%i)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=kovo-%i
+Group=kovo-%i
+SupplementaryGroups=kovo
+EnvironmentFile=/etc/kovo/platform.env
+EnvironmentFile=/etc/kovo/restaurants/%i.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/srv/kovo/current/server
+# Only Caddy talks to it, on this machine.
+ExecStart=/srv/kovo/current/venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:${KOVO_PORT} --workers ${KOVO_WORKERS} --timeout 30 --graceful-timeout 20 \
+    --max-requests 2000 --max-requests-jitter 200
+Restart=on-failure
+RestartSec=3
+
+# It reads its code and talks to PostgreSQL. It writes nowhere.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0077
+MemoryMax=512M
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

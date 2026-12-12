@@ -1,0 +1,24 @@
+{% extends "console/base.html" %}
+{% block content %}
+<h1>Restaurants</h1>
+<p><a href="/restaurants/new/">Register a restaurant</a></p>
+<section class="table">
+  <table>
+    <thead><tr><th>Name</th><th>Address</th><th>Status</th><th>Owner</th><th>Server version</th><th>Last check</th></tr></thead>
+    <tbody>
+    {% for r in restaurants %}
+      <tr>
+        <td><a href="/restaurants/{{ r.pk }}/">{{ r.name }}</a></td>
+        <td>{{ r.host }}</td>
+        <td><span class="badge {{ r.status }}">{{ r.get_status_display }}</span></td>
+        <td>{{ r.owner_name }}{% if r.owner_status %} <span class="muted">({{ r.owner_status }})</span>{% endif %}</td>
+        <td>{{ r.server_version|default:"—" }}{% if r.migrations_pending %} <span class="error">migrations pending</span>{% endif %}</td>
+        <td>{% if r.last_check_at %}{{ r.last_check_at|date:"Y-m-d H:i" }} {% if r.last_check_ok %}ok{% else %}<span class="error">failed</span>{% endif %}{% else %}—{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="muted">No restaurant yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

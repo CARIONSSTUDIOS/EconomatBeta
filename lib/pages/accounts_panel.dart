@@ -1,5 +1,6 @@
 import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
+import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/permission_labels.dart';
@@ -22,6 +23,7 @@ Future<bool> _confirmDialog(
       required String title,
       required String message,
       required String confirmLabel,
+      bool danger = true,
     }
     ) async {
   final t = AppLocalizations.of(context)!;
@@ -34,7 +36,7 @@ Future<bool> _confirmDialog(
       actions: [
         TextButton(style: ghostButtonStyle(), onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(t.cancel.toUpperCase())),
         OutlinedButton(
-          style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger),
+          style: danger ? hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger) : hoverFillStyle(),
           onPressed: () => Navigator.of(dialogContext).pop(true),
           child: Text(confirmLabel.toUpperCase()),
         ),
@@ -91,6 +93,11 @@ class _AccountsPanelState extends State<_AccountsPanel> {
     pendingAccountsNotifier.value = users!.where((u) => u.awaitsAdmin).length;
   }
 
+  Future<void> _createAccount() async {
+    final created = await showDialog<ManagedUser>(context: context, builder: (_) => const _NewAccountDialog());
+    if (created != null && mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -111,15 +118,25 @@ class _AccountsPanelState extends State<_AccountsPanel> {
           ]),
         ),
       );
-    } else if (users!.isEmpty) {
-      body = Center(child: Text(t.noAccounts, style: TextStyle(color: kMuted)));
     } else {
       body = ListView.separated(
         padding: SidePanel.bodyPadding,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemCount: users!.length,
+        // The first line is the "New account" button.
+        itemCount: users!.length + 1,
         itemBuilder: (_, i) {
-          final u = users![i];
+          if (i == 0) {
+            return Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                style: hoverFillStyle(),
+                onPressed: _createAccount,
+                icon: const Icon(Icons.person_add_alt_outlined, size: 14),
+                label: Text(t.newAccount.toUpperCase()),
+              ),
+            );
+          }
+          final u = users![i - 1];
           return _AccountRow(
             key: ValueKey(u.id),
             user: u,
@@ -200,30 +217,33 @@ class _AccountRowState extends State<_AccountRow> {
     setState(() {
       selectedRole = newRole;
       // Changing roles resets permissions to the new role's defaults
-      // (this matches the observed behavior: Agent -> Manager
-      // automatically re-enables the 8 default permissions; it is not a merge).
+      // (Agent -> Manager enables the manager's defaults; it is not a merge).
       customPermissions = Set.from(kRoleDefaultPermissions[newRole] ?? const []);
     });
     _persist();
   }
 
   void _onPermissionToggled(String key) {
+    if (!canToggleRight(customPermissions, key)) return;
     setState(() {
-      if (!customPermissions.add(key)) customPermissions.remove(key);
+      if (!customPermissions.add(key)) {
+        customPermissions.remove(key);
+      } else if (key == 'validate_deliveries') {
+        customPermissions.add('view_prices');
+      }
     });
     _persist();
   }
 
-  /// Same payloads as the web (stock-service.ts updateUserStatus): `is_active`
-  /// travels with the status, because login and the token check read it.
+  /// The server only allows some moves (accounts/views.py, _TRANSITIONS): the
+  /// buttons below offer exactly those.
   Future<void> _setStatus(String status) async {
     setState(() {
       isBusy = true;
       rowError = null;
     });
     try {
-      // to_restore: not disabled, only waiting for its owner's new password.
-      final updated = await ApiService.updateUser(widget.user.id, status: status, isActive: status != 'disabled' && status != 'rejected');
+      final updated = await ApiService.updateUser(widget.user.id, status: status);
       if (!mounted) return;
       setState(() => isBusy = false);
       widget.onUpdated(updated);
@@ -236,16 +256,32 @@ class _AccountRowState extends State<_AccountRow> {
     }
   }
 
-  /// A restored account that never got a password can't be made active: its
-  /// owner first chooses one at login (to_restore), then you confirm it.
+  /// An account that never got a password can't be made active: its owner
+  /// first chooses one at login (to_restore), then you confirm it.
   String get _activeOrNewPassword => widget.user.hasPassword ? 'active' : 'to_restore';
 
-  Future<void> _approve() => _setStatus(_activeOrNewPassword);
+  Future<void> _approve() => _setStatus('active');
 
   Future<void> _toggleActive() => _setStatus(widget.user.status == 'disabled' ? _activeOrNewPassword : 'disabled');
 
-  /// Restored account whose owner chose a password that isn't really theirs
-  /// (or someone else's): erased, the real person chooses again.
+  /// Whoever chose the password gets the account, so the admin is asked to
+  /// check it really was this person.
+  Future<void> _confirmIdentity() async {
+    final t = AppLocalizations.of(context)!;
+    final u = widget.user;
+    final confirmed = await _confirmDialog(
+      context,
+      title: t.confirmIdentityTitle,
+      message: u.role == 'admin' ? t.confirmIdentityAdminMessage(u.name) : t.confirmIdentityMessage(u.name),
+      confirmLabel: t.confirmIdentityLabel,
+      danger: false,
+    );
+    if (!confirmed) return;
+    await _setStatus('active');
+  }
+
+  /// The chosen password isn't really theirs: erased, the real person chooses
+  /// again.
   Future<void> _refuseRestored() async {
     final t = AppLocalizations.of(context)!;
     final confirmed = await _confirmDialog(context, title: t.refuseRestoredTitle, message: t.refuseRestoredMessage(widget.user.name), confirmLabel: t.refuseLabel);
@@ -253,8 +289,9 @@ class _AccountRowState extends State<_AccountRow> {
     await _setStatus('to_restore');
   }
 
-  /// Forgotten password: erases it and closes the session; the person
-  /// chooses a new one at sign-in, then you confirm it here.
+  /// Forgotten password (or a refused request reconsidered): erases the
+  /// password and closes the session; the person chooses a new one at sign-in,
+  /// then you confirm it here.
   Future<void> _askNewPassword() async {
     final t = AppLocalizations.of(context)!;
     final confirmed = await _confirmDialog(context, title: t.askNewPasswordTitle, message: t.askNewPasswordMessage(widget.user.name), confirmLabel: t.askNewPasswordLabel);
@@ -262,8 +299,8 @@ class _AccountRowState extends State<_AccountRow> {
     await _setStatus('to_restore');
   }
 
-  /// Web parity: a refused request is kept as "rejected" (not deleted), so the
-  /// person gets "Account refused" at login instead of being able to re-apply.
+  /// A refused request is kept as "rejected" (not deleted), so the person gets
+  /// "Account refused" at login instead of being able to apply again.
   Future<void> _refuse() async {
     final t = AppLocalizations.of(context)!;
     final confirmed = await _confirmDialog(context, title: t.refuseAccountTitle, message: t.refuseAccountMessage(widget.user.name), confirmLabel: t.refuseLabel);
@@ -301,11 +338,12 @@ class _AccountRowState extends State<_AccountRow> {
     final t = AppLocalizations.of(context)!;
     final u = widget.user;
     final isPending = u.status == 'pending';
-    // A refused request can be reconsidered: it gets "Approve" instead of
-    // "Disable" (it was never active).
+    // A refused request can be reconsidered through "New password" (the
+    // server doesn't allow going straight to active).
     final isRejected = u.status == 'rejected';
     final isDisabled = u.status == 'disabled';
-    // Accounts restore: no password yet / new password to confirm.
+    final isActive = u.status == 'active';
+    // No password yet / chosen password to confirm.
     final isToRestore = u.status == 'to_restore';
     final isRestored = u.status == 'restored';
     // Web parity: admin accounts keep full access; their status and role
@@ -320,20 +358,29 @@ class _AccountRowState extends State<_AccountRow> {
       decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          UserAvatar(photoUrl: u.photoUrl, initials: initialsOf(u.name), size: 40),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.7)),
-              const SizedBox(height: 2),
-              Text(u.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.8, color: kMuted)),
-            ]),
-          ),
-          const SizedBox(width: 12),
+        LayoutBuilder(builder: (context, constraints) {
           // Web: pending = ink chip (status-low), others = quiet chip.
-          AppChip(statusLabel(t, u.status), strong: u.awaitsAdmin),
-        ]),
+          final chip = AppChip(statusLabel(t, u.status), strong: u.awaitsAdmin);
+          // The two password statuses are too long to sit beside a name on a
+          // phone: they go under it.
+          final chipBelow = (isToRestore || isRestored) && constraints.maxWidth < 420;
+          return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            UserAvatar(userId: u.id, photoEtag: u.photoEtag, initials: initialsOf(u.name), size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(u.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.7)),
+                const SizedBox(height: 2),
+                Text(u.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.8, color: kMuted)),
+                if (chipBelow) ...[const SizedBox(height: 8), chip],
+              ]),
+            ),
+            if (!chipBelow) ...[
+              const SizedBox(width: 12),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 210), child: chip),
+            ],
+          ]);
+        }),
         if (isRestored && u.passwordSetAt != null) ...[
           const SizedBox(height: 10),
           Text(t.passwordChosenAt(DateFormat.yMMMd(t.localeName).add_Hm().format(u.passwordSetAt!)),
@@ -361,18 +408,16 @@ class _AccountRowState extends State<_AccountRow> {
                 FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.approveLabel.toUpperCase())),
                 OutlinedButton(style: danger, onPressed: isBusy ? null : _refuse, child: Text(t.refuseLabel.toUpperCase())),
               ] else if (isRestored) ...[
-                // Also for restored admins: someone has to confirm them.
-                FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.confirmIdentityLabel.toUpperCase())),
+                // Also for admins: someone has to confirm them.
+                FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _confirmIdentity, child: Text(t.confirmIdentityLabel.toUpperCase())),
                 OutlinedButton(style: danger, onPressed: isBusy ? null : _refuseRestored, child: Text(t.refuseLabel.toUpperCase())),
-              ] else if (isRejected)
-                FilledButton(style: solidButtonStyle(), onPressed: isBusy ? null : _approve, child: Text(t.approveLabel.toUpperCase()))
-              else if (!isToRestore)
-                  OutlinedButton(
-                    style: hoverFillStyle(),
-                    onPressed: (isBusy || widget.isSelf || isAdminRow) ? null : _toggleActive,
-                    child: Text((isDisabled ? t.reactivateLabel : t.disableLabel).toUpperCase()),
-                  ),
-              if (u.status == 'active' && !widget.isSelf)
+              ] else if (isActive || isDisabled)
+                OutlinedButton(
+                  style: hoverFillStyle(),
+                  onPressed: (isBusy || widget.isSelf || (isAdminRow && isActive)) ? null : _toggleActive,
+                  child: Text((isDisabled ? t.reactivateLabel : t.disableLabel).toUpperCase()),
+                ),
+              if ((isActive && !widget.isSelf) || isRejected)
                 OutlinedButton(
                   style: hoverFillStyle(),
                   onPressed: isBusy ? null : _askNewPassword,
@@ -453,8 +498,17 @@ class _RightsEditor extends StatelessWidget {
         FieldLabel(t.customPermissions),
         if (isAdminRole)
           Text(t.adminFullAccessNote, style: TextStyle(fontSize: 11.5, color: kMuted))
-        else
+        else ...[
           _PermissionGrid(selected: permissions, enabled: !isBusy, onToggled: onPermissionToggled),
+          if (permissions.length == 1) ...[
+            const SizedBox(height: 8),
+            Text(t.lastRightNote, style: TextStyle(fontSize: 11.5, color: kMuted, height: 1.5)),
+          ],
+          if (permissions.contains('validate_deliveries')) ...[
+            const SizedBox(height: 8),
+            Text(t.pricesImpliedNote, style: TextStyle(fontSize: 11.5, color: kMuted, height: 1.5)),
+          ],
+        ],
       ]);
       if (wide) {
         return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -466,6 +520,17 @@ class _RightsEditor extends StatelessWidget {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [roleField, const SizedBox(height: 12), permsField]);
     });
   }
+}
+
+/// Whether the admin may tick or untick [key], given the ticked rights.
+/// - The last one stays: the server reads an empty list as "the role's
+///   defaults", so unticking everything would give rights back.
+/// - `view_prices` stays while `validate_deliveries` is ticked: the server
+///   adds it anyway.
+bool canToggleRight(Set<String> selected, String key) {
+  if (!selected.contains(key)) return true;
+  if (selected.length == 1) return false;
+  return !(key == 'view_prices' && selected.contains('validate_deliveries'));
 }
 
 /// Web permission toggles: 36 px bordered buttons, ink when on, 2 columns from 640 px.
@@ -489,8 +554,9 @@ class _PermissionGrid extends StatelessWidget {
   Widget _chip(BuildContext context, String key) {
     final t = AppLocalizations.of(context)!;
     final checked = selected.contains(key);
+    final locked = !canToggleRight(selected, key);
     return InkWell(
-      onTap: enabled ? () => onToggled(key) : null,
+      onTap: enabled && !locked ? () => onToggled(key) : null,
       child: Opacity(
         opacity: enabled ? 1 : 0.5,
         child: Container(
@@ -502,10 +568,112 @@ class _PermissionGrid extends StatelessWidget {
               child: Text(permissionLabel(t, key), maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11.2, color: checked ? kOnInk : kInkSoft)),
             ),
-            if (checked) Icon(Icons.check, size: 13, color: kOnInk),
+            if (checked) Icon(locked ? Icons.lock_outline : Icons.check, size: 13, color: kOnInk),
           ]),
         ),
       ),
+    );
+  }
+}
+/// New account, without a password: its owner chooses it at their first
+/// sign-in, then an admin confirms it here.
+class _NewAccountDialog extends StatefulWidget {
+  const _NewAccountDialog();
+  @override
+  State<_NewAccountDialog> createState() => _NewAccountDialogState();
+}
+
+class _NewAccountDialogState extends State<_NewAccountDialog> {
+  final nameCtrl = TextEditingController();
+  final emailCtrl = TextEditingController();
+  String role = 'cook';
+  bool isSaving = false;
+  Object? error;
+
+  @override
+  void dispose() {
+    nameCtrl.dispose();
+    emailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    if (isSaving) return;
+    final name = nameCtrl.text.trim();
+    final email = emailCtrl.text.trim();
+    if (name.isEmpty || email.isEmpty) {
+      setState(() => error = const ApiException(ApiError.emptyFields));
+      return;
+    }
+    setState(() {
+      isSaving = true;
+      error = null;
+    });
+    try {
+      final created = await ApiService.createUser(name: name, email: email, role: role);
+      if (!mounted) return;
+      Navigator.of(context).pop(created);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isSaving = false;
+        error = e;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return AlertDialog(
+      shape: const RoundedRectangleBorder(),
+      title: Text(t.newAccount),
+      scrollable: true,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(t.newAccountNote, style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
+          const SizedBox(height: 16),
+          FieldLabel(t.name),
+          TextField(controller: nameCtrl, enabled: !isSaving, autofocus: true, textInputAction: TextInputAction.next),
+          const SizedBox(height: 12),
+          FieldLabel(t.email),
+          TextField(
+            controller: emailCtrl,
+            enabled: !isSaving,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            onSubmitted: (_) => _create(),
+          ),
+          const SizedBox(height: 12),
+          FieldLabel(t.role),
+          DropdownButtonFormField<String>(
+            initialValue: role,
+            isExpanded: true,
+            decoration: const InputDecoration(),
+            items: [
+              for (final r in _RightsEditor._roleOptions) DropdownMenuItem(value: r, child: Text(roleLabel(t, r))),
+            ],
+            onChanged: isSaving ? null : (v) => setState(() => role = v ?? role),
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            Text(t.apiError(error!), style: TextStyle(fontSize: 12.5, color: kDanger)),
+          ],
+        ]),
+      ),
+      actions: [
+        TextButton(
+          style: ghostButtonStyle(),
+          onPressed: isSaving ? null : () => Navigator.of(context).pop(),
+          child: Text(t.cancel.toUpperCase()),
+        ),
+        FilledButton(
+          style: solidButtonStyle(),
+          onPressed: isSaving ? null : _create,
+          child: Text(t.create.toUpperCase()),
+        ),
+      ],
     );
   }
 }

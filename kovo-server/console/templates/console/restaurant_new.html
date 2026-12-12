@@ -1,0 +1,26 @@
+{% extends "console/base.html" %}
+{% block title %}Register a restaurant · Kovo console{% endblock %}
+{% block content %}
+<h1>Register a restaurant</h1>
+<p class="muted">Nothing is created on the server until you run <code>kovoctl install</code>. The owner must have signed the service agreement first.</p>
+<form method="post" enctype="multipart/form-data" action="/restaurants/new/">
+  {% csrf_token %}
+  <section>
+    <h2>The restaurant</h2>
+    {% include "console/field.html" with field=form.name %}
+    {% include "console/field.html" with field=form.slug %}
+    {% include "console/field.html" with field=form.time_zone %}
+    {% include "console/field.html" with field=form.owner_name %}
+    {% include "console/field.html" with field=form.owner_email %}
+  </section>
+  <section>
+    <h2>The signed agreement</h2>
+    {% include "console/field.html" with field=form.agreement_version %}
+    {% include "console/field.html" with field=form.signed_by %}
+    {% include "console/field.html" with field=form.signed_on %}
+    {% include "console/field.html" with field=form.signed_copy %}
+  </section>
+  {{ form.non_field_errors }}
+  <p><button type="submit">Register</button></p>
+</form>
+{% endblock %}

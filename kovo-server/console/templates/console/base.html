@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>{% block title %}Kovo console{% endblock %}</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f5f4f0; --fg: #1d1c1a; --muted: #67645c; --card: #ffffff;
+          --line: #dad7cf; --accent: #1d6b58; --on-accent: #ffffff; --ok: #1d6b58; --warn: #8a5a00;
+          --error: #a8261d; --code: #efede7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151514; --fg: #ebe9e4; --muted: #a39f96; --card: #1f1e1c; --line: #3a3833;
+            --accent: #5bbfa3; --on-accent: #0d2a22; --ok: #5bbfa3; --warn: #e3b35c; --error: #f0b6b1;
+            --code: #2a2926; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 12px 16px;
+           border-bottom: 1px solid var(--line); background: var(--card); }
+  header strong { margin-right: auto; }
+  header a { color: inherit; }
+  main { max-width: 1040px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.4rem; margin: 8px 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  section { margin: 16px 0; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .muted { color: var(--muted); }
+  .table { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); }
+  code, .key { font-family: ui-monospace, Menlo, monospace; background: var(--code); padding: 2px 6px; border-radius: 5px; }
+  .key { display: inline-block; font-size: 1.4rem; letter-spacing: .04em; padding: 8px 12px; word-break: break-all; }
+  .qr svg { display: block; background: #fff; border-radius: 6px; }
+  .badge { display: inline-block; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: .85rem; }
+  .badge.active, .badge.usable { color: var(--ok); border-color: currentColor; }
+  .badge.suspended, .badge.provisioned, .badge.registered { color: var(--warn); border-color: currentColor; }
+  .badge.closed, .badge.deleted, .badge.revoked, .badge.expired { color: var(--muted); }
+  .step { padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--code); border-radius: 6px; }
+  .messages p { margin: 8px 0; padding: 8px 12px; border-radius: 6px; border: 1px solid currentColor; }
+  .messages .success { color: var(--ok); }
+  .messages .error, .error { color: var(--error); }
+  form.inline { display: inline; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  input, select { width: 100%; max-width: 420px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px;
+                  background: transparent; color: inherit; font: inherit; }
+  .help { display: block; color: var(--muted); font-size: .85rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .row > div { flex: 1 1 180px; }
+  button { padding: 7px 14px; border: 1px solid var(--accent); border-radius: 7px; background: var(--accent);
+           color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button.danger { background: transparent; color: var(--error); border-color: var(--error); }
+  ul.errorlist { margin: 4px 0; padding-left: 18px; color: var(--error); }
+</style>
+</head>
+<body>
+{% if request.user.is_authenticated %}
+<header>
+  <strong>Kovo console</strong>
+  <a href="/">Restaurants</a>
+  <a href="/events/">Events</a>
+  <span class="muted">{{ request.user.name }}</span>
+  <form class="inline" method="post" action="/logout/">{% csrf_token %}<button class="secondary" type="submit">Sign out</button></form>
+</header>
+{% endif %}
+<main>
+  {% if messages %}<div class="messages">{% for message in messages %}<p class="{{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

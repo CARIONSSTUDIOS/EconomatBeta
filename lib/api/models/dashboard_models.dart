@@ -1,143 +1,170 @@
+import 'package:economat/api/models/settings_models.dart';
+import 'package:economat/api/restaurant.dart';
 import 'package:economat/api/session.dart';
-import 'package:economat/api/stock_rules.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
+/// A product with its stock (computed by the server from its open lots).
 class Article {
-  const Article ({
-    required this.id, required this.name, required this.categoryId,
-    required this.unit, required this.stockQuantity, required this.minThreshold,
-    required this.shelfLifeDays,
+  const Article({
+    required this.id, required this.name, required this.categoryId, required this.unit,
+    required this.quantity, required this.minThreshold, required this.status,
   });
 
   final int id;
   final String name;
   final int categoryId;
   final String unit;
-  final int stockQuantity;
+  final int quantity;
   final int minThreshold;
-  final int shelfLifeDays;
+  final String status; // critical | expired | expiring_soon | low_stock | stable
 
   factory Article.fromJson(Map<String, dynamic> j) => Article(
     id: j['id'] as int,
     name: j['name']?.toString() ?? '',
     categoryId: j['category'] as int,
     unit: j['unit']?.toString() ?? '',
-    stockQuantity: j['stock_quantity'] as int? ?? 0,
-    minThreshold: j['min_threshold'] as int? ?? 0,
-    shelfLifeDays: j['shelf_life_days'] as int? ?? 7,
+    quantity: (j['quantity'] as num?)?.toInt() ?? 0,
+    minThreshold: (j['min_threshold'] as num?)?.toInt() ?? 0,
+    status: j['status']?.toString() ?? 'stable',
   );
 }
 
-/// Category + the rules the alert engine needs (stock_rules.dart).
-class Category {
-  const Category({
-    required this.id, required this.name, required this.mode,
-    required this.criticalThreshold, required this.soonExpiresDays,
-    this.autoExpirationDays,
+/// GET /api/stock/summary/: the dashboard's counts, in one small answer.
+class StockSummary {
+  const StockSummary({
+    required this.today, required this.products, required this.byStatus,
+    required this.expiringToday, required this.expiringTomorrow,
+    required this.unreadAlerts, required this.needsAttention,
   });
-  final int id;
-  final String name;
-  final String mode; // 'standard' | 'fefo' | 'multi_lots'
-  final int criticalThreshold;
-  final int soonExpiresDays;
-  final int? autoExpirationDays;
 
-  factory Category.fromJson(Map<String, dynamic> j) => Category(
-    id: j['id'] as int,
-    name: j['name']?.toString() ?? '',
-    mode: j['mode']?.toString() ?? 'standard',
-    criticalThreshold: (j['critical_threshold'] as num?)?.toInt() ?? 0,
-    soonExpiresDays: (j['soon_expires_days'] as num?)?.toInt() ?? 0,
-    autoExpirationDays: (j['auto_expiration_days'] as num?)?.toInt(),
+  final DateTime today;
+  final int products;
+  final Map<String, int> byStatus;
+  final int expiringToday;
+  final int expiringTomorrow;
+  final int unreadAlerts;
+  final List<Article> needsAttention;
+
+  int status(String name) => byStatus[name] ?? 0;
+
+  factory StockSummary.fromJson(Map<String, dynamic> j) => StockSummary(
+    today: parseCivilDate(j['today'])!,
+    products: (j['products'] as num?)?.toInt() ?? 0,
+    byStatus: {
+      for (final e in (j['by_status'] as Map? ?? const {}).entries) e.key.toString(): (e.value as num).toInt(),
+    },
+    expiringToday: (j['expiring_today'] as num?)?.toInt() ?? 0,
+    expiringTomorrow: (j['expiring_tomorrow'] as num?)?.toInt() ?? 0,
+    unreadAlerts: (j['unread_alerts'] as num?)?.toInt() ?? 0,
+    needsAttention: [
+      for (final a in j['needs_attention'] as List? ?? const []) Article.fromJson(a as Map<String, dynamic>),
+    ],
   );
 }
 
-/// "YYYY-MM-DD" (a datetime string is cut to its date). null if unreadable.
-DateTime? _parseCivilDate(String? s) {
-  if (s == null || s.length < 10) return null;
-  final p = s.substring(0, 10).split('-');
-  if (p.length != 3) return null;
-  final y = int.tryParse(p[0]), m = int.tryParse(p[1]), d = int.tryParse(p[2]);
-  if (y == null || m == null || d == null) return null;
-  return DateTime(y, m, d);
-}
+enum AlertKind { criticalStock, lowStock, expired, expiringSoon, priceChange }
 
-class Batch {
-  const Batch ({
-    required this.id, required this.articleId, required this.quantity,
-    required this.code, required this.expiryDate, required this.receivedAt,
+/// Most urgent first, as the server sorts them.
+enum AlertPriority { blocking, urgent, attention, suggestion }
+
+const _alertKinds = {
+  'critical_stock': AlertKind.criticalStock,
+  'low_stock': AlertKind.lowStock,
+  'expired': AlertKind.expired,
+  'expiring_soon': AlertKind.expiringSoon,
+  'price_change': AlertKind.priceChange,
+};
+
+/// An alert as the server keeps it. It sends no text: the app writes it from
+/// [kind] + [params], in its own language.
+class StockAlert {
+  const StockAlert({
+    required this.id, required this.kind, required this.priority,
+    required this.articleId, required this.articleName, required this.params, required this.read,
+    this.lotCode, this.lotExpiry,
   });
 
   final int id;
+  final AlertKind kind;
+  final AlertPriority priority;
   final int articleId;
-  final int quantity;
-  final String? code;
-  final DateTime? expiryDate;
-  final DateTime receivedAt;
+  final String articleName;
+  final String? lotCode;
+  final DateTime? lotExpiry;
+  final Map<String, dynamic> params;
+  final bool read;
 
-  /// Same fallback as the web (mapBatchToLot): printed QR labels use it.
-  String get displayCode => (code == null || code!.isEmpty) ? 'LC-$id' : code!;
+  /// Portions concerned: the lot's for an expiry alert, the product's for a
+  /// stock alert. null for a price suggestion.
+  int? get quantity => (params['quantity'] as num?)?.toInt();
 
-  factory Batch.fromJson(Map<String, dynamic> j) => Batch(
-    id: j['id'] as int,
-    articleId: j['article'] as int,
-    quantity: j['quantity'] as int? ?? 0,
-    code: j['code']?.toString(),
-    expiryDate: _parseCivilDate(j['expiry_date']?.toString()),
-    receivedAt: _parseCivilDate(j['received_at']?.toString()) ?? DateTime.now(),
+  StockAlert asRead() => StockAlert(
+    id: id, kind: kind, priority: priority, articleId: articleId, articleName: articleName,
+    lotCode: lotCode, lotExpiry: lotExpiry, params: params, read: true,
   );
+
+  /// Throws on a kind this version doesn't know: the row is then skipped.
+  factory StockAlert.fromJson(Map<String, dynamic> j) {
+    final article = j['article'] as Map<String, dynamic>;
+    final lot = j['lot'] as Map<String, dynamic>?;
+    return StockAlert(
+      id: j['id'] as int,
+      kind: _alertKinds[j['kind']]!,
+      priority: AlertPriority.values.byName(j['priority'] as String),
+      articleId: article['id'] as int,
+      articleName: article['name']?.toString() ?? '',
+      lotCode: lot?['code']?.toString(),
+      lotExpiry: parseCivilDate(lot?['expiry_date']),
+      params: j['params'] as Map<String, dynamic>? ?? const {},
+      read: j['read'] == true,
+    );
+  }
 }
 
+/// Latest alerts. The bell badge listens to it and counts the unread ones;
+/// refreshed by the dashboard poll and by the alerts panel.
+final alertsNotifier = ValueNotifier<List<StockAlert>>(const []);
+
+/// A history line (GET /api/movements/, needs `view_history`).
 class MovementItem {
-  const MovementItem ({
-    required this.id, required this.articleId, required this.type,
-    required this.quantity, required this.createdAt,
+  const MovementItem({
+    required this.id, required this.articleId, required this.articleName,
+    required this.type, required this.quantity, required this.createdAt,
   });
 
   final int id;
   final int articleId;
-  final String type; // entry | kitchen_exit | loss | deletion | activation | correction
+  final String articleName;
+  final String type; // entry | kitchen_exit | loss | deletion | correction
   final int quantity;
   final DateTime createdAt;
 
   factory MovementItem.fromJson(Map<String, dynamic> j) => MovementItem(
     id: j['id'] as int,
     articleId: j['article'] as int,
+    articleName: j['article_name']?.toString() ?? '',
     type: j['type']?.toString() ?? '',
-    quantity: j['quantity'] as int? ?? 0,
+    quantity: (j['quantity'] as num?)?.toInt() ?? 0,
     createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
   );
 }
 
 class DeliveryItem {
-  const DeliveryItem ({
-    required this.id, required this.status, required this.createdAt,
-    required this.deliveredAt, required this.lineCount,
-  });
+  const DeliveryItem({required this.id, required this.lotCount});
 
   final int id;
-  final String status;
-  final DateTime createdAt;
-  final DateTime? deliveredAt;
 
-  /// One line = one batch created (web: "N lots créés").
-  final int lineCount;
+  /// One line = one lot created.
+  final int lotCount;
 
   factory DeliveryItem.fromJson(Map<String, dynamic> j) => DeliveryItem(
     id: j['id'] as int,
-    status: j['status']?.toString() ?? '',
-    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
-    deliveredAt: _parseCivilDate(j['delivered_at']?.toString()),
-    lineCount: (j['lines'] as List?)?.length ?? 0,
+    lotCount: (j['lots'] as List?)?.length ?? 0,
   );
 }
 
-bool _isToday(DateTime d) {
-  final now = DateTime.now();
-  return d.year == now.year && d.month == now.month && d.day == now.day;
-}
-
 class ActivityItem {
-  const ActivityItem ({required this.type, required this.detail, required this.time});
+  const ActivityItem({required this.type, required this.detail, required this.time});
 
   final String type;
   final String detail;
@@ -145,7 +172,7 @@ class ActivityItem {
 }
 
 class CategoryStat {
-  const CategoryStat ({required this.name, required this.mode, required this.articleCount, this.autoExpirationDays});
+  const CategoryStat({required this.name, required this.mode, required this.articleCount, this.autoExpirationDays});
 
   final String name;
   final String mode;
@@ -158,98 +185,98 @@ enum ScanMode { available, restricted }
 enum AccountsStatus { upToDate, actionNeeded, unknown }
 
 class DashboardData {
-  const DashboardData ({
-    required this.alerts,
-    required this.stockAlertCount, required this.urgentAlertCount,
-    required this.deliveriesToday, required this.lotsCreatedToday,
-    required this.scansToday, required this.activationsToday, required this.outboundUnitsToday,
+  const DashboardData({
+    required this.summary, required this.alerts,
+    required this.deliveries, required this.exits,
     required this.stockCoverage, required this.accountsStatus, required this.scanMode,
     required this.recentActivity, required this.categoryStats,
+    this.priorityAlert, this.priorityArticle,
   });
 
-  /// Same list as the alerts panel and the bell badge (web: generateStockAlerts).
+  final StockSummary summary;
+
+  /// Same list as the alerts panel and the bell badge.
   final List<StockAlert> alerts;
-  final int stockAlertCount;   // critical + low stock (web: "Alertes seuil")
-  final int urgentAlertCount;  // urgent + blocking, any kind
-  final int deliveriesToday;
-  final int lotsCreatedToday;
-  final int scansToday;        // activations + exits (web: Activation + Sortie)
-  final int activationsToday;
-  final int outboundUnitsToday;
+
+  /// Today's deliveries; null without the `validate_deliveries` right.
+  final List<DeliveryItem>? deliveries;
+
+  /// Today's kitchen exits and losses; null without the `view_history` right.
+  final List<MovementItem>? exits;
+
   final StockCoverage stockCoverage;
   final AccountsStatus accountsStatus;
   final ScanMode scanMode;
-  final List<ActivityItem> recentActivity;
+
+  /// null without the `view_history` right.
+  final List<ActivityItem>? recentActivity;
   final List<CategoryStat> categoryStats;
 
-  StockAlert? get topPriority => alerts.isEmpty ? null : alerts.first;
+  /// The most urgent alert, and its product.
+  final StockAlert? priorityAlert;
+  final Article? priorityArticle;
 
-  factory DashboardData.build ({
+  int get stockAlertCount => summary.status('critical') + summary.status('low_stock');
+  int get urgentAlertCount =>
+      alerts.where((a) => a.priority == AlertPriority.blocking || a.priority == AlertPriority.urgent).length;
+  int get lotsCreatedToday => (deliveries ?? const []).fold(0, (sum, d) => sum + d.lotCount);
+  int get lossesToday => (exits ?? const []).where((m) => m.type == 'loss').length;
+  int get unitsOutToday => (exits ?? const []).fold(0, (sum, m) => sum + m.quantity.abs());
+
+  /// The alert the "operational priority" card is about.
+  static StockAlert? priorityOf(List<StockAlert> alerts) {
+    for (final a in alerts) {
+      if (a.priority != AlertPriority.suggestion) return a;
+    }
+    return null;
+  }
+
+  factory DashboardData.build({
     required CurrentUser user,
+    required StockSummary summary,
+    required List<StockAlert> alerts,
+    required List<CategoryRules> categories,
     required List<Article> articles,
-    required List<Category> categories,
-    required List<Batch> batches,
-    required List<MovementItem> movements,
-    required List<DeliveryItem> deliveries,
+    required List<MovementItem>? recent,
+    required List<MovementItem>? exits,
+    required List<DeliveryItem>? deliveries,
     required int pendingAccounts,
+    Article? priorityArticle,
   }) {
-    final articleById = { for (final a in articles) a.id: a };
-
-    final alerts = generateStockAlerts(articles: articles, batches: batches, categories: categories);
-    final stockAlerts = alerts.where((a) => a.kind == AlertKind.criticalStock || a.kind == AlertKind.lowStock).length;
-    final urgentAlerts = alerts.where((a) => a.priority != AlertPriority.attention).length;
-
-    final todaysDeliveries = deliveries.where((d) => _isToday(d.deliveredAt ?? d.createdAt)).toList();
-    final lotsCreated = todaysDeliveries.fold<int>(0, (sum, d) => sum + d.lineCount);
-
-    // Web maps kitchen_exit AND loss to "Sortie".
-    bool isExit(MovementItem m) => m.type == 'kitchen_exit' || m.type == 'loss';
-    final movementsToday = movements.where((m) => _isToday(m.createdAt)).toList();
-    final activations = movementsToday.where((m) => m.type == 'activation').length;
-    final exits = movementsToday.where(isExit).toList();
-    final outboundToday = exits.fold<int>(0, (sum, m) => sum + m.quantity.abs());
-
-    final sortedMovements = [...movements]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final recentActivity = sortedMovements.take(6).map((m) {
-      final article = articleById[m.articleId];
-      return ActivityItem(
-        type: m.type,
-        detail: '${article?.name ?? '-'}, ${m.quantity} ${article?.unit ?? ''}',
-        time: m.createdAt,
-      );
-    }).toList();
-
-    final categoryStats = categories.map((c) {
-      final count = articles.where((a) => a.categoryId == c.id).length;
-      return CategoryStat(name: c.name, mode: c.mode, articleCount: count, autoExpirationDays: c.autoExpirationDays);
-    }).toList();
-
-    final coverage = alerts.any((a) => a.priority == AlertPriority.blocking)
-        ? StockCoverage.critical
-        : (alerts.isNotEmpty ? StockCoverage.watch : StockCoverage.ok);
-
-    final accounts = user.isAdmin
-        ? (pendingAccounts > 0 ? AccountsStatus.actionNeeded : AccountsStatus.upToDate)
-        : AccountsStatus.unknown;
-
-    final scan = user.hasAnyPermission(const ['activate_lot', 'edit_stock'])
-        ? ScanMode.available
-        : ScanMode.restricted;
-
+    final unitOf = {for (final a in articles) a.id: a.unit};
     return DashboardData(
+      summary: summary,
       alerts: alerts,
-      stockAlertCount: stockAlerts,
-      urgentAlertCount: urgentAlerts,
-      deliveriesToday: todaysDeliveries.length,
-      lotsCreatedToday: lotsCreated,
-      scansToday: activations + exits.length,
-      activationsToday: activations,
-      outboundUnitsToday: outboundToday,
-      stockCoverage: coverage,
-      accountsStatus: accounts,
-      scanMode: scan,
-      recentActivity: recentActivity,
-      categoryStats: categoryStats,
+      deliveries: deliveries,
+      exits: exits,
+      stockCoverage: alerts.any((a) => a.priority == AlertPriority.blocking)
+          ? StockCoverage.critical
+          : (alerts.any((a) => a.priority != AlertPriority.suggestion) ? StockCoverage.watch : StockCoverage.ok),
+      accountsStatus: user.isAdmin
+          ? (pendingAccounts > 0 ? AccountsStatus.actionNeeded : AccountsStatus.upToDate)
+          : AccountsStatus.unknown,
+      scanMode: user.hasAnyPermission(const ['edit_stock']) ? ScanMode.available : ScanMode.restricted,
+      recentActivity: recent == null
+          ? null
+          : [
+              for (final m in recent)
+                ActivityItem(
+                  type: m.type,
+                  detail: '${m.articleName}, ${m.quantity} ${unitOf[m.articleId] ?? ''}'.trim(),
+                  time: m.createdAt,
+                ),
+            ],
+      categoryStats: [
+        for (final c in categories)
+          CategoryStat(
+            name: c.name,
+            mode: c.mode,
+            articleCount: articles.where((a) => a.categoryId == c.id).length,
+            autoExpirationDays: c.autoExpirationDays,
+          ),
+      ],
+      priorityAlert: priorityOf(alerts),
+      priorityArticle: priorityArticle,
     );
   }
 }

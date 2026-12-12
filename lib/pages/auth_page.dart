@@ -1,4 +1,5 @@
 import 'package:economat/api/account_labels.dart';
+import 'package:economat/api/api_client.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/session.dart';
@@ -6,6 +7,7 @@ import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/components/widgets/auth_widgets.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
+import 'package:economat/pages/device_activation_page.dart';
 import 'package:economat/theme.dart';
 import '../api/locale_notifier.dart';
 import 'package:flutter/material.dart';
@@ -103,11 +105,13 @@ class _LoginFormState extends State<LoginForm> {
     });
 
     try {
-      final session = await ApiService.login(
+      final (:session, :termsAccepted) = await ApiService.login(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
       sessionController.value = session; // -> main.dart bascule vers AppShell
+      // The terms changed since this device accepted them.
+      if (!termsAccepted) await ApiClient.onTermsRequired?.call();
     } catch (e) {
       if (!mounted) return;
       // Restored account: no password yet, its owner chooses one.
@@ -122,7 +126,7 @@ class _LoginFormState extends State<LoginForm> {
     }
   }
 
-  /// The account then waits for an admin's confirmation (server: RESTORED).
+  /// The account then waits for an admin's confirmation (server: restored).
   Future<void> saveNewPassword() async {
     final password = newPasswordController.text;
     if (password.isEmpty) {
@@ -256,6 +260,16 @@ class _LoginFormState extends State<LoginForm> {
               child: CircularProgressIndicator(strokeWidth: 2,),
             )
                 : Text(t.login),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            style: ghostButtonStyle(),
+            onPressed: isLoading
+                ? null
+                : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DeviceActivationPage())),
+            child: Text(t.activateDeviceLink.toUpperCase()),
           ),
         ),
       ],

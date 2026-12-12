@@ -1,0 +1,14 @@
+{% extends "console/base.html" %}
+{% block title %}New key · {{ restaurant.name }}{% endblock %}
+{% block content %}
+<h1>{{ restaurant.name }}: new activation key</h1>
+<section>
+  <p><span class="key">{{ key }}</span></p>
+  <p><strong>Shown only this once.</strong> Copy it, or print this page: the console keeps only a fingerprint of it.</p>
+  <p class="qr">{{ qr|safe }}</p>
+  <p>On a tablet: the app scans this code, or the key is typed. In a browser: open <code>{{ link }}</code>, which fills it in. The code holds that same link.</p>
+  <p class="muted">{% if stored.label %}{{ stored.label }} · {% endif %}{% if stored.expires_at %}valid until {{ stored.expires_at|date:"Y-m-d" }}{% else %}never expires{% endif %} · {% if stored.max_uses %}{{ stored.max_uses }} device(s) at most{% else %}any number of devices{% endif %}</p>
+  <p>The key only tells a device where the restaurant is: signing in still needs an account.</p>
+</section>
+<p><a href="/restaurants/{{ restaurant.pk }}/">Back to {{ restaurant.name }}</a></p>
+{% endblock %}

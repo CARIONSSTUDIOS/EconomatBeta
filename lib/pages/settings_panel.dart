@@ -1,15 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
-import 'package:economat/api/models/account_models.dart';
+import 'package:economat/api/models/backup_models.dart';
 import 'package:economat/api/models/settings_models.dart';
+import 'package:economat/api/restaurant.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/theme_mode_controller.dart';
-import 'package:economat/api/utils/branding.dart';
 import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
 import 'package:economat/components/widgets/side_panel.dart';
 import 'package:economat/components/widgets/stat_strip.dart';
@@ -70,7 +69,7 @@ class _SettingsPanelState extends State<_SettingsPanel> {
       categoriesError = null;
     });
     try {
-      final list = await ApiService.getCategoryRules();
+      final list = await ApiService.getCategories();
       if (!mounted) return;
       final wanted = select ?? selectedCategoryId;
       setState(() {
@@ -91,7 +90,8 @@ class _SettingsPanelState extends State<_SettingsPanel> {
     setState(() => categories = [for (final c in categories!) c.id == updated.id ? updated : c]);
   }
 
-  void _onDatabaseWiped() {
+  /// After a reset or a data restore, everything shown here is outdated.
+  void _onDataReplaced() {
     setState(() => dataGeneration++);
     _loadCategories();
   }
@@ -115,10 +115,10 @@ class _SettingsPanelState extends State<_SettingsPanel> {
     if (user == null) return const SizedBox.shrink();
 
     // Same rights as the server-side checks (suppliers & categories views).
-    final canSuppliers = user.hasAnyPermission(const ['validate_deliveries']);
+    // Backups, restaurant settings and the reset are for admins only.
+    final canSeeSuppliers = user.hasAnyPermission(const ['validate_deliveries', 'view_prices']);
+    final canEditSuppliers = user.hasAnyPermission(const ['validate_deliveries']);
     final canCategories = user.hasAnyPermission(const ['manage_categories', 'edit_thresholds']);
-    // Web: backup is gated by manage_users, identity/danger zone by the admin role.
-    final canBackup = user.hasAnyPermission(const ['manage_users']);
 
     return SingleChildScrollView(
       padding: SidePanel.bodyPadding,
@@ -137,29 +137,27 @@ class _SettingsPanelState extends State<_SettingsPanel> {
             value: switch (serverReachable) { null => '…', true => t.serverActive, false => t.serverDown },
           ),
           _StatCell(label: t.categoryModeFefo, value: t.categoriesCount(_countMode('fefo'))),
-          _StatCell(label: t.categoryModeMultiLots, value: t.categoriesCount(_countMode('multi_lots'))),
+          _StatCell(label: t.categoryModeStandard, value: t.categoriesCount(_countMode('standard'))),
         ]),
 
-        if (canSuppliers) ...[
+        if (canSeeSuppliers) ...[
           const _Gap(),
           _SectionLabel(t.supplierBook),
-          _SupplierBook(key: ValueKey('suppliers-$dataGeneration'), wide: wide),
-        ],
-
-        if (canBackup) ...[
-          const _Gap(),
-          _SectionLabel(t.localBackup),
-          // Accounts export is admin-only (server: IsAdmin + password).
-          _BackupSection(canExportAccounts: user.isAdmin),
+          _SupplierBook(key: ValueKey('suppliers-$dataGeneration'), wide: wide, canEdit: canEditSuppliers),
         ],
 
         if (user.isAdmin) ...[
           const _Gap(),
+          _SectionLabel(t.localBackup),
+          // Keyed: it sits between two sections that are rebuilt after a
+          // restore, and must keep its own state (the "done" message).
+          _BackupSection(key: const ValueKey('backup'), onDataRestored: _onDataReplaced),
+          const _Gap(),
           _SectionLabel(t.identitySection),
-          const _IdentitySection(),
+          _RestaurantSection(key: ValueKey('restaurant-$dataGeneration'), wide: wide),
           const _Gap(),
           _SectionLabel(t.dangerZone),
-          _DangerZone(onWiped: _onDatabaseWiped),
+          _DangerZone(onWiped: _onDataReplaced),
         ],
 
         if (canCategories) ...[
@@ -325,8 +323,11 @@ class _ServerCardState extends State<_ServerCard> {
 // ===========================================================================
 
 class _SupplierBook extends StatefulWidget {
-  const _SupplierBook({super.key, required this.wide});
+  const _SupplierBook({super.key, required this.wide, required this.canEdit});
   final bool wide;
+
+  /// Without `validate_deliveries` the book can only be read.
+  final bool canEdit;
   @override
   State<_SupplierBook> createState() => _SupplierBookState();
 }
@@ -483,13 +484,17 @@ class _SupplierBookState extends State<_SupplierBook> {
       return loadError == null ? const _Loading() : _ErrorRetry(error: loadError!, onRetry: _load);
     }
 
+    // Read only: nothing to create, a form only once a supplier is picked.
+    final showForm = widget.canEdit || _selected != null;
+
     Widget list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _SupplierTile(
-        icon: Icons.add,
-        title: t.newSupplier,
-        selected: selectedId == null,
-        onTap: _busy ? null : () => _select(null),
-      ),
+      if (widget.canEdit)
+        _SupplierTile(
+          icon: Icons.add,
+          title: t.newSupplier,
+          selected: selectedId == null,
+          onTap: _busy ? null : () => _select(null),
+        ),
       for (final s in suppliers!) ...[
         const SizedBox(height: 6),
         _SupplierTile(
@@ -510,38 +515,41 @@ class _SupplierBookState extends State<_SupplierBook> {
         ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(width: 200, child: list),
       const SizedBox(width: 12),
-      Expanded(child: _buildForm(t)),
+      Expanded(child: showForm ? _buildForm(t) : const SizedBox.shrink()),
     ])
         : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       list,
-      const SizedBox(height: 12),
-      _buildForm(t),
+      if (showForm) ...[
+        const SizedBox(height: 12),
+        _buildForm(t),
+      ],
     ]);
   }
 
   Widget _buildForm(AppLocalizations t) {
     final s = _selected;
     final canSubmit = nameCtrl.text.trim().isNotEmpty && _dirty && !_busy;
+    final editable = widget.canEdit && !_busy;
 
     return _Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s?.name ?? t.newSupplier, style: displayStyle(18)),
         const SizedBox(height: 20),
         _FieldGrid(columns: widget.wide ? 2 : 1, children: [
-          _LabeledField(label: t.name, controller: nameCtrl, maxLength: 100, enabled: !_busy),
-          _LabeledField(label: t.contact, controller: contactCtrl, maxLength: 100, enabled: !_busy),
+          _LabeledField(label: t.name, controller: nameCtrl, maxLength: 100, enabled: editable),
+          _LabeledField(label: t.contact, controller: contactCtrl, maxLength: 100, enabled: editable),
           _LabeledField(
-            label: t.email, controller: emailCtrl, maxLength: 150, enabled: !_busy,
+            label: t.email, controller: emailCtrl, maxLength: 150, enabled: editable,
             keyboardType: TextInputType.emailAddress,
           ),
           _LabeledField(
-            label: t.phone, controller: phoneCtrl, maxLength: 20, enabled: !_busy,
+            label: t.phone, controller: phoneCtrl, maxLength: 30, enabled: editable,
             keyboardType: TextInputType.phone,
           ),
         ]),
         _Feedback(error: formError, notice: notice),
-        const SizedBox(height: 20),
-        _Footer(
+        if (widget.canEdit) const SizedBox(height: 20),
+        if (widget.canEdit) _Footer(
           wide: widget.wide,
           message: t.supplierHint,
           actions: [
@@ -618,171 +626,160 @@ class _SupplierTile extends StatelessWidget {
 }
 
 // ===========================================================================
-// Local backup
+// Backup (admins)
 // ===========================================================================
 
-/// Two separate exports:
-/// - data (articles, batches, movements, deliveries, categories, suppliers,
-///   alerts), for whoever can open this section;
-/// - accounts, admin only, after re-entering the admin password (checked by
-///   the server). The admin can also restore an accounts file: accounts come
-///   back without a password, each owner chooses a new one at sign-in.
-/// Restoring the data (admin, empty stock) comes after the accounts, so the
+/// The two kovo backup files, made and checked by the server, which asks the
+/// admin's password every time:
+/// - data (stock, history, settings);
+/// - accounts (never any password). A restored account has no password: its
+///   owner chooses a new one at sign-in, then an admin confirms it.
+/// Restore the accounts first, then the data (empty stock only), so the
 /// history links back to the people.
 class _BackupSection extends StatefulWidget {
-  const _BackupSection({required this.canExportAccounts});
-  final bool canExportAccounts;
+  const _BackupSection({super.key, required this.onDataRestored});
+  final VoidCallback onDataRestored;
   @override
   State<_BackupSection> createState() => _BackupSectionState();
 }
 
+/// A restore preview the admin has seen, and what is needed to run it.
+typedef _Checked<T> = ({T preview, String password, String? confirmName});
+
 class _BackupSectionState extends State<_BackupSection> {
-  bool isExportingData = false;
-  bool isExportingAccounts = false;
-  bool isRestoringAccounts = false;
-  bool isRestoringData = false;
+  /// The button that is working, or null.
+  String? running;
   Object? error;
   String? notice;
 
-  bool get _busy => isExportingData || isExportingAccounts || isRestoringAccounts || isRestoringData;
+  bool get _busy => running != null;
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
   /// e.g. "le-carre-data-2026-10-28.json" / "le-carre-accounts-2026-10-28.json".
-  String _fileName(String kind) {
-    final raw = (brandingNotifier.value?.displayName ?? '').toLowerCase();
+  String _fileName(BackupKind kind) {
+    final restaurant = restaurantNotifier.value;
+    final raw = (restaurant?.name ?? '').toLowerCase();
     final slug = raw.replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
-    final now = DateTime.now();
-    return '${slug.isEmpty ? 'economat' : slug}-$kind-${now.year}-${_two(now.month)}-${_two(now.day)}.json';
+    final day = restaurant?.today ?? DateTime.now();
+    return '${slug.isEmpty ? 'economat' : slug}-${kind.name}-${day.year}-${_two(day.month)}-${_two(day.day)}.json';
   }
 
-  /// Asks where to save [content]. false = the user cancelled the dialog.
-  Future<bool> _save(Map<String, dynamic> content, String kind, String dialogTitle) async {
-    final bytes = Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ').convert(content)));
-    // file_picker >= 13: static API, the plugin writes `bytes` itself on every platform.
-    final uri = await FilePicker.saveFile(
-      dialogTitle: dialogTitle,
-      fileName: _fileName(kind),
-      bytes: bytes,
-      mimeType: 'application/json',
-    );
-    return uri != null;
-  }
+  void _clearMessages() => setState(() {
+    error = null;
+    notice = null;
+  });
 
-  Future<void> _exportData() async {
-    final t = AppLocalizations.of(context)!;
-    setState(() {
-      isExportingData = true;
-      error = null;
-      notice = null;
-    });
+  /// Runs [action] with the spinner on [button]; shows what went wrong.
+  Future<void> _run(String button, ApiError fallback, Future<void> Function() action) async {
+    setState(() => running = button);
     try {
-      final saved = await _save(await ApiService.buildDataBackup(), 'data', t.exportDataLabel);
-      if (!mounted) return;
-      setState(() {
-        isExportingData = false;
-        if (saved) notice = t.dataExportDone;
-      });
+      await action();
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        isExportingData = false;
-        error = e is ApiException ? e : const ApiException(ApiError.exportFailed);
-      });
+      if (mounted) setState(() => error = e is ApiException ? e : ApiException(fallback));
+    } finally {
+      if (mounted) setState(() => running = null);
     }
   }
 
-  Future<void> _exportAccounts() async {
+  Future<void> _export(BackupKind kind) async {
     final t = AppLocalizations.of(context)!;
-    setState(() {
-      error = null;
-      notice = null;
-    });
+    final accounts = kind == BackupKind.accounts;
+    final title = accounts ? t.exportAccountsLabel : t.exportDataLabel;
+    _clearMessages();
     // The dialog asks the password and calls the server; it returns the
-    // file content, or null if cancelled.
-    final exported = await showDialog<(Map<String, dynamic>, String)>(
+    // file's bytes, or null if cancelled.
+    final exported = await showDialog<(Uint8List, String)>(
       context: context,
       builder: (_) => _AdminPasswordDialog(
-        title: t.exportAccountsLabel,
-        message: t.exportAccountsMessage,
+        title: title,
+        message: accounts ? t.exportAccountsMessage : t.exportDataMessage,
         actionLabel: t.exportLabel,
-        run: ApiService.exportAccounts,
+        run: (password) => ApiService.exportBackup(kind, password),
       ),
     );
-    final content = exported?.$1;
-    if (content == null || !mounted) return;
-    setState(() => isExportingAccounts = true);
-    try {
-      final saved = await _save(content, 'accounts', t.exportAccountsLabel);
-      if (!mounted) return;
-      setState(() {
-        isExportingAccounts = false;
-        if (saved) notice = t.accountsExportDone;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        isExportingAccounts = false;
-        error = const ApiException(ApiError.exportFailed);
-      });
-    }
+    if (exported == null || !mounted) return;
+    await _run('export-${kind.name}', ApiError.exportFailed, () async {
+      // file_picker >= 13: static API, the plugin writes `bytes` itself on every platform.
+      final uri = await FilePicker.saveFile(
+        dialogTitle: title,
+        fileName: _fileName(kind),
+        bytes: exported.$1,
+        mimeType: 'application/json',
+      );
+      if (uri != null && mounted) setState(() => notice = accounts ? t.accountsExportDone : t.dataExportDone);
+    });
   }
 
-  /// Reads the .json file the user picks; null if cancelled. A file that
-  /// isn't JSON comes back empty (then refused for its format).
-  Future<Map<String, dynamic>?> _pickBackup(String dialogTitle) async {
+  /// null if cancelled, or not a file of this kind (the reason is shown).
+  Future<BackupFile?> _pickBackup(BackupKind kind, String dialogTitle) async {
     final file = await FilePicker.pickFile(dialogTitle: dialogTitle, type: FileType.custom, allowedExtensions: const ['json']);
-    if (file == null) return null;
+    if (file == null || !mounted) return null;
     try {
-      final decoded = jsonDecode(utf8.decode(await file.readAsBytes()));
-      return decoded is Map<String, dynamic> ? decoded : const <String, dynamic>{};
-    } catch (_) {
-      return const <String, dynamic>{};
+      return BackupFile.read(await file.readAsBytes(), kind);
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+      return null;
     }
   }
 
-  /// File -> admin password + dry run (nothing written) -> what will happen
-  /// -> restore. Restored accounts have no password: each owner chooses one
-  /// at sign-in, then an admin confirms it in Accounts.
+  /// Admin password + dry run (nothing written). A file from another
+  /// restaurant also needs that restaurant's name typed.
+  Future<_Checked<T>?> _check<T>({
+    required String title,
+    required String message,
+    required String button,
+    required Future<T> Function(String password, String? confirmName) dryRun,
+  }) async {
+    final t = AppLocalizations.of(context)!;
+    final answer = await showDialog<(({T? preview, String? otherRestaurant}), String)>(
+      context: context,
+      builder: (_) => _AdminPasswordDialog<({T? preview, String? otherRestaurant})>(
+        title: title,
+        message: message,
+        actionLabel: t.nextLabel,
+        run: (password) async {
+          try {
+            return (preview: await dryRun(password, null), otherRestaurant: null);
+          } on ApiException catch (e) {
+            if (e.error != ApiError.otherRestaurant) rethrow;
+            return (preview: null, otherRestaurant: e.extra['restaurant_name']?.toString() ?? '');
+          }
+        },
+      ),
+    );
+    if (answer == null || !mounted) return null;
+    final (result, password) = answer;
+    final other = result.otherRestaurant;
+    if (other == null) return (preview: result.preview as T, password: password, confirmName: null);
+
+    final name = await showDialog<String>(context: context, builder: (_) => _OtherRestaurantDialog(name: other));
+    if (name == null || !mounted) return null;
+    _Checked<T>? checked;
+    await _run(button, ApiError.restoreFailed, () async {
+      checked = (preview: await dryRun(password, name), password: password, confirmName: name);
+    });
+    return mounted ? checked : null;
+  }
+
+  /// File -> password + preview -> what will happen -> restore.
   Future<void> _restoreAccounts() async {
     final t = AppLocalizations.of(context)!;
-    setState(() {
-      error = null;
-      notice = null;
-    });
-    final file = await _pickBackup(t.restoreAccountsLabel);
+    _clearMessages();
+    final file = await _pickBackup(BackupKind.accounts, t.restoreAccountsLabel);
     if (file == null || !mounted) return;
-    if (file['format'] != 'economat-accounts') {
-      setState(() => error = const ApiException(ApiError.notAnAccountsFile));
-      return;
-    }
-    final checked = await showDialog<(AccountsRestoreResult, String)>(
-      context: context,
-      builder: (_) => _AdminPasswordDialog(
-        title: t.restoreAccountsLabel,
-        message: t.restoreAccountsMessage,
-        actionLabel: t.nextLabel,
-        run: (password) => ApiService.restoreAccounts(file, password, dryRun: true),
-      ),
+    final checked = await _check(
+      title: t.restoreAccountsLabel,
+      message: t.restoreAccountsMessage,
+      button: 'restore-accounts',
+      dryRun: (password, name) => ApiService.restoreAccounts(file, password, dryRun: true, confirmName: name),
     );
     if (checked == null || !mounted) return;
-    final (preview, password) = checked;
-    if (!await _confirmAccountsRestore(preview) || !mounted) return;
-    setState(() => isRestoringAccounts = true);
-    try {
-      final done = await ApiService.restoreAccounts(file, password, dryRun: false);
-      if (!mounted) return;
-      setState(() {
-        isRestoringAccounts = false;
-        notice = t.restoreAccountsDone(done.created);
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        isRestoringAccounts = false;
-        error = e is ApiException ? e : const ApiException(ApiError.restoreFailed);
-      });
-    }
+    if (!await _confirmAccountsRestore(checked.preview) || !mounted) return;
+    await _run('restore-accounts', ApiError.restoreFailed, () async {
+      final done = await ApiService.restoreAccounts(file, checked.password, dryRun: false, confirmName: checked.confirmName);
+      if (mounted) setState(() => notice = t.restoreAccountsDone(done.created));
+    });
   }
 
   Future<bool> _confirmAccountsRestore(AccountsRestoreResult preview) async {
@@ -815,31 +812,21 @@ class _BackupSectionState extends State<_BackupSection> {
     return confirmed ?? false;
   }
 
-  /// File -> admin password + dry run -> people without an account? (restore
-  /// the accounts first) -> what will happen -> restore. Empty stock only.
+  /// File -> password + preview -> people without an account? (restore the
+  /// accounts first) -> what will happen -> restore. Empty stock only.
   Future<void> _restoreData() async {
     final t = AppLocalizations.of(context)!;
-    setState(() {
-      error = null;
-      notice = null;
-    });
-    final file = await _pickBackup(t.restoreDataLabel);
+    _clearMessages();
+    final file = await _pickBackup(BackupKind.data, t.restoreDataLabel);
     if (file == null || !mounted) return;
-    if (file['format'] != 'economat-data') {
-      setState(() => error = const ApiException(ApiError.notADataFile));
-      return;
-    }
-    final checked = await showDialog<(DataRestoreResult, String)>(
-      context: context,
-      builder: (_) => _AdminPasswordDialog(
-        title: t.restoreDataLabel,
-        message: t.restoreDataMessage,
-        actionLabel: t.nextLabel,
-        run: (password) => ApiService.restoreData(file, password, dryRun: true),
-      ),
+    final checked = await _check(
+      title: t.restoreDataLabel,
+      message: t.restoreDataMessage,
+      button: 'restore-data',
+      dryRun: (password, name) => ApiService.restoreData(file, password, dryRun: true, confirmName: name),
     );
     if (checked == null || !mounted) return;
-    final (preview, password) = checked;
+    final preview = checked.preview;
     // Guard rail: people in the file without an account here would lose the
     // link to their movements and deliveries (only their name would stay).
     if (preview.missingPeople > 0) {
@@ -851,25 +838,17 @@ class _BackupSectionState extends State<_BackupSection> {
       }
     }
     if (!await _confirmDataRestore(preview) || !mounted) return;
-    setState(() => isRestoringData = true);
-    try {
-      await ApiService.restoreData(file, password, dryRun: false);
-      // The restored restaurant name shows everywhere at once.
+    await _run('restore-data', ApiError.restoreFailed, () async {
+      await ApiService.restoreData(file, checked.password, dryRun: false, confirmName: checked.confirmName);
+      // The restored settings (name, currency...) show everywhere at once.
       try {
-        brandingNotifier.value = await ApiService.getBrand();
+        await ApiService.getPublicSettings();
       } catch (_) {}
+      notifyDataChanged();
       if (!mounted) return;
-      setState(() {
-        isRestoringData = false;
-        notice = t.restoreDataDone;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        isRestoringData = false;
-        error = e is ApiException ? e : const ApiException(ApiError.restoreFailed);
-      });
-    }
+      setState(() => notice = t.restoreDataDone);
+      widget.onDataRestored();
+    });
   }
 
   Future<_MissingPeople?> _askAboutMissingPeople(DataRestoreResult preview) {
@@ -919,12 +898,11 @@ class _BackupSectionState extends State<_BackupSection> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
               t.restoreDataPreview(
-                preview.count('categories'), preview.count('suppliers'), preview.count('articles'), preview.count('batches'),
-                preview.count('movements'), preview.count('deliveries'), preview.count('alerts'),
+                preview.count('categories'), preview.count('suppliers'), preview.count('articles'), preview.count('lots'),
+                preview.count('movements'), preview.count('deliveries'), preview.count('locations'),
               ),
               style: TextStyle(fontSize: 13, height: 1.5, color: kInkSoft),
             ),
-            if (preview.brandName != null) ...[const SizedBox(height: 8), Text(t.restoreDataBranding(preview.brandName!), style: muted)],
             if (preview.skipped > 0) ...[const SizedBox(height: 8), Text(t.restoreDataSkipped(preview.skipped), style: muted)],
           ]),
         ),
@@ -945,52 +923,92 @@ class _BackupSectionState extends State<_BackupSection> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final style = hoverFillStyle().copyWith(minimumSize: const WidgetStatePropertyAll(Size.fromHeight(36)));
+    Widget button(String id, IconData icon, String label, VoidCallback onPressed) => OutlinedButton.icon(
+      style: style,
+      onPressed: _busy ? null : onPressed,
+      icon: running == id ? _spinner() : Icon(icon, size: 18),
+      label: Text(label.toUpperCase()),
+    );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      OutlinedButton.icon(
-        style: style,
-        onPressed: _busy ? null : _exportData,
-        icon: isExportingData ? _spinner() : const Icon(Icons.download_outlined, size: 18),
-        label: Text(t.exportDataLabel.toUpperCase()),
-      ),
-      if (widget.canExportAccounts) ...[
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          style: style,
-          onPressed: _busy ? null : _exportAccounts,
-          icon: isExportingAccounts ? _spinner() : const Icon(Icons.lock_outline, size: 18),
-          label: Text(t.exportAccountsLabel.toUpperCase()),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          style: style,
-          onPressed: _busy ? null : _restoreAccounts,
-          icon: isRestoringAccounts ? _spinner() : const Icon(Icons.manage_accounts_outlined, size: 18),
-          label: Text(t.restoreAccountsLabel.toUpperCase()),
-        ),
-      ],
-      if (widget.canExportAccounts) ...[
-        const SizedBox(height: 12),
-        // After the accounts (see _restoreData); the server wants an empty stock.
-        OutlinedButton.icon(
-          style: style,
-          onPressed: _busy ? null : _restoreData,
-          icon: isRestoringData ? _spinner() : const Icon(Icons.upload_outlined, size: 18),
-          label: Text(t.restoreDataLabel.toUpperCase()),
-        ),
-        const SizedBox(height: 12),
-        Text(t.backupSensitiveNote, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
-      ],
+      button('export-data', Icons.download_outlined, t.exportDataLabel, () => _export(BackupKind.data)),
+      const SizedBox(height: 12),
+      button('export-accounts', Icons.lock_outline, t.exportAccountsLabel, () => _export(BackupKind.accounts)),
+      const SizedBox(height: 12),
+      button('restore-accounts', Icons.manage_accounts_outlined, t.restoreAccountsLabel, _restoreAccounts),
+      const SizedBox(height: 12),
+      // After the accounts (see _restoreData); the server wants an empty stock.
+      button('restore-data', Icons.upload_outlined, t.restoreDataLabel, _restoreData),
+      const SizedBox(height: 12),
+      Text(t.backupSensitiveNote, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
       _Feedback(error: error, notice: notice),
     ]);
   }
 }
 
-/// Asks the admin's password, then calls [run] with it (accounts export,
-/// accounts or data restore: the server checks the password). Stays open on a wrong password;
-/// on success pops (result, password): the restore needs it again to confirm.
 /// Data restore, people without an account here: what the admin chose.
 enum _MissingPeople { restoreAnyway, restoreAccountsFirst }
 
+/// The file comes from another restaurant: its name must be typed.
+class _OtherRestaurantDialog extends StatefulWidget {
+  const _OtherRestaurantDialog({required this.name});
+  final String name;
+  @override
+  State<_OtherRestaurantDialog> createState() => _OtherRestaurantDialogState();
+}
+
+class _OtherRestaurantDialogState extends State<_OtherRestaurantDialog> {
+  final ctrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    ctrl.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    ctrl.dispose();
+    super.dispose();
+  }
+
+  bool get _matches => ctrl.text.trim().toLowerCase() == widget.name.trim().toLowerCase() && widget.name.isNotEmpty;
+
+  void _confirm() {
+    if (_matches) Navigator.of(context).pop(ctrl.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return AlertDialog(
+      shape: const RoundedRectangleBorder(),
+      title: Text(t.otherRestaurantTitle),
+      scrollable: true,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(t.otherRestaurantMessage(widget.name), style: TextStyle(fontSize: 13, color: kMuted, height: 1.5)),
+          const SizedBox(height: 16),
+          TextField(
+            controller: ctrl,
+            autofocus: true,
+            autocorrect: false,
+            decoration: InputDecoration(hintText: widget.name),
+            onSubmitted: (_) => _confirm(),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(style: ghostButtonStyle(), onPressed: () => Navigator.of(context).pop(), child: Text(t.cancel.toUpperCase())),
+        FilledButton(style: solidButtonStyle(), onPressed: _matches ? _confirm : null, child: Text(t.nextLabel.toUpperCase())),
+      ],
+    );
+  }
+}
+
+/// Asks the admin's password, then calls [run] with it (exports, restores and
+/// the reset: the server checks the password). Stays open when the call
+/// fails; on success pops (result, password).
 class _AdminPasswordDialog<T> extends StatefulWidget {
   const _AdminPasswordDialog({required this.title, required this.message, required this.actionLabel, required this.run});
   final String title;
@@ -1025,10 +1043,11 @@ class _AdminPasswordDialogState<T> extends State<_AdminPasswordDialog<T>> {
       isChecking = true;
       error = null;
     });
+    final password = ctrl.text;
     try {
-      final result = await widget.run(ctrl.text);
+      final result = await widget.run(password);
       if (!mounted) return;
-      Navigator.of(context).pop((result, ctrl.text));
+      Navigator.of(context).pop((result, password));
     } catch (e) {
       if (!mounted) return;
       ctrl.clear();
@@ -1045,6 +1064,7 @@ class _AdminPasswordDialogState<T> extends State<_AdminPasswordDialog<T>> {
     return AlertDialog(
       shape: const RoundedRectangleBorder(),
       title: Text(widget.title),
+      scrollable: true,
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 380),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1079,50 +1099,112 @@ class _AdminPasswordDialogState<T> extends State<_AdminPasswordDialog<T>> {
 }
 
 // ===========================================================================
-// Identity (branding)
+// Restaurant settings (admins)
 // ===========================================================================
 
-class _IdentitySection extends StatefulWidget {
-  const _IdentitySection();
+class _RestaurantSection extends StatefulWidget {
+  const _RestaurantSection({super.key, required this.wide});
+  final bool wide;
   @override
-  State<_IdentitySection> createState() => _IdentitySectionState();
+  State<_RestaurantSection> createState() => _RestaurantSectionState();
 }
 
-class _IdentitySectionState extends State<_IdentitySection> {
-  late final ctrl = TextEditingController(text: brandingNotifier.value?.displayName ??  '');
+class _RestaurantSectionState extends State<_RestaurantSection> {
+  RestaurantSettings? saved;
+  Object? loadError;
   bool isSaving = false;
   Object? error;
   String? notice;
 
+  final nameCtrl = TextEditingController();
+  final codeCtrl = TextEditingController();
+  final symbolCtrl = TextEditingController();
+  final decimalsCtrl = TextEditingController();
+  final zoneCtrl = TextEditingController();
+  final prefixCtrl = TextEditingController();
+  final retentionCtrl = TextEditingController();
+  String position = 'after';
+  String language = 'fr';
+
+  List<TextEditingController> get _ctrls =>
+      [nameCtrl, codeCtrl, symbolCtrl, decimalsCtrl, zoneCtrl, prefixCtrl, retentionCtrl];
+
   @override
   void initState() {
     super.initState();
-    ctrl.addListener(_refresh);
+    _load();
   }
 
   @override
   void dispose() {
-    ctrl.dispose();
+    for (final c in _ctrls) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  void _refresh() => setState(() {});
+  Future<void> _load() async {
+    setState(() => loadError = null);
+    try {
+      final settings = await ApiService.getSettings();
+      if (!mounted) return;
+      setState(() => _fill(settings));
+    } catch (e) {
+      if (mounted) setState(() => loadError = e);
+    }
+  }
 
-  /// ApiService.updateBranding updates brandingNotifier: the app bar
-  /// (AppShell) and the login screen follow without anything else to do.
-  Future<void> _run(Future<void> Function() action, String doneMessage) async {
+  void _fill(RestaurantSettings s) {
+    saved = s;
+    nameCtrl.text = s.name;
+    codeCtrl.text = s.currency.code;
+    symbolCtrl.text = s.currency.symbol;
+    decimalsCtrl.text = '${s.currency.decimals}';
+    position = s.currency.position;
+    zoneCtrl.text = s.timeZone;
+    language = s.language;
+    prefixCtrl.text = s.lotCodePrefix;
+    retentionCtrl.text = '${s.historyRetentionDays}';
+  }
+
+  /// Only what differs from the server.
+  Map<String, dynamic> get _changes {
+    final s = saved!;
+    final name = nameCtrl.text.trim();
+    final code = codeCtrl.text.trim().toUpperCase();
+    final symbol = symbolCtrl.text.trim();
+    final decimals = int.tryParse(decimalsCtrl.text) ?? -1;
+    final zone = zoneCtrl.text.trim();
+    final prefix = prefixCtrl.text.trim().toUpperCase();
+    final retention = int.tryParse(retentionCtrl.text) ?? 0;
+    final currencyChanged = code != s.currency.code || symbol != s.currency.symbol ||
+        decimals != s.currency.decimals || position != s.currency.position;
+    return {
+      if (name != s.name) 'name': name,
+      if (currencyChanged) 'currency': {'code': code, 'symbol': symbol, 'decimals': decimals, 'position': position},
+      if (zone != s.timeZone) 'time_zone': zone,
+      if (language != s.language) 'language': language,
+      if (prefix != s.lotCodePrefix) 'lot_code_prefix': prefix,
+      if (retention != s.historyRetentionDays) 'history_retention_days': retention,
+    };
+  }
+
+  Future<void> _save() async {
+    final t = AppLocalizations.of(context)!;
+    final changes = _changes;
     setState(() {
       isSaving = true;
       error = null;
       notice = null;
     });
     try {
-      await action();
+      final updated = await ApiService.updateSettings(changes);
+      notifyDataChanged(); // a new time zone can change "today"
       if (!mounted) return;
-      ctrl.text = brandingNotifier.value?.displayName ?? ctrl.text;
       setState(() {
+        _fill(updated);
         isSaving = false;
-        notice = doneMessage;
+        notice = t.settingsSaved;
       });
     } catch (e) {
       if (!mounted) return;
@@ -1136,47 +1218,61 @@ class _IdentitySectionState extends State<_IdentitySection> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    return ValueListenableBuilder<Branding?>(
-      valueListenable: brandingNotifier,
-      builder: (context, brand, _) {
-        final typed = ctrl.text.trim();
-        final canSave = !isSaving && typed.isNotEmpty && typed != (brand?.displayName ?? '');
-        final canRestore = !isSaving && (brand?.isCustom ?? false);
-        void save() => _run(() => ApiService.updateBranding(name: typed), t.nameSaved);
+    if (saved == null) {
+      return loadError == null ? const _Loading() : _ErrorRetry(error: loadError!, onRetry: _load);
+    }
+    final dirty = _changes.isNotEmpty;
+    Widget field(String label, TextEditingController ctrl, int maxLength, {TextInputType? keyboardType}) => _LabeledField(
+      label: label, controller: ctrl, maxLength: maxLength, enabled: !isSaving,
+      keyboardType: keyboardType, onChanged: () => setState(() {}),
+    );
+    final columns = widget.wide ? 2 : 1;
 
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t.identityHint, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: TextField(
-                controller: ctrl,
-                enabled: !isSaving,
-                inputFormatters: [LengthLimitingTextInputFormatter(120)],
-                decoration: InputDecoration(hintText: brand?.defaultName),
-                onSubmitted: canSave ? (_) => save() : null,
-              ),
+    return _Card(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(t.identityHint, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.6)),
+        const SizedBox(height: 16),
+        field(t.restaurantName, nameCtrl, 120),
+        const SizedBox(height: 12),
+        _FieldGrid(columns: columns, children: [
+          field(t.currencyCode, codeCtrl, 3),
+          field(t.currencySymbol, symbolCtrl, 8),
+          field(t.currencyDecimals, decimalsCtrl, 1, keyboardType: TextInputType.number),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FieldLabel(t.currencyPosition),
+            _Segmented<String>(
+              selected: position,
+              onChanged: isSaving ? (_) {} : (v) => setState(() => position = v),
+              options: [_SegmentOption('before', t.currencyBefore), _SegmentOption('after', t.currencyAfter)],
             ),
-            const SizedBox(width: 16),
+          ]),
+          field(t.timeZoneLabel, zoneCtrl, 64),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FieldLabel(t.restaurantLanguage),
+            _Segmented<String>(
+              selected: language,
+              onChanged: isSaving ? (_) {} : (v) => setState(() => language = v),
+              options: const [_SegmentOption('fr', 'Français'), _SegmentOption('en', 'English')],
+            ),
+          ]),
+          field(t.lotCodePrefix, prefixCtrl, 6),
+          field(t.historyRetention, retentionCtrl, 4, keyboardType: TextInputType.number),
+        ]),
+        _Feedback(error: error, notice: notice),
+        const SizedBox(height: 20),
+        _Footer(
+          wide: true,
+          message: dirty ? t.unsavedChanges : t.upToDate,
+          actions: [
             FilledButton.icon(
               style: solidButtonStyle(),
-              onPressed: canSave ? save : null,
+              onPressed: dirty && !isSaving ? _save : null,
               icon: isSaving ? _spinner(color: kOnInk) : const Icon(Icons.save_outlined, size: 18),
               label: Text(t.save.toUpperCase()),
             ),
-          ]),
-          if (brand != null) ...[
-            const SizedBox(height: 8),
-            TextButton.icon(
-              style: ghostButtonStyle(),
-              onPressed: canRestore ? () => _run(() => ApiService.updateBranding(restore: true), t.nameRestored) : null,
-              icon: const Icon(Icons.sync, size: 16),
-              label: Text(t.restoreDefaultName(brand.defaultName).toUpperCase()),
-            ),
           ],
-          _Feedback(error: error, notice: notice),
-        ]);
-      },
+        ),
+      ]),
     );
   }
 }
@@ -1195,8 +1291,6 @@ class _DangerZone extends StatefulWidget {
 class _DangerZoneState extends State<_DangerZone> {
   static const _confirmWord = 'RESET';
   final ctrl = TextEditingController();
-  bool isWiping = false;
-  Object? error;
   String? notice;
 
   @override
@@ -1215,27 +1309,25 @@ class _DangerZoneState extends State<_DangerZone> {
 
   Future<void> _wipe() async {
     final t = AppLocalizations.of(context)!;
-    setState(() {
-      isWiping = true;
-      error = null;
-      notice = null;
-    });
-    try {
-      await ApiService.wipeDatabase();
-      if (!mounted) return;
-      ctrl.clear();
-      setState(() {
-        isWiping = false;
-        notice = t.resetDone;
-      });
-      widget.onWiped();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        isWiping = false;
-        error = e;
-      });
-    }
+    setState(() => notice = null);
+    final done = await showDialog<(bool, String)>(
+      context: context,
+      builder: (_) => _AdminPasswordDialog<bool>(
+        title: t.resetDatabaseTitle,
+        message: t.resetPasswordMessage,
+        actionLabel: t.resetAction,
+        run: (password) async {
+          await ApiService.resetDatabase(password);
+          return true;
+        },
+      ),
+    );
+    if (done == null) return;
+    notifyDataChanged();
+    if (!mounted) return;
+    ctrl.clear();
+    setState(() => notice = t.resetDone);
+    widget.onWiped();
   }
 
   @override
@@ -1243,7 +1335,7 @@ class _DangerZoneState extends State<_DangerZone> {
     final t = AppLocalizations.of(context)!;
     // Case-sensitive on purpose: "RESET" must be typed in capitals (stray
     // spaces around it are ignored).
-    final armed = ctrl.text.trim() == _confirmWord && !isWiping;
+    final armed = ctrl.text.trim() == _confirmWord;
 
     // Web: card with a red border, small red title, outline danger button.
     return _Card(
@@ -1257,7 +1349,6 @@ class _DangerZoneState extends State<_DangerZone> {
           Expanded(
             child: TextField(
               controller: ctrl,
-              enabled: !isWiping,
               autocorrect: false,
               enableSuggestions: false,
               decoration: InputDecoration(hintText: t.resetConfirmHint),
@@ -1267,11 +1358,11 @@ class _DangerZoneState extends State<_DangerZone> {
           OutlinedButton.icon(
             style: hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger),
             onPressed: armed ? _wipe : null,
-            icon: isWiping ? _spinner(color: kDanger) : const Icon(Icons.delete_outline, size: 14),
+            icon: const Icon(Icons.delete_outline, size: 14),
             label: Text(t.resetAction.toUpperCase()),
           ),
         ]),
-        _Feedback(error: error, notice: notice),
+        _Feedback(notice: notice),
       ]),
     );
   }
@@ -1319,6 +1410,7 @@ class _CategoryCreatorState extends State<_CategoryCreator> {
     });
     try {
       final created = await ApiService.createCategory(ctrl.text);
+      notifyDataChanged();
       if (!mounted) return;
       ctrl.clear();
       setState(() {
@@ -1385,15 +1477,12 @@ class _CategoryEditor extends StatefulWidget {
 }
 
 class _CategoryEditorState extends State<_CategoryEditor> {
-  static const _defaultSwitchThreshold = 3;
-
   late CategoryRules saved = widget.category;
   late CategoryRules draft = widget.category;
 
   late final thresholdCtrl = TextEditingController(text: '${saved.defaultThreshold}');
   late final criticalCtrl = TextEditingController(text: '${saved.criticalThreshold}');
   late final soonCtrl = TextEditingController(text: '${saved.soonExpiresDays}');
-  late final switchCtrl = TextEditingController(text: '${saved.switchThreshold ?? _defaultSwitchThreshold}');
   late final autoCtrl = TextEditingController(text: '${saved.autoExpirationDays ?? 0}');
 
   bool isSaving = false;
@@ -1406,21 +1495,11 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     thresholdCtrl.dispose();
     criticalCtrl.dispose();
     soonCtrl.dispose();
-    switchCtrl.dispose();
     autoCtrl.dispose();
     super.dispose();
   }
 
-  void _setMode(String mode) {
-    setState(() {
-      draft = draft.copyWith(
-        mode: mode,
-        // Takes what is shown in the field (default 3), so that the draft
-        // and the screen stay aligned when going back to multi-lots.
-        switchThreshold: mode == 'multi_lots' ? (int.tryParse(switchCtrl.text) ?? _defaultSwitchThreshold) : null,
-      );
-    });
-  }
+  void _setMode(String mode) => setState(() => draft = draft.copyWith(mode: mode));
 
   Future<void> _save() async {
     setState(() {
@@ -1429,12 +1508,12 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     });
     try {
       final updated = await ApiService.updateCategoryRules(draft);
+      notifyDataChanged();
       if (!mounted) return;
       // Normalizes fields left empty (treated as 0) with the server values.
       thresholdCtrl.text = '${updated.defaultThreshold}';
       criticalCtrl.text = '${updated.criticalThreshold}';
       soonCtrl.text = '${updated.soonExpiresDays}';
-      if (updated.isMultiLots) switchCtrl.text = '${updated.switchThreshold ?? _defaultSwitchThreshold}';
       if (updated.autoExpirationDays != null) autoCtrl.text = '${updated.autoExpirationDays}';
       setState(() {
         saved = updated;
@@ -1451,11 +1530,8 @@ class _CategoryEditorState extends State<_CategoryEditor> {
     }
   }
 
-  static String _modeLabel(AppLocalizations t, String mode) => switch (mode) {
-    'fefo' => t.modeFefoStrict,
-    'multi_lots' => t.categoryModeMultiLots,
-    _ => t.categoryModeStandard,
-  };
+  static String _modeLabel(AppLocalizations t, String mode) =>
+      mode == 'fefo' ? t.modeFefoStrict : t.categoryModeStandard;
 
   @override
   Widget build(BuildContext context) {
@@ -1479,7 +1555,6 @@ class _CategoryEditorState extends State<_CategoryEditor> {
           options: [
             _SegmentOption('standard', t.categoryModeStandard),
             _SegmentOption('fefo', t.modeFefoStrict),
-            _SegmentOption('multi_lots', t.categoryModeMultiLots),
           ],
         ),
         const SizedBox(height: 20),
@@ -1520,13 +1595,6 @@ class _CategoryEditorState extends State<_CategoryEditor> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: Text(t.expiryEnteredAtDelivery, style: TextStyle(fontSize: 11.5, color: kMuted)),
-              ),
-            if (draft.isMultiLots)
-              _NumberField(
-                label: t.switchThreshold,
-                controller: switchCtrl,
-                enabled: !isSaving,
-                onChanged: (v) => setState(() => draft = draft.copyWith(switchThreshold: v)),
               ),
           ],
         ),
@@ -1690,12 +1758,14 @@ class _LabeledField extends StatelessWidget {
     this.maxLength,
     this.keyboardType,
     this.enabled = true,
+    this.onChanged,
   });
   final String label;
   final TextEditingController controller;
   final int? maxLength;
   final TextInputType? keyboardType;
   final bool enabled;
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1705,6 +1775,7 @@ class _LabeledField extends StatelessWidget {
       enabled: enabled,
       keyboardType: keyboardType,
       inputFormatters: [if (maxLength != null) LengthLimitingTextInputFormatter(maxLength)],
+      onChanged: onChanged == null ? null : (_) => onChanged!(),
     ),
   ]);
 }

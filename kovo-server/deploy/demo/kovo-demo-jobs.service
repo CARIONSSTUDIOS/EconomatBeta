@@ -1,0 +1,19 @@
+# Scheduled jobs: alerts, retention period, clean-up. Started by
+# kovo-demo-jobs.timer. Goes to /etc/systemd/system/kovo-demo-jobs.service
+[Unit]
+Description=Kovo demo: scheduled jobs
+Requires=postgresql.service
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=kovo
+Group=kovo
+EnvironmentFile=/etc/kovo/demo.env
+WorkingDirectory=/srv/kovo/demo/app/server
+ExecStart=/srv/kovo/demo/venv/bin/python manage.py run_jobs
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/kovo/demo/backups

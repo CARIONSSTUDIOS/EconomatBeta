@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+server/dev.sqlite3
+console/console.sqlite3
+.venv/
+venv/
+
+# The app's test outputs
+app/layout_results.txt
+app/shots/

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
+import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/dashboard_models.dart';
+import 'package:economat/api/models/settings_models.dart';
+import 'package:economat/api/restaurant.dart';
 import 'package:economat/api/session.dart';
-import 'package:economat/api/stock_rules.dart';
 import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/components/widgets/alert_labels.dart';
 import 'package:economat/components/widgets/stat_strip.dart';
@@ -19,6 +21,10 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
+/// Categories and products: for the "active rules" counts and the units. They
+/// change rarely, so they aren't downloaded again at every refresh.
+typedef _Catalog = ({DateTime day, List<CategoryRules> categories, List<Article> articles});
+
 class _DashboardPageState extends State<DashboardPage> {
   static const _refreshEvery = Duration(seconds: 25);
 
@@ -26,6 +32,8 @@ class _DashboardPageState extends State<DashboardPage> {
   Object? error;
   bool isLoading = true;
   bool _inFlight = false;
+  bool _catalogOutdated = true;
+  _Catalog? _catalog;
   Timer? _refreshTimer;
   late final AppLifecycleListener _lifecycle;
 
@@ -34,6 +42,7 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _load();
     _startPolling();
+    dataChangedNotifier.addListener(_onDataChanged);
     // Web parity: poll only while the app is visible, and refetch as soon
     // as it comes back to the foreground / regains focus.
     _lifecycle = AppLifecycleListener(
@@ -48,6 +57,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void dispose() {
     _stopPolling();
+    dataChangedNotifier.removeListener(_onDataChanged);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -62,6 +72,34 @@ class _DashboardPageState extends State<DashboardPage> {
     _refreshTimer = null;
   }
 
+  void _onDataChanged() {
+    _catalogOutdated = true;
+    _load(silent: true);
+  }
+
+  Future<void> _refresh() async {
+    _catalogOutdated = true;
+    if (_refreshTimer == null) _startPolling();
+    await _load();
+  }
+
+  /// A part the account may not see (its rights changed meanwhile) is left
+  /// out instead of failing the whole screen.
+  static Future<T?> _ifAllowed<T>(bool allowed, Future<T> Function() load) async {
+    if (!allowed) return null;
+    try {
+      return await load();
+    } on ApiException catch (e) {
+      if (e.error == ApiError.notAllowed) return null;
+      rethrow;
+    }
+  }
+
+  Future<_Catalog> _loadCatalog(DateTime day) async {
+    final results = await Future.wait<Object>([ApiService.getCategories(), ApiService.getArticles()]);
+    return (day: day, categories: results[0] as List<CategoryRules>, articles: results[1] as List<Article>);
+  }
+
   Future<void> _load({bool silent = false}) async {
     final user = sessionController.value?.user;
     if (user == null || _inFlight) return;
@@ -70,36 +108,67 @@ class _DashboardPageState extends State<DashboardPage> {
     if (!silent) setState(() => isLoading = true);
 
     try {
-      // All requests in parallel (the pending-accounts count used to wait for the others).
-      final pendingFuture = user.isAdmin ? ApiService.getPendingAccountsCount() : Future.value(0);
-      final results = await Future.wait([
-        ApiService.getArticles(),
-        ApiService.getCategories(),
-        ApiService.getBatches(),
-        ApiService.getMovements(),
-        ApiService.getDeliveries(),
-      ]);
-      final pending = await pendingFuture;
-      pendingAccountsNotifier.value = pending; // -> top-bar badge stays current
+      // The summary first: it says which day it is for the restaurant.
+      final summary = await ApiService.getSummary();
+      final history = user.hasAnyPermission(const ['view_history']);
+      var catalog = _catalog;
+      final reload = _catalogOutdated || catalog == null || catalog.day != summary.today ||
+          catalog.articles.length != summary.products;
+      _catalogOutdated = false;
 
-      if (!mounted) return;
-      final built = DashboardData.build(
-        user: user,
-        articles: results[0] as List<Article>,
-        categories: results[1] as List<Category>,
-        batches: results[2] as List<Batch>,
-        movements: results[3] as List<MovementItem>,
-        deliveries: results[4] as List<DeliveryItem>,
-        pendingAccounts: pending,
-      );
-      stockAlertsNotifier.value = built.alerts; // -> bell badge
+      final results = await Future.wait<Object?>([
+        ApiService.getAlerts(),
+        _ifAllowed(history, () => ApiService.getRecentMovements(6)),
+        _ifAllowed(history, () => ApiService.getExitsOn(summary.today)),
+        _ifAllowed(user.hasAnyPermission(const ['validate_deliveries']), () => ApiService.getDeliveriesOn(summary.today)),
+        _ifAllowed(user.isAdmin, ApiService.getPendingAccountsCount),
+        reload ? _loadCatalog(summary.today) : Future.value(catalog),
+      ]);
+      final alerts = results[0] as List<StockAlert>;
+      final pending = results[4] as int? ?? 0;
+      catalog = results[5] as _Catalog;
+      _catalog = catalog;
+
+      // The product of the most urgent alert, with its current quantity.
+      Article? priority;
+      final top = DashboardData.priorityOf(alerts);
+      if (top != null) {
+        priority = summary.needsAttention.where((a) => a.id == top.articleId).firstOrNull;
+        try {
+          priority ??= await ApiService.getArticle(top.articleId);
+        } on ApiException catch (e) {
+          if (e.error != ApiError.notFound) rethrow;
+        }
+      }
+
+      if (!mounted || sessionController.value == null) return;
+      pendingAccountsNotifier.value = pending; // -> top-bar badge stays current
+      alertsNotifier.value = alerts; // -> bell badge
       setState(() {
-        data = built;
+        data = DashboardData.build(
+          user: user,
+          summary: summary,
+          alerts: alerts,
+          categories: catalog!.categories,
+          articles: catalog.articles,
+          recent: results[1] as List<MovementItem>?,
+          exits: results[2] as List<MovementItem>?,
+          deliveries: results[3] as List<DeliveryItem>?,
+          pendingAccounts: pending,
+          priorityArticle: priority,
+        );
         error = null;
         isLoading = false;
       });
     } catch (e, st) {
+      _catalogOutdated = true;
       debugPrint('DASHBOARD ERROR: $e\n$st');
+      // A suspended or closed restaurant: say so, and stop asking.
+      if (e is ApiException &&
+          (e.error == ApiError.restaurantSuspended || e.error == ApiError.restaurantClosed)) {
+        _stopPolling();
+        data = null;
+      }
       if (!mounted) return;
       setState(() { error = e; isLoading = false; });
     } finally {
@@ -119,14 +188,14 @@ class _DashboardPageState extends State<DashboardPage> {
     if (isLoading && data == null) {
       return onScreen(Center(child: CircularProgressIndicator(color: kInk)));
     }
-    if (error != null && data == null) {
+    if (data == null) {
       return onScreen(Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(t.apiError(error!), textAlign: TextAlign.center),
+            Text(t.apiError(error ?? const ApiException(ApiError.unknown)), textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            ElevatedButton(onPressed: _load, child: Text(t.retry.toUpperCase())),
+            ElevatedButton(onPressed: _refresh, child: Text(t.retry.toUpperCase())),
           ]),
         ),
       ));
@@ -156,25 +225,29 @@ class _DashboardPageState extends State<DashboardPage> {
       _DashboardHeader(data: d),
       sectionGap,
       _KpiGrid(data: d, columns: w >= 768 ? 4 : 2), // web md:grid-cols-4
-      if (d.topPriority != null) ...[
+      if (d.priorityAlert != null && d.priorityArticle != null) ...[
         sectionGap,
-        _OperationalPriorityCard(alert: d.topPriority!),
+        _OperationalPriorityCard(alert: d.priorityAlert!, article: d.priorityArticle!),
       ],
     ];
 
+    final activity = d.recentActivity;
     List<Widget> details(double w) => [
-      // Web lg:grid-cols-2 with gap-10.
-      w >= 1024
-          ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _WatchQueueCard(alerts: d.alerts)),
-        const SizedBox(width: 40),
-        Expanded(child: _RecentActivityCard(items: d.recentActivity)),
-      ])
-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _WatchQueueCard(alerts: d.alerts),
-        sectionGap,
-        _RecentActivityCard(items: d.recentActivity),
-      ]),
+      // Web lg:grid-cols-2 with gap-10. No history right: the queue alone.
+      if (activity == null)
+        _WatchQueueCard(alerts: d.alerts)
+      else if (w >= 1024)
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: _WatchQueueCard(alerts: d.alerts)),
+          const SizedBox(width: 40),
+          Expanded(child: _RecentActivityCard(items: activity)),
+        ])
+      else
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _WatchQueueCard(alerts: d.alerts),
+          sectionGap,
+          _RecentActivityCard(items: activity),
+        ]),
       if (d.categoryStats.isNotEmpty) ...[
         sectionGap,
         _ActiveRulesSection(stats: d.categoryStats),
@@ -182,7 +255,7 @@ class _DashboardPageState extends State<DashboardPage> {
     ];
 
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: _refresh,
       color: kInk,
       child: LayoutBuilder(builder: (context, constraints) {
         final w = constraints.maxWidth;
@@ -231,7 +304,8 @@ class _DashboardHeader extends StatelessWidget {
       final heading = ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 576),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Eyebrow('${t.dashboardServiceLabel} · ${formatDay(context, DateTime.now())}'),
+          // The restaurant's date, not the device's.
+          Eyebrow('${t.dashboardServiceLabel} · ${formatDay(context, data.summary.today)}'),
           const SizedBox(height: 12),
           Text(_dayPart(t), style: displayStyle(titleSize).copyWith(letterSpacing: titleSize * -0.025, height: 1)),
           const SizedBox(height: 16),
@@ -290,7 +364,8 @@ class _DashboardHeader extends StatelessWidget {
   static String _scanLabel(AppLocalizations t, ScanMode s) => s == ScanMode.available ? t.scanAvailable : t.scanRestricted;
 }
 
-/// Web metrics band: 4 columns from 768 px, 2 below.
+/// Web metrics band: 4 columns from 768 px, 2 below. A cell about something
+/// the account may not see (deliveries, history) shows a stock count instead.
 class _KpiGrid extends StatelessWidget {
   const _KpiGrid ({required this.data, required this.columns});
   final DashboardData data;
@@ -299,14 +374,23 @@ class _KpiGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
+    final summary = data.summary;
+    final deliveries = data.deliveries;
+    final exits = data.exits;
     return StatStrip(
       columns: columns,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       cells: [
         _KpiContent(value: data.stockAlertCount, label: t.kpiThresholdAlerts, subtitle: t.kpiUrgent(data.urgentAlertCount)),
-        _KpiContent(value: data.deliveriesToday, label: t.kpiTodayDeliveries, subtitle: t.kpiBatchesCreated(data.lotsCreatedToday)),
-        _KpiContent(value: data.scansToday, label: t.kpiTodayScans, subtitle: t.kpiActivations(data.activationsToday)),
-        _KpiContent(value: data.outboundUnitsToday, label: t.kpiTodayOutbound, subtitle: t.kpiUnitsOut),
+        deliveries != null
+            ? _KpiContent(value: deliveries.length, label: t.kpiTodayDeliveries, subtitle: t.kpiBatchesCreated(data.lotsCreatedToday))
+            : _KpiContent(value: summary.expiringToday, label: t.kpiExpiringToday, subtitle: t.kpiExpiringTomorrow(summary.expiringTomorrow)),
+        exits != null
+            ? _KpiContent(value: exits.length, label: t.kpiTodayExits, subtitle: t.kpiLosses(data.lossesToday))
+            : _KpiContent(value: summary.status('expired'), label: t.kpiExpiredProducts, subtitle: t.kpiToHandle),
+        exits != null
+            ? _KpiContent(value: data.unitsOutToday, label: t.kpiTodayOutbound, subtitle: t.kpiUnitsOut)
+            : _KpiContent(value: summary.products, label: t.kpiProducts, subtitle: t.kpiStable(summary.status('stable'))),
       ],
     );
   }
@@ -336,18 +420,17 @@ class _KpiContent extends StatelessWidget {
 /// (The web falls back to the first product when there is no alert; here the
 /// card is hidden instead, a "priority" with nothing to do is misleading.)
 class _OperationalPriorityCard extends StatelessWidget {
-  const _OperationalPriorityCard({required this.alert});
+  const _OperationalPriorityCard({required this.alert, required this.article});
   final StockAlert alert;
+  final Article article;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final article = alert.article;
-    final batch = alert.batch;
-    final expiry = batch?.expiryDate;
+    final expiry = alert.lotExpiry;
     // Web: bar width = quantity / threshold, between 6% and 100%.
     final threshold = article.minThreshold < 1 ? 1 : article.minThreshold;
-    final fill = (alert.productQuantity / threshold).clamp(0.06, 1.0).toDouble();
+    final fill = (article.quantity / threshold).clamp(0.06, 1.0).toDouble();
     final large = MediaQuery.sizeOf(context).width >= 640; // web sm:p-9 sm:text-4xl
 
     return Container(
@@ -357,7 +440,7 @@ class _OperationalPriorityCard extends StatelessWidget {
         Row(children: [
           Container(width: 8, height: 8, decoration: BoxDecoration(color: kInk, shape: BoxShape.circle)),
           const SizedBox(width: 8),
-          Eyebrow(t.operationalPriority, color: kInk),
+          Flexible(child: Eyebrow(t.operationalPriority, color: kInk)),
         ]),
         const SizedBox(height: 24),
         Text(article.name, style: displayStyle(large ? 36 : 30)),
@@ -366,7 +449,7 @@ class _OperationalPriorityCard extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 560), // web max-w-[58ch]
           child: Text(
             t.priorityDetail(
-              batch?.displayCode ?? t.toVerify,
+              alert.lotCode ?? t.toVerify,
               expiry != null ? formatDay(context, expiry) : t.toConfirm,
             ),
             style: TextStyle(fontSize: 14, height: 1.7, color: kMuted),
@@ -374,7 +457,7 @@ class _OperationalPriorityCard extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         StatStrip(columns: 2, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16), cells: [
-          _LabelValue(label: t.remaining, value: '${alert.productQuantity} ${article.unit}'),
+          _LabelValue(label: t.remaining, value: '${article.quantity} ${article.unit}'),
           _LabelValue(label: t.threshold, value: '${article.minThreshold} ${article.unit}'),
         ]),
         const SizedBox(height: 16),
@@ -428,7 +511,7 @@ class _WatchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final code = alert.batch?.displayCode;
+    final code = alert.lotCode;
     final type = alertTypeLabel(t, alert.kind);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -438,7 +521,7 @@ class _WatchRow extends StatelessWidget {
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(alert.article.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.2)),
+            Text(alert.articleName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.2)),
             const SizedBox(height: 2),
             Text(code != null ? '$code · $type' : type,
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: kMuted)),
@@ -460,7 +543,6 @@ class _RecentActivityCard extends StatelessWidget {
     'kitchen_exit' => t.movementExit,
     'loss' => t.movementLoss,
     'deletion' => t.movementDeletion,
-    'activation' => t.movementActivation,
     'correction' => t.movementCorrection,
     _ => type,
   };
@@ -504,10 +586,9 @@ class _ActiveRulesSection extends StatelessWidget {
   const _ActiveRulesSection ({required this.stats});
   final List<CategoryStat> stats;
 
-  /// Web getCategoryRuleLabel(): FEFO strict / multi-lots / J+N / standard.
+  /// Web getCategoryRuleLabel(): FEFO strict / J+N / standard.
   static String _ruleLabel(AppLocalizations t, CategoryStat s) => switch (s.mode) {
     'fefo' => t.modeFefoStrict,
-    'multi_lots' => t.categoryModeMultiLots,
     _ => (s.autoExpirationDays ?? 0) > 0 ? t.ruleAutoExpiry(s.autoExpirationDays!) : t.categoryModeStandard,
   };
 

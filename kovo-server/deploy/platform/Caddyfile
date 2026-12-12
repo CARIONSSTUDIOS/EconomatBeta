@@ -1,0 +1,74 @@
+# The platform's Caddy: every restaurant and the activation service, under one
+# wildcard certificate (plan §2.8). Goes to /etc/caddy/Caddyfile; kovoctl
+# writes one small file per restaurant into /etc/caddy/kovo/.
+#
+# A wildcard certificate needs the DNS challenge, so Caddy must include your
+# DNS provider's module (Cloudflare here). Check with:
+#   caddy list-modules | grep dns.providers.cloudflare
+# The token comes from /etc/caddy/caddy.env (see env/caddy.env.example).
+# Replace kovo-app.net everywhere below if your domain differs. Then:
+#   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+#
+# Caddy replaces any X-Forwarded-For a client sends with the client's real
+# address, so login limits count per device (NUM_PROXIES=1, review S5).
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}
+
+# One restaurant: `import restaurant <port>`.
+(restaurant) {
+	# The console's own routes: from this machine only, never from the internet.
+	handle /api/platform/* {
+		respond `{"detail":"Not found","code":"not_found"}` 404
+	}
+	# The 2 restore routes carry a whole backup file.
+	handle /api/backup/*/restore/ {
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy 127.0.0.1:{args[0]}
+	}
+	handle /api/* {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy 127.0.0.1:{args[0]}
+	}
+	# Everything else: the web's static files, the same for every restaurant.
+	handle {
+		root * /srv/kovo/web/current
+		try_files {path} {path}.html {path}/index.html /index.html
+		file_server
+	}
+}
+
+*.kovo-app.net {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+	encode zstd gzip
+	import security_headers
+
+	@activate host activate.kovo-app.net
+	handle @activate {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy 127.0.0.1:8091
+	}
+
+	# One file per restaurant, written by kovoctl.
+	import /etc/caddy/kovo/*.caddy
+
+	# Any other name gets no answer at all.
+	handle {
+		abort
+	}
+}

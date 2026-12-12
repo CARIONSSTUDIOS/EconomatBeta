@@ -1,0 +1,10 @@
+[Unit]
+Description=Kovo %i: nightly backup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=45min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

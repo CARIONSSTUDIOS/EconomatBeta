@@ -1,0 +1,118 @@
+{% extends "console/base.html" %}
+{% block title %}{{ restaurant.name }} · Kovo console{% endblock %}
+{% block content %}
+<h1>{{ restaurant.name }} <span class="badge {{ restaurant.status }}">{{ restaurant.get_status_display }}</span></h1>
+<p class="muted"><code>{{ restaurant.url }}</code> · id <code>{{ restaurant.id }}</code> · {{ restaurant.time_zone }}{% if restaurant.port %} · port {{ restaurant.port }}{% endif %}</p>
+
+<div class="step">
+  <strong>Next:</strong> {{ step }}
+  {% if command %}<p>On the server: <code>{{ command }}</code></p>{% endif %}
+</div>
+
+{% if has_server %}
+<section>
+  <h2>Server</h2>
+  <p>Version {{ restaurant.server_version|default:"unknown" }}{% if restaurant.migrations_pending %} · <span class="error">migrations pending</span>{% endif %}
+  · last check {% if restaurant.last_check_at %}{{ restaurant.last_check_at|date:"Y-m-d H:i" }} UTC: {% if restaurant.last_check_ok %}answered{% else %}<span class="error">{{ restaurant.last_check_error }}</span>{% endif %}{% else %}never{% endif %}</p>
+  <form class="inline" method="post" action="/restaurants/{{ restaurant.pk }}/check/">{% csrf_token %}<button class="secondary" type="submit">Check now</button></form>
+</section>
+{% endif %}
+
+<section>
+  <h2>Owner</h2>
+  <p>{{ restaurant.owner_name }} · {{ restaurant.owner_email }}
+    {% if restaurant.owner_status %} · account <span class="badge">{{ restaurant.owner_status }}</span>{% endif %}
+    {% if restaurant.owner_password_chosen_at %} · password chosen {{ restaurant.owner_password_chosen_at|date:"Y-m-d H:i" }} UTC{% endif %}
+    {% if restaurant.owner_confirmed_at %} · confirmed by {{ restaurant.owner_confirmed_by }} on {{ restaurant.owner_confirmed_at|date:"Y-m-d" }}{% endif %}</p>
+  {% if restaurant.status == "active" %}
+    {% if not restaurant.owner_status %}
+      <form class="inline" method="post" action="/restaurants/{{ restaurant.pk }}/owner/create/">{% csrf_token %}<button type="submit">Create the owner's account</button></form>
+    {% elif restaurant.owner_status == "restored" %}
+      <form class="inline" method="post" action="/restaurants/{{ restaurant.pk }}/owner/confirm/">{% csrf_token %}<button type="submit">Confirm: it was them</button></form>
+      <form class="inline" method="post" action="/restaurants/{{ restaurant.pk }}/owner/refuse/">{% csrf_token %}<button class="danger" type="submit">Refuse: it wasn't them</button></form>
+    {% endif %}
+    <form class="inline" method="post" action="/restaurants/{{ restaurant.pk }}/owner/refresh/">{% csrf_token %}<button class="secondary" type="submit">Check again</button></form>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Activation keys</h2>
+  {% if can_make_keys %}
+  <form method="post" action="/restaurants/{{ restaurant.pk }}/keys/new/" class="row">
+    {% csrf_token %}
+    <div>{% include "console/field.html" with field=key_form.label %}</div>
+    <div>{% include "console/field.html" with field=key_form.valid_days %}</div>
+    <div>{% include "console/field.html" with field=key_form.max_uses %}</div>
+    <div><button type="submit">Make a key</button></div>
+  </form>
+  {% endif %}
+  <div class="table">
+  <table>
+    <thead><tr><th>Key</th><th>Label</th><th>State</th><th>Devices</th><th>Expires</th><th>Made by</th><th></th></tr></thead>
+    <tbody>
+    {% for k in keys %}
+      <tr><td><code>…{{ k.hint }}</code></td><td>{{ k.label }}</td><td><span class="badge {{ k.state }}">{{ k.state }}</span></td>
+          <td>{{ k.uses }}{% if k.max_uses %} / {{ k.max_uses }}{% endif %}</td>
+          <td>{{ k.expires_at|date:"Y-m-d"|default:"never" }}</td><td>{{ k.created_by }}, {{ k.created_at|date:"Y-m-d" }}</td>
+          <td>{% if not k.revoked_at %}<form class="inline" method="post" action="/restaurants/{{ restaurant.pk }}/keys/{{ k.pk }}/revoke/">{% csrf_token %}<button class="danger" type="submit">Revoke</button></form>{% endif %}</td></tr>
+    {% empty %}
+      <tr><td colspan="7" class="muted">No key yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>Devices</h2>
+  <p class="muted">Each activation. Revoking stops it from finding the restaurant here, and signs it out on the restaurant's server.</p>
+  <div class="table">
+  <table>
+    <thead><tr><th>Device</th><th>Platform</th><th>App</th><th>Activated</th><th>Key</th><th>Last asked for its address</th><th></th></tr></thead>
+    <tbody>
+    {% for a in activations %}
+      <tr><td>{{ a.device_name }}</td><td>{{ a.platform }}</td><td>{{ a.app_version|default:"—" }}</td>
+          <td>{{ a.created_at|date:"Y-m-d H:i" }}</td><td>{% if a.key %}<code>…{{ a.key.hint }}</code>{% endif %}</td>
+          <td>{{ a.last_located_at|date:"Y-m-d H:i"|default:"never" }}</td>
+          <td>{% if a.revoked_at %}<span class="badge revoked">revoked</span>{% else %}<form class="inline" method="post" action="/restaurants/{{ restaurant.pk }}/activations/{{ a.pk }}/revoke/">{% csrf_token %}<button class="danger" type="submit">Revoke</button></form>{% endif %}</td></tr>
+    {% empty %}
+      <tr><td colspan="7" class="muted">No device activated yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>Service agreement</h2>
+  <div class="table">
+  <table>
+    <thead><tr><th>Version</th><th>Signed by</th><th>Signed on</th><th>Recorded by</th><th>Signed copy</th></tr></thead>
+    <tbody>
+    {% for g in agreements %}
+      <tr><td>{{ g.version }}</td><td>{{ g.signed_by }}</td><td>{{ g.signed_on|date:"Y-m-d" }}</td>
+          <td>{{ g.recorded_by }}, {{ g.recorded_at|date:"Y-m-d" }}</td>
+          <td><a href="/restaurants/{{ restaurant.pk }}/agreements/{{ g.pk }}/document/">{{ g.document_name }}</a> <span class="muted">sha256 {{ g.document_sha256|slice:":12" }}…</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p><a href="/restaurants/{{ restaurant.pk }}/agreements/new/">Record a new signed version</a></p>
+</section>
+
+<section>
+  <h2>Events</h2>
+  <div class="table">
+  <table>
+    <tbody>
+    {% for e in events %}
+      <tr><td>{{ e.at|date:"Y-m-d H:i" }}</td><td>{{ e.actor }}</td><td><code>{{ e.action }}</code></td>
+          <td class="muted">{% for k, v in e.details.items %}{{ k }}: {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</td></tr>
+    {% empty %}
+      <tr><td class="muted">Nothing yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

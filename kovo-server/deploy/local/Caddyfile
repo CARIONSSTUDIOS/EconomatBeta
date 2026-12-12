@@ -1,0 +1,16 @@
+# Local development, on your own machine: one address for the web (Next.js dev
+# server on 3000) and the API (Django on 8000), as on a real server.
+#   caddy run --config deploy/local/Caddyfile     then open http://localhost:8080
+# With Caddy in Docker instead, replace 127.0.0.1 with host.docker.internal.
+{
+	auto_https off
+}
+
+:8080 {
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8000
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}

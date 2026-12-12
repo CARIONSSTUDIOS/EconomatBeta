@@ -1,4 +1,4 @@
-import 'package:economat/api/utils/branding.dart';
+import 'package:economat/api/restaurant.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
@@ -74,10 +74,10 @@ class BrandPanel extends StatelessWidget {
     // Web h1: clamp(3rem, 8vw, 5.8rem), light, written as typed (no uppercase).
     final titleSize = (MediaQuery.sizeOf(context).width * 0.08).clamp(48.0, 92.8);
 
-    return ValueListenableBuilder<Branding?>(
-      valueListenable: brandingNotifier,
+    return ValueListenableBuilder<RestaurantInfo?>(
+      valueListenable: restaurantNotifier,
       builder: (_, brand, _) {
-        final name = brand?.displayName ?? '';
+        final name = brand?.name ?? '';
         return ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: Column(

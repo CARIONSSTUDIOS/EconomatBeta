@@ -1,0 +1,739 @@
+#!/usr/bin/env python3
+"""kovoctl: runs the Kovo platform on its server. Run it as root (sudo).
+
+    kovoctl install <slug>          a registered restaurant: database, files, services, address
+    kovoctl update <slug>           its settings again from the console (its secrets are kept)
+    kovoctl rotate <slug>           new database passwords, SECRET_KEY and keys (everyone signs in again)
+    kovoctl suspend <slug> [--reason ...]   stop its server; data kept; keys refused
+    kovoctl resume <slug>
+    kovoctl close <slug>            final export, then stop: deleted after 30 days
+    kovoctl remove <slug> [--early] after closing: database, files and backups, gone for good
+    kovoctl manage <slug> [--owner] -- <manage.py arguments>   e.g. support_session start ...
+    kovoctl console [--provisioner] -- <manage.py arguments>   e.g. operator create ...
+    kovoctl backup <slug>|platform  the nightly backup (kovo-backup@.timer runs it)
+    kovoctl drill <slug>            restores last night's off-site backup into a scratch database
+    kovoctl release <folder>        moves every restaurant to a new release (backup, migrate, switch, check)
+    kovoctl status                  one line per restaurant
+    kovoctl alert <unit>            tells your phone a unit failed (systemd's OnFailure= runs it)
+
+The console decides (who is registered, which status); kovoctl does what
+needs root, and tells the console. Secrets go from the console straight
+into owner-only files: they're never shown, and the console keeps none.
+Only the Python standard library is used.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SLUG = re.compile(r'^[a-z][a-z0-9]{1,19}$')
+RELEASE_NAME = re.compile(r'^[0-9A-Za-z][0-9A-Za-z._-]{0,40}$')
+ENV_KEY = re.compile(r'^[A-Z][A-Z0-9_]*$')
+_SAFE_VALUE = re.compile(r'^[A-Za-z0-9_./:@,+=-]*$')
+
+PLATFORM_ENV = '/etc/kovo/platform.env'
+CONSOLE_ENV = '/etc/kovo/console.env'
+PROVISIONER_ENV = '/etc/kovo/provisioner.env'
+RESTAURANTS = '/etc/kovo/restaurants'
+BACKUP_ETC = '/etc/kovo/backup'
+CADDY_SITES = '/etc/caddy/kovo'
+CADDYFILE = '/etc/caddy/Caddyfile'
+# Caddy's own settings (the DNS provider's token for the wildcard certificate).
+CADDY_ENV = '/etc/caddy/caddy.env'
+RELEASES = '/srv/kovo/releases'
+CURRENT = '/srv/kovo/current'
+BACKUPS = '/var/lib/kovo/backups'
+EXPORTS = '/var/lib/kovo/exports'
+STATE = '/var/lib/kovo/state'
+CONSOLE_USER = 'kovo-console'
+PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+
+# The units of one restaurant (deploy/platform/systemd/).
+SERVICE = 'kovo-restaurant@{}.service'
+TIMERS = ('kovo-jobs@{}.timer', 'kovo-backup@{}.timer', 'kovo-drill@{}.timer')
+# What the drill compares: data file count -> table.
+DRILL_TABLES = {'locations': 'storage_locations', 'categories': 'categories', 'suppliers': 'suppliers',
+                'articles': 'articles', 'deliveries': 'deliveries', 'lots': 'batches', 'movements': 'movements'}
+# The export is made just before the dump: work done in between adds rows.
+DRILL_MAX_EXTRA_ROWS = 50
+KEEP = ('--keep-daily', '14', '--keep-weekly', '8', '--keep-monthly', '12')
+# A restaurant that isn't served: its API answers in JSON, its pages with a
+# short notice (code, status, detail, French, English).
+NOTICE = {
+    'suspended': ('restaurant_suspended', 503, 'Service suspended',
+                  'Ce restaurant est suspendu pour le moment. Contactez son responsable.',
+                  'This restaurant is suspended for now. Please contact its manager.'),
+    'closed': ('restaurant_closed', 410, 'This restaurant has closed its account',
+               'Ce restaurant a fermé son compte.', 'This restaurant has closed its account.'),
+}
+
+
+class Fail(Exception):
+    """Stops kovoctl with this message and exit code 1."""
+
+
+# --- settings files --------------------------------------------------------
+
+def parse_env(text):
+    """KEY=VALUE lines, as systemd's EnvironmentFile= reads them."""
+    values = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        key, value = key.strip(), value.strip()
+        if len(value) >= 2 and value[0] == value[-1] == '"':
+            value = re.sub(r'\\(.)', r'\1', value[1:-1])
+        elif len(value) >= 2 and value[0] == value[-1] == "'":
+            value = value[1:-1]
+        values[key] = value
+    return values
+
+
+def format_env(values, header):
+    lines = [f'# {line}' for line in header.splitlines()]
+    for key, value in values.items():
+        value = str(value)
+        if not ENV_KEY.match(key) or '\n' in value or '\r' in value:
+            raise Fail(f'Refusing to write {key!r}: not a settings line')
+        if not _SAFE_VALUE.match(value):
+            value = '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
+        lines.append(f'{key}={value}')
+    return '\n'.join(lines) + '\n'
+
+
+def check_slug(slug):
+    if not SLUG.match(slug or ''):
+        raise Fail(f'"{slug}" is not a restaurant address (2 to 20 lowercase letters and digits)')
+    return slug
+
+
+# --- the machine -------------------------------------------------------------
+
+class Host:
+    """Everything kovoctl does to the machine goes through here: the tests
+    replace it with a recording fake under a temporary folder."""
+
+    def __init__(self, root='/'):
+        self.root = Path(root)
+        self.is_root = os.geteuid() == 0
+
+    def p(self, path):
+        return self.root / str(path).lstrip('/')
+
+    def run(self, args, env=None, capture=False, check=True, interactive=False, stdin_path=None):
+        full_env = {'PATH': PATH, 'LANG': 'C.UTF-8', **(env or {})}
+        stdin = open(stdin_path, 'rb') if stdin_path else None
+        try:
+            result = subprocess.run(args, env=full_env, text=stdin is None, stdin=stdin,
+                                    stdout=None if interactive or not capture else subprocess.PIPE)
+        finally:
+            if stdin:
+                stdin.close()
+        if check and result.returncode != 0:
+            raise Fail(f'{args[0]} failed (exit {result.returncode}): ' + ' '.join(args[:6]))
+        return result
+
+    def exists(self, path):
+        return self.p(path).exists()
+
+    def read_text(self, path):
+        return self.p(path).read_text(encoding='utf-8')
+
+    def read_env(self, path, required=True):
+        if not self.exists(path):
+            if required:
+                raise Fail(f'{path} is missing')
+            return {}
+        return parse_env(self.read_text(path))
+
+    def write(self, path, text, mode, owner='root', group='root'):
+        """Written whole or not at all, with its mode from the first byte."""
+        target = self.p(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(dir=target.parent, prefix='.kovoctl-')
+        try:
+            os.fchmod(fd, mode)
+            with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+                handle.write(text)
+            self.chown(temporary, owner, group, absolute=True)
+            os.replace(temporary, target)
+        except BaseException:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+            raise
+
+    def mkdir(self, path, mode, owner='root', group='root'):
+        target = self.p(path)
+        target.mkdir(parents=True, exist_ok=True)
+        os.chmod(target, mode)
+        self.chown(target, owner, group, absolute=True)
+
+    def chown(self, path, owner, group, absolute=False):
+        if self.is_root:
+            shutil.chown(path if absolute else self.p(path), owner, group)
+
+    def remove(self, path):
+        target = self.p(path)
+        if target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        elif target.exists() or target.is_symlink():
+            target.unlink()
+
+    def rename(self, old, new):
+        os.replace(self.p(old), self.p(new))
+
+    def glob(self, folder, pattern):
+        base = self.p(folder)
+        return sorted(path.name for path in base.glob(pattern)) if base.is_dir() else []
+
+    def readlink(self, path):
+        target = self.p(path)
+        return os.readlink(target) if target.is_symlink() else None
+
+    def symlink(self, target, path):
+        """Points `path` at `target` in one step (a new link, then a rename)."""
+        link = self.p(path)
+        temporary = link.with_name(f'.{link.name}.new')
+        if temporary.is_symlink() or temporary.exists():
+            temporary.unlink()
+        os.symlink(target, temporary)
+        os.replace(temporary, link)
+
+    def http_ready(self, port, host, path, timeout=30):
+        deadline = time.monotonic() + timeout
+        while True:
+            request = urllib.request.Request(f'http://127.0.0.1:{port}{path}', headers={'Host': host})
+            try:
+                with urllib.request.urlopen(request, timeout=5) as response:
+                    if response.status == 200:
+                        return True
+            except (OSError, urllib.error.URLError):
+                pass
+            if time.monotonic() > deadline:
+                return False
+            time.sleep(1)
+
+    def now(self):
+        return datetime.datetime.now(datetime.timezone.utc)
+
+
+# --- the platform ----------------------------------------------------------------
+
+class Platform:
+    def __init__(self, host, actor=None):
+        self.host = host
+        self.actor = actor or os.environ.get('SUDO_USER') or 'root'
+        self.platform_env = host.read_env(PLATFORM_ENV)
+        self.domain = self.platform_env.get('KOVO_DOMAIN', 'kovo-app.net')
+
+    # Where the code is.
+    def release_dir(self):
+        return CURRENT
+
+    def python(self, release=None):
+        return f'{release or self.release_dir()}/venv/bin/python'
+
+    def say(self, message):
+        print(message, flush=True)
+
+    # The console's own commands, as its user. Their JSON comes back here,
+    # never on the screen.
+    def console(self, *args, provisioner=False, interactive=False, release=None):
+        env = {**self.platform_env, **self.host.read_env(CONSOLE_ENV), 'KOVO_CONSOLE_PART': 'admin',
+               'KOVO_ACTOR': self.actor}
+        if provisioner:
+            env.update(self.host.read_env(PROVISIONER_ENV))
+        release = release or self.release_dir()
+        command = ['runuser', '-u', CONSOLE_USER, '--', self.python(release), f'{release}/console/manage.py', *args]
+        result = self.host.run(command, env=env, capture=not interactive, interactive=interactive)
+        if interactive:
+            return None
+        try:
+            return json.loads(result.stdout)
+        except ValueError:
+            raise Fail(f'The console answered something unexpected to "{" ".join(args[:2])}"')
+
+    def restaurant_env_path(self, slug):
+        return f'{RESTAURANTS}/{slug}.env'
+
+    def owner_env_path(self, slug):
+        return f'{RESTAURANTS}/{slug}.owner.env'
+
+    def restaurant_env(self, slug, owner=False):
+        env = {**self.platform_env, **self.host.read_env(self.restaurant_env_path(slug))}
+        if owner:
+            env.update(self.host.read_env(self.owner_env_path(slug)))
+        return env
+
+    def manage(self, slug, *args, owner=False, interactive=False, capture=False, release=None):
+        """A manage.py command of one restaurant, as its own user. With
+        owner=True it signs in as the owner role (migrations)."""
+        release = release or self.release_dir()
+        command = ['runuser', '-u', f'kovo-{slug}', '--', self.python(release), f'{release}/server/manage.py', *args]
+        return self.host.run(command, env=self.restaurant_env(slug, owner=owner), capture=capture,
+                             interactive=interactive)
+
+    def installed(self):
+        return [name[:-4] for name in self.host.glob(RESTAURANTS, '*.env') if not name.endswith('.owner.env')]
+
+    def entry(self, slug):
+        for row in self.console('restaurant', 'list'):
+            if row['slug'] == slug:
+                return row
+        raise Fail(f'No restaurant "{slug}" in the console: register it there first')
+
+    def pg_env(self, slug):
+        """libpq settings for pg_dump, as the owner role."""
+        env = self.restaurant_env(slug, owner=True)
+        return {'PGHOST': env.get('DB_HOST', '/var/run/postgresql'), 'PGPORT': env.get('DB_PORT', '5432'),
+                'PGDATABASE': env['DB_NAME'], 'PGUSER': env['DB_USER'], 'PGPASSWORD': env['DB_PASSWORD']}
+
+    def caddy_site(self, slug, port, state='serving'):
+        host = f'{slug}.{self.domain}'
+        if state == 'serving':
+            body = f'\timport restaurant {port}\n'
+        else:
+            code, status, detail, french, english = NOTICE[state]
+            page = ('<!doctype html><html lang="fr"><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Kovo</title>'
+                    '<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 16px">'
+                    f'<h1>Service indisponible</h1><p>{french}</p>'
+                    f'<h1 lang="en">Service unavailable</h1><p lang="en">{english}</p></body></html>')
+            body = ('\thandle /api/* {\n'
+                    '\t\theader Content-Type application/json\n'
+                    f'\t\trespond `{{"detail":"{detail}","code":"{code}"}}` {status}\n'
+                    '\t}\n'
+                    '\thandle {\n'
+                    '\t\theader Content-Type "text/html; charset=utf-8"\n'
+                    f'\t\trespond `{page}` {status}\n'
+                    '\t}\n')
+        return (f'# Written by kovoctl ({state}). Do not edit: kovoctl rewrites it.\n'
+                f'@{slug} host {host}\nhandle @{slug} {{\n{body}}}\n')
+
+    def write_caddy(self, slug, port, state='serving'):
+        path = f'{CADDY_SITES}/{slug}.caddy'
+        previous = self.host.read_text(path) if self.host.exists(path) else None
+        self.host.write(path, self.caddy_site(slug, port, state), 0o644)
+        try:
+            self.host.run(['caddy', 'validate', '--config', CADDYFILE, '--adapter', 'caddyfile'], capture=True,
+                          env=self.host.read_env(CADDY_ENV, required=False))
+        except Fail:
+            if previous is None:
+                self.host.remove(path)
+            else:
+                self.host.write(path, previous, 0o644)
+            raise Fail('Caddy refused the new address file; nothing changed in Caddy')
+        self.host.run(['systemctl', 'reload', 'caddy'])
+
+    def systemctl(self, action, slug, units):
+        self.host.run(['systemctl', action, *[unit.format(slug) for unit in units]])
+
+    def wait_ready(self, slug):
+        env = self.restaurant_env(slug)
+        if not self.host.http_ready(env['KOVO_PORT'], env['ALLOWED_HOSTS'].split(',')[0], '/api/health/ready'):
+            raise Fail(f'{slug} does not answer on port {env["KOVO_PORT"]}: journalctl -u {SERVICE.format(slug)}')
+
+    def write_restaurant_files(self, slug, files, keep_secrets=False):
+        path = self.restaurant_env_path(slug)
+        values = dict(files['env'])
+        if keep_secrets:
+            current = self.host.read_env(path)
+            for secret in ('SECRET_KEY', 'DB_PASSWORD'):
+                values[secret] = current[secret]
+        header = (f'Kovo restaurant "{slug}", written by kovoctl on {self.host.now():%Y-%m-%d %H:%M} UTC.\n'
+                  'Secrets: never copy this file anywhere. Change it with kovoctl update or kovoctl rotate.')
+        self.host.write(path, format_env(values, header), 0o640, 'root', f'kovo-{slug}')
+        if 'owner_env' in files:
+            self.host.write(self.owner_env_path(slug),
+                            format_env(files['owner_env'], f'Owner role of "{slug}": migrations and backups only.'),
+                            0o600)
+
+    # --- commands -----------------------------------------------------------
+
+    def install(self, slug):
+        check_slug(slug)
+        status = self.entry(slug)['status']
+        have_files = self.host.exists(self.restaurant_env_path(slug))
+        if status == 'registered':
+            files = self.console('restaurant', 'provision', slug, provisioner=True)
+        elif status == 'provisioned' and not have_files:
+            # The database exists but its passwords were never written down.
+            files = self.console('restaurant', 'rotate', slug, provisioner=True)
+        elif status == 'provisioned':
+            files = None
+        else:
+            raise Fail(f'{slug} is {status}: install is for a newly registered restaurant')
+        user = f'kovo-{slug}'
+        if self.host.run(['id', '-u', user], capture=True, check=False).returncode != 0:
+            self.host.run(['useradd', '--system', '--user-group', '--groups', 'kovo', '--no-create-home',
+                           '--home-dir', '/nonexistent', '--shell', '/usr/sbin/nologin', user])
+        if files is not None:
+            self.write_restaurant_files(slug, files)
+        port = self.restaurant_env(slug)['KOVO_PORT']
+        self.host.mkdir(f'{BACKUPS}/{slug}', 0o700, user, user)
+        self.say('Creating its tables...')
+        self.manage(slug, 'migrate', '--noinput', owner=True)
+        self.manage(slug, 'createcachetable', owner=True)
+        self.systemctl('enable', slug, (SERVICE, *TIMERS))
+        self.systemctl('restart', slug, (SERVICE,))
+        self.systemctl('start', slug, TIMERS)
+        self.wait_ready(slug)
+        self.write_caddy(slug, port)
+        self.console('restaurant', 'status', slug, 'active')
+        self.say(f'{slug} is online at https://{slug}.{self.domain}.\n'
+                 "Next, in the console: create the owner's account.")
+
+    def update(self, slug):
+        check_slug(slug)
+        files = self.console('restaurant', 'settings', slug)
+        self.write_restaurant_files(slug, files, keep_secrets=True)
+        self.systemctl('try-restart', slug, (SERVICE,))
+        self.say(f'{slug}: settings written, server restarted.')
+
+    def rotate(self, slug):
+        check_slug(slug)
+        files = self.console('restaurant', 'rotate', slug, provisioner=True)
+        self.write_restaurant_files(slug, files)
+        self.systemctl('try-restart', slug, (SERVICE,))
+        self.say(f'{slug}: new passwords and keys. Everyone signs in again; devices stay enrolled.')
+
+    def suspend(self, slug, reason=''):
+        check_slug(slug)
+        self.console('restaurant', 'status', slug, 'suspended', '--reason', reason)
+        self.write_caddy(slug, self.restaurant_env(slug)['KOVO_PORT'], 'suspended')
+        self.systemctl('disable', slug, (SERVICE, TIMERS[0]))
+        self.systemctl('stop', slug, (SERVICE, TIMERS[0]))
+        self.say(f'{slug} is suspended: server stopped, data and nightly backups kept.')
+
+    def resume(self, slug):
+        check_slug(slug)
+        self.systemctl('enable', slug, (SERVICE, *TIMERS))
+        self.systemctl('start', slug, (SERVICE, *TIMERS))
+        self.wait_ready(slug)
+        self.write_caddy(slug, self.restaurant_env(slug)['KOVO_PORT'])
+        self.console('restaurant', 'status', slug, 'active')
+        self.say(f'{slug} is back online.')
+
+    def close(self, slug):
+        """The contract ended: one last export for the restaurant (it owns
+        its data), then everything stops. Deletion follows within 30 days."""
+        check_slug(slug)
+        user = f'kovo-{slug}'
+        folder = f'{EXPORTS}/{slug}-final-{self.host.now():%Y%m%d}'
+        self.host.mkdir(folder, 0o700, user, user)
+        self.manage(slug, 'export_backup', '--out', self.host.p(folder).as_posix(), capture=True)
+        self.host.run(['pg_dump', '--format=custom', '--no-password', '--file',
+                       self.host.p(f'{folder}/{slug}.dump').as_posix()], env=self.pg_env(slug))
+        answer = self.console('restaurant', 'status', slug, 'closed')
+        self.write_caddy(slug, self.restaurant_env(slug)['KOVO_PORT'], 'closed')
+        self.systemctl('disable', slug, (SERVICE, *TIMERS))
+        self.systemctl('stop', slug, (SERVICE, *TIMERS))
+        self.say(f'{slug} is closed. Its final export is in {folder}: hand it to the restaurant.\n'
+                 f'Delete everything after {answer["restaurant"]["delete_after"]}: kovoctl remove {slug}')
+
+    def remove(self, slug, early=False, confirm=None):
+        check_slug(slug)
+        typed = confirm if confirm is not None else input(f'This deletes {slug} for good. Type its address: ')
+        if typed.strip() != slug:
+            raise Fail('Not the same address: nothing deleted.')
+        self.systemctl('disable', slug, (SERVICE, *TIMERS))
+        self.systemctl('stop', slug, (SERVICE, *TIMERS))
+        self.console('restaurant', 'teardown', slug, '--confirm', slug, *(['--early'] if early else []),
+                     provisioner=True)
+        snapshots = self.forget_offsite(slug)
+        for path in (f'{CADDY_SITES}/{slug}.caddy', self.restaurant_env_path(slug), self.owner_env_path(slug),
+                     f'{BACKUPS}/{slug}', f'{STATE}/{slug}.backup', f'{STATE}/{slug}.drill'):
+            self.host.remove(path)
+        for name in self.host.glob(EXPORTS, f'{slug}-*'):
+            self.host.remove(f'{EXPORTS}/{name}')
+        self.host.run(['systemctl', 'reload', 'caddy'])
+        self.host.run(['userdel', f'kovo-{slug}'], check=False)
+        self.say(f'{slug} is deleted: database, settings, local backups and {snapshots} off-site backup(s).')
+
+    # --- backups ---------------------------------------------------------
+
+    def repositories(self):
+        names = self.host.glob(f'{BACKUP_ETC}/repos', '*.env')
+        return [{**self.host.read_env(f'{BACKUP_ETC}/repos/{name}'),
+                 'RESTIC_PASSWORD_FILE': self.host.p(f'{BACKUP_ETC}/restic-password').as_posix()}
+                for name in names]
+
+    def restic(self, repo, *args, capture=False):
+        return self.host.run(['restic', '--quiet', *args], env=repo, capture=capture)
+
+    def forget_offsite(self, tag):
+        count = 0
+        for repo in self.repositories():
+            listed = self.restic(repo, 'snapshots', '--tag', tag, '--host', 'kovo', '--json', capture=True)
+            ids = [snap['id'] for snap in json.loads(listed.stdout or '[]')]
+            if ids:
+                self.restic(repo, 'forget', '--prune', *ids)
+                count += len(ids)
+        return count
+
+    def backup(self, name):
+        """Tonight's copy: the v2 export first, then the database dump; both go
+        encrypted to every off-site repository (restic)."""
+        folder = f'{BACKUPS}/{name}'
+        nightly, previous = f'{folder}/nightly', f'{folder}/previous'
+        if name == 'platform':
+            owner = group = 'root'
+        else:
+            check_slug(name)
+            owner = group = f'kovo-{name}'
+        self.host.remove(previous)
+        if self.host.exists(nightly):
+            self.host.rename(nightly, previous)
+        self.host.mkdir(nightly, 0o700, owner, group)
+        if name == 'platform':
+            console = self.host.read_env(CONSOLE_ENV)
+            env = {'PGHOST': console.get('DB_HOST', self.platform_env.get('DB_HOST', '/var/run/postgresql')),
+                   'PGPORT': console.get('DB_PORT', '5432'), 'PGDATABASE': console['DB_NAME'],
+                   'PGUSER': console['DB_USER'], 'PGPASSWORD': console['DB_PASSWORD']}
+            self.host.run(['pg_dump', '--format=custom', '--no-password', '--file',
+                           self.host.p(f'{nightly}/console.dump').as_posix()], env=env)
+            for source in ('/etc/kovo', '/etc/caddy'):
+                self.host.run(['cp', '-a', self.host.p(source).as_posix(),
+                               self.host.p(f'{nightly}/{Path(source).name}').as_posix()])
+        else:
+            self.manage(name, 'export_backup', '--out', self.host.p(nightly).as_posix(), capture=True)
+            self.host.run(['pg_dump', '--format=custom', '--no-password', '--file',
+                           self.host.p(f'{nightly}/{name}.dump').as_posix()], env=self.pg_env(name))
+        repos = self.repositories()
+        if not repos:
+            raise Fail(f'{name}: local copy made, but no off-site repository is set up ({BACKUP_ETC}/repos)')
+        for repo in repos:
+            self.restic(repo, 'backup', '--tag', name, '--host', 'kovo', self.host.p(nightly).as_posix())
+            self.restic(repo, 'forget', '--tag', name, '--host', 'kovo', '--group-by', 'host,tags', *KEEP)
+        self.host.write(f'{STATE}/{name}.backup', self.host.now().isoformat() + '\n', 0o644)
+        self.say(f'{name}: backed up to {len(repos)} off-site repository(ies).')
+
+    def drill(self, slug):
+        """Restores last night's off-site copy into a scratch database and
+        compares its rows with the export made the same night (plan §5.4)."""
+        check_slug(slug)
+        repos = self.repositories()
+        if not repos:
+            raise Fail('No off-site repository is set up')
+        scratch = f'kovo_drill_{slug}'
+        with tempfile.TemporaryDirectory(prefix='kovo-drill-') as target:
+            self.restic(repos[0], 'restore', 'latest', '--tag', slug, '--host', 'kovo', '--target', target)
+            restored = Path(target)
+            dumps = list(restored.rglob(f'{slug}.dump'))
+            data_files = sorted(restored.rglob('data-*.json'))
+            account_files = sorted(restored.rglob('accounts-*.json'))
+            if not dumps or not data_files or not account_files:
+                raise Fail(f'{slug}: last night\'s copy is incomplete (dump or export missing)')
+            expected = json.loads(data_files[-1].read_text(encoding='utf-8'))['header']['counts']
+            expected_accounts = json.loads(account_files[-1].read_text(encoding='utf-8'))['header']['counts']
+            postgres = ['runuser', '-u', 'postgres', '--']
+            self.host.run([*postgres, 'dropdb', '--if-exists', scratch])
+            self.host.run([*postgres, 'createdb', scratch])
+            try:
+                # Read by root and given on stdin: the postgres user can't
+                # open the restaurant's backup folder.
+                self.host.run([*postgres, 'pg_restore', '--no-owner', '--no-acl', '--exit-on-error',
+                               '--dbname', scratch], stdin_path=dumps[0].as_posix())
+                found = self.count_rows(scratch)
+            finally:
+                self.host.run([*postgres, 'dropdb', '--if-exists', scratch], check=False)
+        problems = []
+        for key, table in DRILL_TABLES.items():
+            want, got = int(expected.get(key, 0)), found[table]
+            if not want <= got <= want + DRILL_MAX_EXTRA_ROWS:
+                problems.append(f'{key}: {got} restored, {want} in the export')
+        if found['users'] < int(expected_accounts.get('accounts', 0)):
+            problems.append(f'accounts: {found["users"]} restored, {expected_accounts["accounts"]} in the export')
+        for repo in repos:
+            self.restic(repo, 'forget', '--tag', slug, '--host', 'kovo', '--group-by', 'host,tags', *KEEP, '--prune')
+        if problems:
+            raise Fail(f'{slug}: restore drill FAILED: ' + '; '.join(problems))
+        self.host.write(f'{STATE}/{slug}.drill', self.host.now().isoformat() + '\n', 0o644)
+        self.say(f'{slug}: restore drill passed ({found["movements"]} movements, {found["batches"]} lots).')
+
+    def count_rows(self, database):
+        tables = [*DRILL_TABLES.values(), 'users']
+        query = ' UNION ALL '.join(
+            f"SELECT '{t}', count(*) FROM {t}" + (" WHERE status <> 'deleted'" if t == 'users' else '')
+            for t in tables)
+        result = self.host.run(['runuser', '-u', 'postgres', '--', 'psql', '--no-psqlrc', '--tuples-only',
+                                '--no-align', '--field-separator=,', '--dbname', database, '--command', query],
+                               capture=True)
+        counts = {}
+        for line in (result.stdout or '').splitlines():
+            if ',' in line:
+                table, value = line.split(',', 1)
+                counts[table] = int(value)
+        return counts
+
+    # --- releases ----------------------------------------------------------------
+
+    def release(self, folder):
+        """Moves everyone to a new release. Each database is backed up, then
+        migrated (the previous release still runs on the new tables: expand,
+        then contract). Only then does the link switch; if a server doesn't
+        come back, everything switches back."""
+        name = Path(folder).name
+        if not RELEASE_NAME.match(name) or str(Path(folder).parent) != RELEASES:
+            raise Fail(f'A release lives in {RELEASES}/<version>')
+        for needed in ('server/manage.py', 'console/manage.py', 'venv/bin/python'):
+            if not self.host.exists(f'{folder}/{needed}'):
+                raise Fail(f'{folder}/{needed} is missing')
+        previous = self.host.readlink(CURRENT)
+        slugs = self.installed()
+        for slug in slugs:
+            self.manage(slug, 'check', '--deploy', release=folder, capture=True)
+        for slug in slugs:
+            self.say(f'{slug}: backup, then migrations...')
+            dump = f'{BACKUPS}/{slug}/pre-release.dump'
+            self.host.run(['pg_dump', '--format=custom', '--no-password', '--file', self.host.p(dump).as_posix()],
+                          env=self.pg_env(slug))
+            self.manage(slug, 'migrate', '--noinput', owner=True, release=folder)
+            self.manage(slug, 'createcachetable', owner=True, release=folder)
+        self.console('migrate', '--noinput', interactive=True, release=folder)
+        self.console('createcachetable', interactive=True, release=folder)
+        self.console('grant_activation_access', '--role',
+                     self.host.read_env(CONSOLE_ENV).get('ACTIVATION_DB_ROLE', 'kovo_activation'),
+                     interactive=True, release=folder)
+        old_version = self.platform_env.get('KOVO_VERSION', '')
+        self.switch(folder, name)
+        if self.restart_all(slugs):
+            self.say(f'Release {name} is live.')
+            return
+        self.say('A server did not come back: switching back to the previous release.')
+        if previous:
+            self.switch(previous, old_version)
+            self.restart_all(slugs)
+        raise Fail(f'Release {name} rolled back. The databases keep the new migrations, which the previous '
+                   'release runs on.')
+
+    def switch(self, folder, version):
+        self.host.symlink(folder, CURRENT)
+        if not RELEASE_NAME.match(version or ''):
+            return
+        text = self.host.read_text(PLATFORM_ENV)
+        line = f'KOVO_VERSION={version}'
+        text, found = re.subn(r'^KOVO_VERSION=.*$', line, text, flags=re.M)
+        if not found:
+            text = text.rstrip('\n') + '\n' + line + '\n'
+        self.host.write(PLATFORM_ENV, text, 0o640, 'root', 'kovo')
+        self.platform_env['KOVO_VERSION'] = version
+
+    def restart_all(self, slugs):
+        healthy = True
+        self.host.run(['systemctl', 'restart', 'kovo-console.service', 'kovo-activation.service'])
+        for slug in slugs:
+            if self.host.run(['systemctl', 'is-enabled', '--quiet', SERVICE.format(slug)], check=False,
+                             capture=True).returncode != 0:
+                continue  # suspended or closed: stays stopped
+            self.systemctl('restart', slug, (SERVICE,))
+            try:
+                self.wait_ready(slug)
+            except Fail as exc:
+                self.say(str(exc))
+                healthy = False
+        for port, host in (('8090', '127.0.0.1'), ('8091', f'activate.{self.domain}')):
+            if not self.host.http_ready(port, host, '/health/ready'):
+                self.say(f'The console part on port {port} does not answer')
+                healthy = False
+        return healthy
+
+    def status(self):
+        now = self.host.now()
+
+        def age(path):
+            if not self.host.exists(path):
+                return 'never'
+            when = datetime.datetime.fromisoformat(self.host.read_text(path).strip())
+            hours = (now - when).total_seconds() / 3600
+            return f'{hours:.0f} h ago' + ('  << more than 26 h' if hours > 26 else '')
+
+        self.say(f'Release: {self.host.readlink(CURRENT) or "none"} (KOVO_VERSION={self.platform_env.get("KOVO_VERSION", "")})')
+        for slug in self.installed():
+            port = self.restaurant_env(slug).get('KOVO_PORT', '?')
+            state = self.host.run(['systemctl', 'is-active', SERVICE.format(slug)], capture=True, check=False)
+            self.say(f'{slug:<20} port {port:<5} {(state.stdout or "").strip():<10} '
+                     f'backup {age(f"{STATE}/{slug}.backup"):<24} drill {age(f"{STATE}/{slug}.drill")}')
+        self.say(f'{"platform":<20} {"":<10} {"":<10} backup {age(f"{STATE}/platform.backup")}')
+
+    def alert(self, unit):
+        url = self.platform_env.get('KOVO_ALERT_URL')
+        if not url:
+            self.say(f'{unit} failed (no KOVO_ALERT_URL set in {PLATFORM_ENV})')
+            return
+        message = f'{unit} failed on {os.uname().nodename}: journalctl -u {unit}'.encode()
+        request = urllib.request.Request(url, data=message, method='POST', headers={'Title': 'Kovo'})
+        with urllib.request.urlopen(request, timeout=10):
+            pass
+
+
+def main(argv=None, host=None):
+    parser = argparse.ArgumentParser(prog='kovoctl', description=__doc__.split('\n\n')[0])
+    commands = parser.add_subparsers(dest='command', required=True)
+    for name in ('install', 'update', 'rotate', 'resume', 'close', 'drill'):
+        commands.add_parser(name).add_argument('slug')
+    suspend = commands.add_parser('suspend')
+    suspend.add_argument('slug')
+    suspend.add_argument('--reason', default='')
+    remove = commands.add_parser('remove')
+    remove.add_argument('slug')
+    remove.add_argument('--early', action='store_true', help='before the retention period ends (owner asked)')
+    manage = commands.add_parser('manage')
+    manage.add_argument('slug')
+    manage.add_argument('--owner', action='store_true')
+    manage.add_argument('args', nargs=argparse.REMAINDER)
+    console = commands.add_parser('console')
+    console.add_argument('--provisioner', action='store_true')
+    console.add_argument('args', nargs=argparse.REMAINDER)
+    commands.add_parser('backup').add_argument('name', help='a restaurant, or "platform"')
+    commands.add_parser('release').add_argument('folder')
+    commands.add_parser('status')
+    commands.add_parser('alert').add_argument('unit')
+    options = parser.parse_args(argv)
+
+    host = host or Host()
+    if not host.is_root and host.root == Path('/'):
+        print('kovoctl must run as root: sudo kovoctl ...', file=sys.stderr)
+        return 1
+    try:
+        platform = Platform(host)
+        command = options.command
+        if command in ('install', 'update', 'rotate', 'resume', 'close', 'drill'):
+            getattr(platform, command)(options.slug)
+        elif command == 'suspend':
+            platform.suspend(options.slug, options.reason)
+        elif command == 'remove':
+            platform.remove(options.slug, early=options.early)
+        elif command == 'manage':
+            args = options.args[1:] if options.args[:1] == ['--'] else options.args
+            platform.manage(check_slug(options.slug), *args, owner=options.owner, interactive=True)
+        elif command == 'console':
+            args = options.args[1:] if options.args[:1] == ['--'] else options.args
+            platform.console(*args, provisioner=options.provisioner, interactive=True)
+        elif command == 'backup':
+            platform.backup(options.name)
+        elif command == 'release':
+            platform.release(options.folder.rstrip('/'))
+        elif command == 'status':
+            platform.status()
+        elif command == 'alert':
+            platform.alert(options.unit)
+    except Fail as exc:
+        print(f'kovoctl: {exc}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

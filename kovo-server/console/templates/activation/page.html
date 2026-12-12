@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Kovo · Activation</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f5f4f0; --fg: #1d1c1a; --muted: #67645c; --card: #ffffff;
+          --line: #d9d6ce; --accent: #1d6b58; --on-accent: #ffffff; --error: #a8261d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151514; --fg: #ebe9e4; --muted: #a39f96; --card: #1f1e1c; --line: #3a3833;
+            --accent: #5bbfa3; --on-accent: #0d2a22; --error: #f0b6b1; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         padding: 16px; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+  main { width: 100%; max-width: 440px; padding: 24px; background: var(--card); border: 1px solid var(--line);
+         border-radius: 12px; }
+  h1 { margin: 0 0 8px; font-size: 1.3rem; }
+  p { margin: 0 0 16px; color: var(--muted); }
+  label { display: block; margin-bottom: 6px; font-weight: 600; }
+  input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent;
+          color: inherit; font: 600 1rem ui-monospace, Menlo, monospace; letter-spacing: .03em; text-transform: uppercase; }
+  input:focus, button:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { width: 100%; margin-top: 16px; padding: 12px; border: 0; border-radius: 8px; background: var(--accent);
+           color: var(--on-accent); font-size: 1rem; font-weight: 600; cursor: pointer; }
+  button[disabled] { opacity: .6; cursor: progress; }
+  #message { min-height: 1.5em; margin: 12px 0 0; color: var(--error); }
+  footer { margin-top: 16px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1 data-fr="Ouvrir mon restaurant" data-en="Open my restaurant">Ouvrir mon restaurant</h1>
+  <p data-fr="Tapez la clé d'activation donnée par votre responsable." data-en="Type the activation key your manager gave you.">Tapez la clé d'activation donnée par votre responsable.</p>
+  <form id="activate" novalidate>
+    <label for="key" data-fr="Clé d'activation" data-en="Activation key">Clé d'activation</label>
+    <input id="key" name="key" autocomplete="off" autocapitalize="characters" spellcheck="false"
+           placeholder="KOVO-XXXX-XXXX-XXXX-XXXX-XXXX" required>
+    <button type="submit" data-fr="Continuer" data-en="Continue">Continuer</button>
+    <p id="message" role="alert"></p>
+  </form>
+  <footer data-fr="Seule la clé est envoyée. Aucun cookie, aucun suivi." data-en="Only the key is sent. No cookie, no tracking.">Seule la clé est envoyée. Aucun cookie, aucun suivi.</footer>
+</main>
+<script src="/activate.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# The public activation service, behind Caddy at activate.<domain>. Its own
+# user and database role: it can't read operators or agreements, and has no
+# console secret.
+[Unit]
+Description=Kovo activation service
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=kovo-activation
+Group=kovo-activation
+SupplementaryGroups=kovo
+EnvironmentFile=/etc/kovo/platform.env
+EnvironmentFile=/etc/kovo/activation.env
+Environment=KOVO_CONSOLE_PART=activation
+Environment=PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/srv/kovo/current/console
+ExecStart=/srv/kovo/current/venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8091 --workers 2 --timeout 15 --graceful-timeout 10
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+CapabilityBoundingSet=
+UMask=0077
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

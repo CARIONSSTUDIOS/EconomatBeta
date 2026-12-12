@@ -1,0 +1,194 @@
+{
+  "format": "kovo-stock-rules",
+  "version": 1,
+  "about": "Stock rule cases shared by the server, the app and the web (idea 1). Each copy of the rules must give exactly these answers. Dates are the restaurant's local dates. A lot expires at the end of its expiry day. exits/losses expect 'ok' or the refusal code; 'earlier_lot' names the lot FEFO says must go first.",
+  "cases": [
+    {
+      "name": "A fresh lot is in service and the product is stable",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 2, "soon_expires_days": 2},
+      "product": {"threshold": 5},
+      "lots": [{"id": "A", "quantity": 10, "initial_quantity": 10, "expiry_date": "2026-11-10"}],
+      "expect": {"product_status": "stable", "lot_status": {"A": "in_service"}, "next_expiry": "2026-11-10"},
+      "exits": [
+        {"lot": "A", "quantity": 3, "expect": "ok"},
+        {"lot": "A", "quantity": 10, "expect": "ok"},
+        {"lot": "A", "quantity": 11, "expect": "quantity_exceeds_lot"}
+      ]
+    },
+    {
+      "name": "A lot can still be used on its expiry day",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 0, "soon_expires_days": 0},
+      "product": {"threshold": 0},
+      "lots": [{"id": "A", "quantity": 6, "initial_quantity": 6, "expiry_date": "2026-11-02"}],
+      "expect": {"product_status": "expiring_soon", "lot_status": {"A": "in_service"}, "next_expiry": "2026-11-02"},
+      "exits": [{"lot": "A", "quantity": 1, "expect": "ok"}]
+    },
+    {
+      "name": "An expired lot blocks exits but can leave as a loss",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 1, "soon_expires_days": 2},
+      "product": {"threshold": 3},
+      "lots": [
+        {"id": "OLD", "quantity": 4, "initial_quantity": 10, "expiry_date": "2026-11-01"},
+        {"id": "NEW", "quantity": 8, "initial_quantity": 8, "expiry_date": "2026-11-09"}
+      ],
+      "expect": {"product_status": "expired", "lot_status": {"OLD": "expired", "NEW": "in_service"}, "next_expiry": "2026-11-09"},
+      "exits": [
+        {"lot": "OLD", "quantity": 1, "expect": "lot_expired"},
+        {"lot": "NEW", "quantity": 1, "expect": "ok"}
+      ],
+      "losses": [
+        {"lot": "OLD", "quantity": 4, "expect": "ok"},
+        {"lot": "OLD", "quantity": 5, "expect": "quantity_exceeds_lot"}
+      ]
+    },
+    {
+      "name": "A quarter or less left is nearly used up",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 0, "soon_expires_days": 1},
+      "product": {"threshold": 0},
+      "lots": [
+        {"id": "Q", "quantity": 2, "initial_quantity": 8, "expiry_date": "2026-11-20"},
+        {"id": "R", "quantity": 3, "initial_quantity": 8, "expiry_date": "2026-11-20"},
+        {"id": "S", "quantity": 1, "initial_quantity": 1, "expiry_date": "2026-11-20"}
+      ],
+      "expect": {"product_status": "stable", "lot_status": {"Q": "nearly_used_up", "R": "in_service", "S": "in_service"}, "next_expiry": "2026-11-20"}
+    },
+    {
+      "name": "A used-up lot counts for nothing and refuses every exit",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 2, "soon_expires_days": 2},
+      "product": {"threshold": 4},
+      "lots": [
+        {"id": "EMPTY", "quantity": 0, "initial_quantity": 10, "expiry_date": "2026-10-20"},
+        {"id": "A", "quantity": 2, "initial_quantity": 10, "expiry_date": "2026-11-30"}
+      ],
+      "expect": {"product_status": "critical", "lot_status": {"EMPTY": "used_up", "A": "nearly_used_up"}, "next_expiry": "2026-11-30"},
+      "exits": [{"lot": "EMPTY", "quantity": 1, "expect": "lot_used_up"}],
+      "losses": [{"lot": "EMPTY", "quantity": 1, "expect": "lot_used_up"}]
+    },
+    {
+      "name": "Above the critical level but at the threshold is low stock",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 2, "soon_expires_days": 1},
+      "product": {"threshold": 5},
+      "lots": [{"id": "A", "quantity": 5, "initial_quantity": 10, "expiry_date": "2026-12-01"}],
+      "expect": {"product_status": "low_stock", "lot_status": {"A": "in_service"}, "next_expiry": "2026-12-01"}
+    },
+    {
+      "name": "Critical comes before expiring soon",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 2, "soon_expires_days": 3},
+      "product": {"threshold": 5},
+      "lots": [{"id": "A", "quantity": 1, "initial_quantity": 10, "expiry_date": "2026-11-03"}],
+      "expect": {"product_status": "critical", "lot_status": {"A": "nearly_used_up"}, "next_expiry": "2026-11-03"}
+    },
+    {
+      "name": "Expired comes before critical",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 5, "soon_expires_days": 3},
+      "product": {"threshold": 8},
+      "lots": [{"id": "A", "quantity": 1, "initial_quantity": 4, "expiry_date": "2026-10-31"}],
+      "expect": {"product_status": "expired", "lot_status": {"A": "expired"}, "next_expiry": null}
+    },
+    {
+      "name": "The 'soon' window includes its last day",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 0, "soon_expires_days": 3},
+      "product": {"threshold": 2},
+      "lots": [
+        {"id": "A", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-11-05"},
+        {"id": "B", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-11-06"}
+      ],
+      "expect": {"product_status": "expiring_soon", "lot_status": {"A": "in_service", "B": "in_service"}, "next_expiry": "2026-11-05"}
+    },
+    {
+      "name": "Just outside the 'soon' window",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 0, "soon_expires_days": 3},
+      "product": {"threshold": 2},
+      "lots": [{"id": "B", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-11-06"}],
+      "expect": {"product_status": "stable", "lot_status": {"B": "in_service"}, "next_expiry": "2026-11-06"}
+    },
+    {
+      "name": "FEFO: the lot that expires first must go first, whenever it arrived",
+      "today": "2026-11-02",
+      "category": {"mode": "fefo", "critical_threshold": 0, "soon_expires_days": 0},
+      "product": {"threshold": 0},
+      "lots": [
+        {"id": "LATE", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-11-08"},
+        {"id": "EARLY", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-11-04"},
+        {"id": "MIDDLE", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-11-06"}
+      ],
+      "expect": {"product_status": "stable", "lot_status": {"LATE": "in_service", "EARLY": "in_service", "MIDDLE": "in_service"}, "next_expiry": "2026-11-04"},
+      "exits": [
+        {"lot": "LATE", "quantity": 1, "expect": "fefo_earlier_lot", "earlier_lot": "EARLY"},
+        {"lot": "MIDDLE", "quantity": 1, "expect": "fefo_earlier_lot", "earlier_lot": "EARLY"},
+        {"lot": "EARLY", "quantity": 1, "expect": "ok"},
+        {"lot": "EARLY", "quantity": 6, "expect": "quantity_exceeds_lot"}
+      ],
+      "losses": [{"lot": "LATE", "quantity": 1, "expect": "ok"}]
+    },
+    {
+      "name": "FEFO: expired and used-up lots don't count as 'earlier'",
+      "today": "2026-11-02",
+      "category": {"mode": "fefo", "critical_threshold": 0, "soon_expires_days": 0},
+      "product": {"threshold": 0},
+      "lots": [
+        {"id": "GONE", "quantity": 3, "initial_quantity": 3, "expiry_date": "2026-11-01"},
+        {"id": "EMPTY", "quantity": 0, "initial_quantity": 3, "expiry_date": "2026-11-03"},
+        {"id": "NEXT", "quantity": 4, "initial_quantity": 4, "expiry_date": "2026-11-05"}
+      ],
+      "expect": {"product_status": "expired", "lot_status": {"GONE": "expired", "EMPTY": "used_up", "NEXT": "in_service"}, "next_expiry": "2026-11-05"},
+      "exits": [
+        {"lot": "NEXT", "quantity": 1, "expect": "ok"},
+        {"lot": "GONE", "quantity": 1, "expect": "lot_expired"}
+      ]
+    },
+    {
+      "name": "FEFO: a lot with no expiry date goes after the dated ones",
+      "today": "2026-11-02",
+      "category": {"mode": "fefo", "critical_threshold": 0, "soon_expires_days": 0},
+      "product": {"threshold": 0},
+      "lots": [
+        {"id": "NODATE", "quantity": 5, "initial_quantity": 5, "expiry_date": null},
+        {"id": "DATED", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-12-01"}
+      ],
+      "expect": {"product_status": "stable", "lot_status": {"NODATE": "in_service", "DATED": "in_service"}, "next_expiry": "2026-12-01"},
+      "exits": [
+        {"lot": "NODATE", "quantity": 1, "expect": "fefo_earlier_lot", "earlier_lot": "DATED"},
+        {"lot": "DATED", "quantity": 1, "expect": "ok"}
+      ]
+    },
+    {
+      "name": "Standard mode: any usable lot may go out",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 0, "soon_expires_days": 0},
+      "product": {"threshold": 0},
+      "lots": [
+        {"id": "LATE", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-11-08"},
+        {"id": "EARLY", "quantity": 5, "initial_quantity": 5, "expiry_date": "2026-11-04"}
+      ],
+      "expect": {"product_status": "stable", "lot_status": {"LATE": "in_service", "EARLY": "in_service"}, "next_expiry": "2026-11-04"},
+      "exits": [{"lot": "LATE", "quantity": 1, "expect": "ok"}]
+    },
+    {
+      "name": "Lots without expiry date never 'expire soon'",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 1, "soon_expires_days": 30},
+      "product": {"threshold": 3},
+      "lots": [{"id": "RICE", "quantity": 20, "initial_quantity": 20, "expiry_date": null}],
+      "expect": {"product_status": "stable", "lot_status": {"RICE": "in_service"}, "next_expiry": null}
+    },
+    {
+      "name": "A product with no lot at all is critical",
+      "today": "2026-11-02",
+      "category": {"mode": "standard", "critical_threshold": 0, "soon_expires_days": 0},
+      "product": {"threshold": 0},
+      "lots": [],
+      "expect": {"product_status": "critical", "lot_status": {}, "next_expiry": null}
+    }
+  ]
+}

@@ -2,20 +2,22 @@ import 'dart:async';
 
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/account_models.dart';
+import 'package:economat/api/models/dashboard_models.dart';
+import 'package:economat/api/photo_cache.dart';
+import 'package:economat/api/restaurant.dart';
 import 'package:economat/api/session.dart';
-import 'package:economat/api/stock_rules.dart';
-import 'package:economat/api/utils/branding.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Same session lifecycle as the web (page.tsx):
-/// - automatic logout after `session_idle_minutes` (served by /api/system/branding/)
-///   without any user activity;
+/// Same session lifecycle as the web:
+/// - automatic logout after `session_idle_minutes` (public settings) without
+///   any user activity;
 /// - activity-gated heartbeat: every 4 min, only if the user did something
 ///   since the previous beat, so the server session stays alive while the
 ///   user works and is allowed to expire when they don't.
-/// Started/stopped by main.dart when the user logs in/out.
+/// Started/stopped by main.dart when the user logs in/out. Renewing the
+/// 30-minute access token is ApiClient's job.
 class SessionLifecycle {
   SessionLifecycle._();
   static final instance = SessionLifecycle._();
@@ -31,7 +33,7 @@ class SessionLifecycle {
   bool _running = false;
 
   Duration get _idleWindow {
-    final minutes = brandingNotifier.value?.sessionIdleMinutes ?? 15;
+    final minutes = restaurantNotifier.value?.sessionIdleMinutes ?? 15;
     return Duration(minutes: minutes < 1 ? 1 : minutes);
   }
 
@@ -61,9 +63,10 @@ class SessionLifecycle {
     _idleTimer = null;
     _heartbeatTimer = null;
     _appListener = null;
-    // The next user starts with clean badges.
-    stockAlertsNotifier.value = const [];
+    // The next user starts with clean badges and no one else's photos.
+    alertsNotifier.value = const [];
     pendingAccountsNotifier.value = 0;
+    PhotoCache.clear();
   }
 
   void _markActivity() {
@@ -97,10 +100,10 @@ class SessionLifecycle {
     if (!_activeSinceBeat || sessionController.value == null) return;
     _activeSinceBeat = false;
     try {
-      await ApiService.ping();
+      await ApiService.refreshMe();
     } catch (_) {
-      // A 401 already logged out through ApiService._send; anything else
-      // (network) is retried at the next beat.
+      // A session that ended already logged out through ApiClient; anything
+      // else (network) is retried at the next beat.
     }
   }
 

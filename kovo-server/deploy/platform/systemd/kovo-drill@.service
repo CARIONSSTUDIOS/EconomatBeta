@@ -1,0 +1,19 @@
+# Weekly: last night's off-site backup restored into a scratch database and
+# compared with that night's export (plan §5.4). Also removes the expired
+# off-site copies.
+[Unit]
+Description=Kovo %i: restore drill
+Requires=postgresql.service
+Wants=network-online.target
+After=postgresql.service network-online.target
+OnFailure=kovo-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kovoctl drill %i
+Environment=RESTIC_CACHE_DIR=/var/cache/kovo-restic
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full

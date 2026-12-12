@@ -61,6 +61,7 @@ class AppChip extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, letterSpacing: 1.7, color: fg),
       ),
     );

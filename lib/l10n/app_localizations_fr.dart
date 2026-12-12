@@ -70,10 +70,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get featureFefoSub => 'Règles actives';
 
   @override
-  String get errorBrandingFetchFailed =>
-      'Impossible de récupérer le nom de l\'entreprise';
-
-  @override
   String get errorEmptyFields => 'Remplis tous les champs.';
 
   @override
@@ -89,13 +85,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get errorUserFetchFailed =>
-      'Impossible de récupérer les informations de l\'utilisateur.';
-
-  @override
-  String get errorLogoutFailed => 'Impossible de fermer la session.';
-
-  @override
   String get errorTimeout => 'Le serveur met trop de temps à répondre.';
 
   @override
@@ -106,7 +95,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errorSessionExpired =>
-      'Votre session a été ouverte sur un autre appareil. Reconnectez-vous.';
+      'Votre session a pris fin. Reconnectez-vous.';
 
   @override
   String get retry => 'Réessayer';
@@ -179,14 +168,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get kpiTodayScans => 'Scans du jour';
-
-  @override
-  String kpiActivations(int n) {
-    return '$n activation(s)';
-  }
-
-  @override
   String get kpiTodayOutbound => 'Sorties du jour';
 
   @override
@@ -253,9 +234,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get movementDeletion => 'Suppression';
 
   @override
-  String get movementActivation => 'Lot activé';
-
-  @override
   String get movementCorrection => 'Correction';
 
   @override
@@ -269,9 +247,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get categoryModeFefo => 'FEFO';
-
-  @override
-  String get categoryModeMultiLots => 'Multi-lots';
 
   @override
   String get navDashboard => 'Tableau de bord';
@@ -428,9 +403,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get permValidateDeliveries => 'Valider livraisons';
 
   @override
-  String get permActivateLot => 'Activer lot';
-
-  @override
   String get permManageCategories => 'Gérer catégories';
 
   @override
@@ -507,7 +479,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String deleteAccountMessage(String name) {
-    return 'Le compte de $name sera définitivement supprimé.';
+    return '$name ne pourra plus se connecter et son e-mail sera libéré. Son nom reste dans l\'historique.';
   }
 
   @override
@@ -601,14 +573,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get supplierSaved => 'Fournisseur enregistré.';
 
   @override
-  String get deleteSupplierTitle => 'Supprimer le fournisseur ?';
-
-  @override
-  String deleteSupplierMessage(String name) {
-    return '$name sera retiré du carnet. Les lots et livraisons existants sont conservés.';
-  }
-
-  @override
   String get localBackup => 'Sauvegarde locale';
 
   @override
@@ -621,22 +585,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get exportDone => 'Sauvegarde exportée.';
 
   @override
-  String get identitySection => 'Identité';
+  String get identitySection => 'Restaurant';
 
   @override
   String get identityHint =>
-      'Ce nom s\'affiche sur l\'écran de connexion, la barre supérieure et les étiquettes. Laissez-le par défaut ou personnalisez-le.';
-
-  @override
-  String restoreDefaultName(String name) {
-    return 'Restaurer le nom par défaut ($name)';
-  }
-
-  @override
-  String get nameSaved => 'Nom enregistré.';
-
-  @override
-  String get nameRestored => 'Nom par défaut restauré.';
+      'Ces réglages valent pour tout le restaurant. Le nom s\'affiche sur l\'écran de connexion et la barre supérieure.';
 
   @override
   String get dangerZone => 'Zone sensible';
@@ -646,7 +599,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get resetDatabaseMessage =>
-      'Supprime tous les produits, lots, mouvements, livraisons, catégories, fournisseurs et alertes, ainsi que les comptes non-admin. Les comptes administrateurs sont conservés. Action irréversible.';
+      'Supprime tous les produits, lots, mouvements, livraisons, catégories, fournisseurs, emplacements et alertes, ainsi que les comptes non-admin. Les comptes administrateurs et les réglages sont conservés. Action irréversible.';
 
   @override
   String get resetConfirmHint => 'Tapez RESET pour confirmer';
@@ -696,16 +649,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get switchThreshold => 'Seuil de bascule';
-
-  @override
   String get upToDate => 'À jour.';
 
   @override
   String get unsavedChanges => 'Modifications non enregistrées.';
-
-  @override
-  String get errorBrandingUpdateFailed => 'Impossible d\'enregistrer le nom.';
 
   @override
   String get errorDatabaseWipeFailed => 'La réinitialisation a échoué.';
@@ -717,10 +664,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errorSupplierSaveFailed =>
       'Impossible d\'enregistrer le fournisseur.';
-
-  @override
-  String get errorSupplierDeleteFailed =>
-      'Impossible de supprimer le fournisseur.';
 
   @override
   String get errorNameAlreadyUsed => 'Ce nom est déjà utilisé.';
@@ -758,11 +701,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le mot de passe doit contenir au moins 8 caractères.';
 
   @override
-  String errorPasswordRejected(String detail) {
-    return 'Mot de passe refusé : $detail';
-  }
-
-  @override
   String get requestSent =>
       'Demande envoyée. Un admin doit approuver le compte.';
 
@@ -783,10 +721,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String alertMsgBelowCritical(String name) {
     return '$name sous seuil critique.';
   }
-
-  @override
-  String get alertMsgActivateNextLot =>
-      'Prévoir l\'activation d\'un nouveau lot.';
 
   @override
   String alertMsgNearThreshold(String name) {
@@ -858,7 +792,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get backupSensitiveNote =>
-      'Le fichier des comptes contient les noms, e-mails et rôles (jamais les mots de passe) : conservez-le en lieu sûr.';
+      'Les fichiers de sauvegarde contiennent des données personnelles (noms, e-mails, jamais les mots de passe) : conservez-les en lieu sûr.';
 
   @override
   String get insecureConnectionNote =>
@@ -878,8 +812,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errorIncorrectPassword => 'Mot de passe incorrect.';
 
   @override
-  String get dataExportDone =>
-      'Données exportées (articles, lots, mouvements, livraisons…).';
+  String get dataExportDone => 'Données exportées.';
 
   @override
   String get accountsExportDone => 'Comptes exportés.';
@@ -901,7 +834,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errorNotAccountsFile =>
-      'Ce fichier n\'est pas un export des comptes.';
+      'Ce fichier n\'est pas une sauvegarde des comptes Kovo.';
 
   @override
   String get errorRestoreFailed => 'Restauration impossible.';
@@ -913,11 +846,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get statusRestored => 'Mot de passe à confirmer';
 
   @override
-  String get restoreAccountTitle => 'Compte restauré';
+  String get restoreAccountTitle => 'Choisissez votre mot de passe';
 
   @override
   String get restoreAccountIntro =>
-      'Votre compte a été restauré depuis une sauvegarde. Choisissez un nouveau mot de passe : un administrateur le confirmera avec vous.';
+      'Ce compte n\'a pas encore de mot de passe. Choisissez-en un : un administrateur le confirmera avec vous.';
 
   @override
   String get confirmPasswordLabel => 'Confirmer le mot de passe';
@@ -999,7 +932,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Confirmez avec votre mot de passe administrateur. La restauration ne fonctionne que sur un stock vide (après RESET) ; rien n\'est modifié avant votre accord.';
 
   @override
-  String get errorNotDataFile => 'Ce fichier n\'est pas un export des données.';
+  String get errorNotDataFile =>
+      'Ce fichier n\'est pas une sauvegarde des données Kovo.';
 
   @override
   String get errorStockNotEmpty =>
@@ -1035,14 +969,9 @@ class AppLocalizationsFr extends AppLocalizations {
     int batches,
     int movements,
     int deliveries,
-    int alerts,
+    int locations,
   ) {
-    return 'Seront restaurés : $categories catégorie(s), $suppliers fournisseur(s), $articles article(s), $batches lot(s), $movements mouvement(s), $deliveries livraison(s) et $alerts alerte(s).';
-  }
-
-  @override
-  String restoreDataBranding(String name) {
-    return 'Nom du restaurant : $name.';
+    return 'Seront restaurés : $categories catégorie(s), $suppliers fournisseur(s), $articles article(s), $batches lot(s), $movements mouvement(s), $deliveries livraison(s) et $locations emplacement(s).';
   }
 
   @override
@@ -1052,4 +981,323 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get restoreDataDone => 'Données restaurées.';
+
+  @override
+  String get errorInsecureUrl =>
+      'Adresse du serveur refusée : cette version n\'accepte que HTTPS.';
+
+  @override
+  String get errorUpdateRequired => 'Mettez l\'application à jour.';
+
+  @override
+  String get errorTermsNotAccepted =>
+      'Acceptez d\'abord les conditions d\'utilisation.';
+
+  @override
+  String get errorNotAllowed => 'Votre compte n\'a pas le droit de faire cela.';
+
+  @override
+  String get errorNotFound => 'Introuvable : il a peut-être été supprimé.';
+
+  @override
+  String get errorServer => 'Erreur du serveur. Réessayez.';
+
+  @override
+  String get errorRestaurantSuspended => 'Ce restaurant est suspendu.';
+
+  @override
+  String get errorRestaurantClosed => 'Ce restaurant est fermé.';
+
+  @override
+  String get errorInvalidValue => 'Une valeur saisie n\'est pas valide.';
+
+  @override
+  String get errorValueTooLong => 'Un texte saisi est trop long.';
+
+  @override
+  String get errorPasswordTooWeak =>
+      'Mot de passe trop faible : au moins 8 caractères, pas seulement des chiffres, ni trop courant, ni proche de votre nom ou e-mail.';
+
+  @override
+  String get errorPhotoFormat =>
+      'Seules les photos JPEG ou PNG sont acceptées.';
+
+  @override
+  String get errorPhotoTooLarge => 'Cette photo est trop lourde.';
+
+  @override
+  String get errorPhotoDimensions =>
+      'La photo doit mesurer entre 16 et 1024 pixels de côté.';
+
+  @override
+  String get errorPhotoInvalid => 'Ce fichier n\'est pas une image valide.';
+
+  @override
+  String get errorAccountCreateFailed => 'Impossible de créer ce compte.';
+
+  @override
+  String get errorSelfProtected =>
+      'Vous ne pouvez pas rétrograder, désactiver ou supprimer votre propre compte.';
+
+  @override
+  String get errorLastAdmin => 'Il faut au moins un administrateur actif.';
+
+  @override
+  String get errorStatusTransition =>
+      'Ce changement n\'est plus possible. Fermez puis rouvrez les comptes.';
+
+  @override
+  String get errorNoPasswordYet => 'Ce compte n\'a pas encore de mot de passe.';
+
+  @override
+  String get errorSettingsSaveFailed =>
+      'Impossible d\'enregistrer les réglages.';
+
+  @override
+  String get errorBackupDamaged =>
+      'Fichier abîmé ou modifié : son empreinte ne correspond pas.';
+
+  @override
+  String get errorOtherRestaurant => 'Ce fichier vient d\'un autre restaurant.';
+
+  @override
+  String get errorEncryptedBackup =>
+      'Ce fichier est protégé par une phrase secrète : l\'application ne sait pas encore l\'ouvrir.';
+
+  @override
+  String get alertTypePriceChange => 'Prix';
+
+  @override
+  String get tabSuggestion => 'Suggestion';
+
+  @override
+  String alertMsgPriceChange(
+    String best,
+    String bestPrice,
+    String latest,
+    String latestPrice,
+  ) {
+    return 'Meilleur prix : $best ($bestPrice). Dernier achat : $latest ($latestPrice).';
+  }
+
+  @override
+  String get alertActionCompare => 'Comparer';
+
+  @override
+  String unreadCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n non lues',
+      one: '1 non lue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get markAllRead => 'Tout marquer comme lu';
+
+  @override
+  String get permViewHistory => 'Voir l\'historique';
+
+  @override
+  String get permViewPrices => 'Voir les prix';
+
+  @override
+  String termsVersionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get termsTitle => 'Avant de commencer';
+
+  @override
+  String get termsProvisional =>
+      'Texte provisoire, à remplacer par la version juridique avant la mise en service.';
+
+  @override
+  String get acceptLabel => 'Accepter';
+
+  @override
+  String get declineLabel => 'Refuser';
+
+  @override
+  String get termsDeclined =>
+      'Il faut accepter les conditions d\'utilisation pour utiliser l\'application.';
+
+  @override
+  String get termsReadAgain => 'Relire';
+
+  @override
+  String get updateRequiredTitle => 'Mise à jour nécessaire';
+
+  @override
+  String updateRequiredMessage(String min, String current) {
+    return 'Ce serveur demande la version $min ou plus récente de l\'application (vous avez la $current).';
+  }
+
+  @override
+  String get kpiExpiringToday => 'Expirent aujourd\'hui';
+
+  @override
+  String kpiExpiringTomorrow(int n) {
+    return '$n demain';
+  }
+
+  @override
+  String get kpiTodayExits => 'Sorties enregistrées';
+
+  @override
+  String kpiLosses(int n) {
+    return '$n perte(s)';
+  }
+
+  @override
+  String get kpiExpiredProducts => 'Produits expirés';
+
+  @override
+  String get kpiToHandle => 'à traiter';
+
+  @override
+  String get kpiProducts => 'Produits';
+
+  @override
+  String kpiStable(int n) {
+    return '$n stable(s)';
+  }
+
+  @override
+  String get newAccount => 'Nouveau compte';
+
+  @override
+  String get newAccountNote =>
+      'Sans mot de passe : la personne le choisit à sa première connexion, puis vous le confirmez ici.';
+
+  @override
+  String get confirmIdentityTitle => 'Est-ce bien cette personne ?';
+
+  @override
+  String confirmIdentityMessage(String name) {
+    return 'Ne confirmez que si $name vient de choisir ce mot de passe : vérifiez avec la personne, de vive voix. Celui ou celle qui l\'a choisi obtient ce compte.';
+  }
+
+  @override
+  String confirmIdentityAdminMessage(String name) {
+    return 'Ne confirmez que si $name vient de choisir ce mot de passe : vérifiez avec la personne, de vive voix. Celui ou celle qui l\'a choisi obtient un compte administrateur, avec tous les droits.';
+  }
+
+  @override
+  String get lastRightNote =>
+      'Ce dernier droit ne peut pas être retiré : sans aucun droit, le serveur redonne ceux du rôle. Pour bloquer l\'accès, désactivez le compte.';
+
+  @override
+  String get pricesImpliedNote =>
+      'Valider les livraisons inclut la consultation des prix.';
+
+  @override
+  String get exportDataMessage =>
+      'Le fichier contient le stock, l\'historique et les noms des personnes. Confirmez avec votre mot de passe administrateur.';
+
+  @override
+  String get otherRestaurantTitle => 'Fichier d\'un autre restaurant';
+
+  @override
+  String otherRestaurantMessage(String name) {
+    return 'Cette sauvegarde vient de « $name ». Pour la restaurer ici, saisissez ce nom.';
+  }
+
+  @override
+  String get settingsSaved => 'Réglages enregistrés.';
+
+  @override
+  String get restaurantName => 'Nom';
+
+  @override
+  String get currencyCode => 'Code de la devise';
+
+  @override
+  String get currencySymbol => 'Symbole';
+
+  @override
+  String get currencyDecimals => 'Décimales';
+
+  @override
+  String get currencyPosition => 'Position du symbole';
+
+  @override
+  String get currencyBefore => 'Avant';
+
+  @override
+  String get currencyAfter => 'Après';
+
+  @override
+  String get timeZoneLabel => 'Fuseau horaire';
+
+  @override
+  String get restaurantLanguage => 'Langue du restaurant';
+
+  @override
+  String get lotCodePrefix => 'Préfixe des codes de lot';
+
+  @override
+  String get historyRetention => 'Conservation des noms (jours)';
+
+  @override
+  String get resetPasswordMessage =>
+      'Dernière étape, irréversible. Confirmez avec votre mot de passe administrateur.';
+
+  @override
+  String get activateDeviceLink => 'Activer cet appareil';
+
+  @override
+  String get activateTitle => 'Activation de l\'appareil';
+
+  @override
+  String get activateTemporaryNote =>
+      'Écran provisoire. La connexion marche aussi sans activation ; activé, l\'appareil apparaît dans la liste des administrateurs, qui peuvent le retirer.';
+
+  @override
+  String get activationKeyLabel => 'Clé d\'activation';
+
+  @override
+  String get deviceNameLabel => 'Nom de l\'appareil';
+
+  @override
+  String get deviceNameHint => 'Tablette cuisine';
+
+  @override
+  String get activateAction => 'Activer';
+
+  @override
+  String deviceActivated(String name) {
+    return 'Cet appareil est activé : $name.';
+  }
+
+  @override
+  String get forgetActivation => 'Oublier l\'activation';
+
+  @override
+  String get errorKeyTypo =>
+      'Vérifiez la clé : un caractère est mal tapé ou il en manque.';
+
+  @override
+  String get errorKeyInvalid =>
+      'Cette clé n\'est pas valide. Demandez-en une nouvelle.';
+
+  @override
+  String errorKeyOtherRestaurant(String name) {
+    return 'Cette clé est pour « $name », pas pour le restaurant de cette application.';
+  }
+
+  @override
+  String get errorActivationUnavailable =>
+      'Ce serveur n\'accepte pas l\'activation d\'appareils.';
+
+  @override
+  String get errorActivationFailed =>
+      'L\'activation n\'a pas abouti. Réessayez.';
+
+  @override
+  String get errorDeviceRemoved =>
+      'Cet appareil n\'est plus reconnu. Reconnectez-vous, ou activez-le à nouveau.';
 }

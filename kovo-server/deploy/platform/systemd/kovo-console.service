@@ -1,0 +1,39 @@
+# The console's pages. Only on this machine: reach it with an SSH tunnel,
+#   ssh -L 8090:127.0.0.1:8090 <you>@<server>    then open http://127.0.0.1:8090
+# It has no provisioner password: kovoctl passes that to its commands only.
+[Unit]
+Description=Kovo console (pages)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=kovo-console
+Group=kovo-console
+SupplementaryGroups=kovo
+EnvironmentFile=/etc/kovo/platform.env
+EnvironmentFile=/etc/kovo/console.env
+Environment=KOVO_CONSOLE_PART=admin
+Environment=PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/srv/kovo/current/console
+ExecStart=/srv/kovo/current/venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8090 --workers 2 --timeout 30 --graceful-timeout 20
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

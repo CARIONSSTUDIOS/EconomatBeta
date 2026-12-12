@@ -1,10 +1,10 @@
 import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/account_models.dart';
+import 'package:economat/api/models/dashboard_models.dart';
+import 'package:economat/api/restaurant.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/session_lifecycle.dart';
-import 'package:economat/api/stock_rules.dart';
-import 'package:economat/api/utils/branding.dart';
 import 'package:economat/api/locale_notifier.dart';
 import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
@@ -68,7 +68,7 @@ class _AppShellState extends State<AppShell> {
     if (mounted) setState(() => openPanel = null);
   }
 
-  // The bell badge follows stockAlertsNotifier (dashboard poll + alerts panel).
+  // The bell badge follows alertsNotifier (dashboard poll + alerts panel).
   Future<void> _openAlerts() => _open(_Panel.alerts, () => showAlertsPanel(context));
 
   Future<void> _openAccounts() async {
@@ -167,8 +167,8 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(barHeight + topPadding),
-        child: ValueListenableBuilder<Branding?>(
-          valueListenable: brandingNotifier,
+        child: ValueListenableBuilder<RestaurantInfo?>(
+          valueListenable: restaurantNotifier,
           builder: (_, brand, _) => Container(
             decoration: BoxDecoration(
               color: kPaper,
@@ -188,7 +188,7 @@ class _AppShellState extends State<AppShell> {
                       child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                         Flexible(
                           child: Text(
-                            (brand?.displayName ?? '').toUpperCase(),
+                            (brand?.name ?? '').toUpperCase(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -216,11 +216,11 @@ class _AppShellState extends State<AppShell> {
                 ),
                 const SizedBox(width: 8),
                 ValueListenableBuilder<List<StockAlert>>(
-                  valueListenable: stockAlertsNotifier,
+                  valueListenable: alertsNotifier,
                   builder: (_, alerts, _) => SquareIconButton(
                     icon: Icons.notifications_none,
                     size: buttonSize,
-                    badge: alerts.length,
+                    badge: alerts.where((a) => !a.read).length,
                     active: openPanel == _Panel.alerts,
                     tooltip: t.alertsEyebrow,
                     onTap: _openAlerts,
@@ -322,7 +322,7 @@ class _ProfileButtonState extends State<_ProfileButton> {
             border: Border.all(color: active || hovered ? kInk : kLine),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            UserAvatar(photoUrl: user.photoUrl, initials: initialsOf(user.name), size: 28),
+            UserAvatar(userId: user.id, photoEtag: user.photoEtag, initials: initialsOf(user.name), size: 28),
             if (widget.showName) ...[
               const SizedBox(width: 10),
               ConstrainedBox(

@@ -1,0 +1,88 @@
+{
+  "about": "Activation key cases. The console (console/apps/registry/keys.py) and the app (app/lib/api/activation_key.dart) must both pass every one.",
+  "alphabet": "23456789ABCDEFGHJKLMNPQRSTUVWXYZ",
+  "prefix": "KOVO",
+  "length": 20,
+  "group": 4,
+  "check": "Luhn mod 32 over the 20 characters; a character is worth its position in the alphabet",
+  "valid": [
+    {
+      "input": "KOVO-7F3K-Q9PD-2XWM-HB4T-R8N3",
+      "chars": "7F3KQ9PD2XWMHB4TR8N3"
+    },
+    {
+      "input": "KOVO-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZM",
+      "chars": "ZZZZZZZZZZZZZZZZZZZM"
+    },
+    {
+      "input": "KOVO-2222-2222-2222-2222-2222",
+      "chars": "22222222222222222222"
+    },
+    {
+      "input": "KOVO-ABCD-EFGH-JKLM-NPQR-STUF",
+      "chars": "ABCDEFGHJKLMNPQRSTUF"
+    },
+    {
+      "input": "kovo-7f3k-q9pd-2xwm-hb4t-r8n3",
+      "chars": "7F3KQ9PD2XWMHB4TR8N3",
+      "note": "lowercase"
+    },
+    {
+      "input": "KOVO 7F3K Q9PD 2XWM HB4T R8N3",
+      "chars": "7F3KQ9PD2XWMHB4TR8N3",
+      "note": "spaces instead of dashes"
+    },
+    {
+      "input": "7F3KQ9PD2XWMHB4TR8N3",
+      "chars": "7F3KQ9PD2XWMHB4TR8N3",
+      "note": "without the KOVO prefix"
+    },
+    {
+      "input": "  KOVO-7F3K-Q9PD-2XWM-HB4T-R8N3\n",
+      "chars": "7F3KQ9PD2XWMHB4TR8N3",
+      "note": "spaces and a line break around"
+    }
+  ],
+  "invalid": [
+    {
+      "input": "KOVO-7F3K-QAPD-2XWM-HB4T-R8N3",
+      "problem": "check",
+      "note": "one character mistyped"
+    },
+    {
+      "input": "KOVO-7FK3-Q9PD-2XWM-HB4T-R8N3",
+      "problem": "check",
+      "note": "two neighbours swapped"
+    },
+    {
+      "input": "KOVO-7F3K-Q9PO-2XWM-HB4T-R8N3",
+      "problem": "character",
+      "note": "the letter O is never used"
+    },
+    {
+      "input": "KOVO-7F3K-Q9P0-2XWM-HB4T-R8N3",
+      "problem": "character",
+      "note": "the digit 0 is never used"
+    },
+    {
+      "input": "KOVO-7F3K-Q9PI-2XWM-HB4T-R8N3",
+      "problem": "character",
+      "note": "the letter I is never used"
+    },
+    {
+      "input": "KOVO-7F3K-Q9PD-2XWM-HB4T",
+      "problem": "length",
+      "note": "a group missing"
+    },
+    {
+      "input": "KOVO-7F3K-Q9PD-2XWM-HB4T-R8N3-2",
+      "problem": "length",
+      "note": "one character too many"
+    },
+    {
+      "input": "",
+      "problem": "length",
+      "note": "empty"
+    }
+  ]
+}

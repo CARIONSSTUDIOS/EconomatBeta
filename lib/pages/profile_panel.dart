@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/permission_labels.dart';
+import 'package:economat/api/photo_cache.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
 import 'package:economat/components/widgets/side_panel.dart';
@@ -90,7 +92,9 @@ class _ProfilePanelState extends State<_ProfilePanel> {
     try {
       final dataUrl = await compute(_cropToDataUrl, _CropJob(bytes, zoom, panX, panY));
       if (dataUrl == null) throw const ApiException(ApiError.unknown);
-      await ApiService.updateSelfPhoto(dataUrl);
+      final etag = await ApiService.uploadPhoto(dataUrl);
+      final userId = sessionController.value?.user.id;
+      if (userId != null) PhotoCache.put(userId, etag, UriData.parse(dataUrl).contentAsBytes());
       if (!mounted) return;
       setState(() {
         pickedBytes = null;
@@ -111,7 +115,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
       photoError = null;
     });
     try {
-      await ApiService.updateSelfPhoto('');
+      await ApiService.deletePhoto();
       if (!mounted) return;
       setState(() => isDeletingPhoto = false);
     } catch (e) {
@@ -170,11 +174,11 @@ class _ProfilePanelState extends State<_ProfilePanel> {
   Widget _buildContent(BuildContext context, CurrentUser user) {
     final t = AppLocalizations.of(context)!;
     final passwordReady = currentPasswordCtrl.text.isNotEmpty && newPasswordCtrl.text.isNotEmpty;
-    final hasPhoto = user.photoUrl != null && user.photoUrl!.isNotEmpty;
+    final hasPhoto = user.photoEtag.isNotEmpty;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        UserAvatar(photoUrl: user.photoUrl, initials: initialsOf(user.name), size: 64),
+        UserAvatar(userId: user.id, photoEtag: user.photoEtag, initials: initialsOf(user.name), size: 64),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -469,6 +473,10 @@ class _CropJob {
   final double panY;
 }
 
+/// Side of the square cut from an image whose shorter side is [shortSide]: it
+/// shrinks as [zoom] grows, without going under 32 px or over the image.
+int cropSide(int shortSide, double zoom) => (shortSide / zoom).round().clamp(math.min(32, shortSide), shortSide);
+
 /// Must remain a top-level function (contract of compute()).
 String? _cropToDataUrl(_CropJob job) {
   final decoded = img.decodeImage(job.bytes);
@@ -476,8 +484,7 @@ String? _cropToDataUrl(_CropJob job) {
 
   final w = decoded.width;
   final h = decoded.height;
-  final baseSize = w < h ? w : h;
-  final cropSize = (baseSize / job.zoom).clamp(32, baseSize.toDouble()).round();
+  final cropSize = cropSide(w < h ? w : h, job.zoom);
 
   final maxOffsetX = (w - cropSize) / 2;
   final maxOffsetY = (h - cropSize) / 2;

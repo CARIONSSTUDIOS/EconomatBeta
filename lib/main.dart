@@ -1,10 +1,12 @@
 import 'dart:io' show Platform;
 
+import 'package:economat/api/api_client.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
+import 'package:economat/api/restaurant.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/session_lifecycle.dart';
+import 'package:economat/api/terms_store.dart';
 import 'package:economat/api/theme_mode_controller.dart';
-import 'package:economat/api/utils/branding.dart';
 import 'package:economat/components/widgets/duo_bridge.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -16,6 +18,8 @@ import 'api/locale_notifier.dart';
 import 'api/api_service.dart';
 import 'pages/auth_page.dart';
 import 'pages/app_shell.dart';
+import 'pages/terms_page.dart';
+import 'pages/update_required_page.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -60,26 +64,78 @@ class EconomatApp extends StatefulWidget {
 
 class _EconomatAppState extends State<EconomatApp> {
   bool _wasLoggedIn = false;
+  Future<bool>? _termsScreen;
 
   @override
   void initState() {
     super.initState();
     sessionController.addListener(_onSessionChanged);
+    updateRequiredNotifier.addListener(_onUpdateRequired);
+    ApiClient.onTermsRequired = _askForTerms;
   }
 
   @override
   void dispose() {
     sessionController.removeListener(_onSessionChanged);
+    updateRequiredNotifier.removeListener(_onUpdateRequired);
+    ApiClient.onTermsRequired = null;
     super.dispose();
+  }
+
+  /// The server refused something until the terms are accepted. Several
+  /// requests can ask at once: one screen answers them all.
+  Future<bool> _askForTerms() => _termsScreen ??= _showTerms().whenComplete(() => _termsScreen = null);
+
+  Future<bool> _showTerms() async {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return false;
+    try {
+      await ApiService.getPublicSettings(); // the version to accept now
+    } catch (_) {
+      // Offline: the version already known.
+    }
+    final version = restaurantNotifier.value?.termsVersion;
+    if (version == null) return false;
+    final accepted = await navigator.push<bool>(MaterialPageRoute(
+      builder: (context) => TermsPage(
+        version: version,
+        onAccept: () => Navigator.of(context).pop(true),
+        onDecline: () => Navigator.of(context).pop(false),
+      ),
+    ));
+    if (accepted != true) {
+      // Declined: signed out (nothing to do if not signed in).
+      if (sessionController.value != null) SessionLifecycle.logout();
+      return false;
+    }
+    await rememberAcceptedTerms(version);
+    if (sessionController.value != null) {
+      try {
+        await ApiService.acceptTerms(version);
+      } catch (_) {
+        return false; // asked again at the next request
+      }
+    }
+    return true;
+  }
+
+  void _onUpdateRequired() {
+    final minVersion = updateRequiredNotifier.value;
+    if (minVersion == null) return;
+    sessionController.value = null;
+    navigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => UpdateRequiredPage(minVersion: minVersion)),
+      (route) => false,
+    );
   }
 
   /// Single switching point: connected -> AppShell, disconnected -> AuthPage.
   /// Triggered by both voluntary logout and server-side session
-  /// invalidation (see ApiService._send), from anywhere.
+  /// invalidation (see ApiClient), from anywhere.
   void _onSessionChanged() {
     final loggedIn = sessionController.value != null;
-    // Token rotation (password change) or user refresh (photo) also notify:
-    // only react when the user actually logs in or out.
+    // Token renewal or user refresh (photo, rights) also notify: only react
+    // when the user actually logs in or out.
     if (loggedIn == _wasLoggedIn) return;
     _wasLoggedIn = loggedIn;
     if (loggedIn) {
@@ -146,17 +202,15 @@ class _ConnectionCheckPageState extends State<ConnectionCheckPage> {
 
     try {
       await ApiService.checkConnection();
-
-      try {
-        brandingNotifier.value = await ApiService.getBrand();
-      } catch (_) {
-        // No branding: the page is displayed without a name.
-      }
+      // Name, today, idle minutes and the terms version.
+      final restaurant = await ApiService.getPublicSettings();
+      final accepted = await acceptedTermsVersion();
 
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AuthPage()),
-      );
+      final version = restaurant.termsVersion;
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+        builder: (_) => accepted == version ? const AuthPage() : _firstTerms(version),
+      ));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -165,6 +219,19 @@ class _ConnectionCheckPageState extends State<ConnectionCheckPage> {
       });
     }
   }
+
+  /// New device (or new terms): they come before the login screen.
+  static Widget _firstTerms(String version) => Builder(
+    builder: (context) => TermsPage(
+      version: version,
+      onAccept: () async {
+        await rememberAcceptedTerms(version);
+        if (context.mounted) {
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AuthPage()));
+        }
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

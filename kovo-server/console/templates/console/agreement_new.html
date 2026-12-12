@@ -1,0 +1,15 @@
+{% extends "console/base.html" %}
+{% block title %}New agreement · {{ restaurant.name }}{% endblock %}
+{% block content %}
+<h1>{{ restaurant.name }}: a new signed agreement</h1>
+<form method="post" enctype="multipart/form-data" action="/restaurants/{{ restaurant.pk }}/agreements/new/">
+  {% csrf_token %}
+  <section>
+    {% include "console/field.html" with field=form.agreement_version %}
+    {% include "console/field.html" with field=form.signed_by %}
+    {% include "console/field.html" with field=form.signed_on %}
+    {% include "console/field.html" with field=form.signed_copy %}
+  </section>
+  <p><button type="submit">Record</button> <a href="/restaurants/{{ restaurant.pk }}/">Cancel</a></p>
+</form>
+{% endblock %}

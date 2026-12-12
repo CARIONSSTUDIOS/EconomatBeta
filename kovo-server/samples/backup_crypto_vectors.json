@@ -1,0 +1,62 @@
+{
+  "about": "Made by Python hashlib (PBKDF2-SHA256) and Apple CryptoKit (AES-256-GCM), AAD \"kovo-encrypted/1\".",
+  "vectors": [
+    {
+      "passphrase": "Correct horse battery staple",
+      "key_hex": "1005faebaf018b13428fa440cc1b733e69fe8d4e8600bc0254416559009a0f7a",
+      "plain": "{\"header\":{\"format\":\"kovo-data\",\"version\":2,\"restaurant_name\":\"Le Carré\"},\"data\":{\"lots\":[1,2,3]}}",
+      "envelope": {
+        "format": "kovo-encrypted",
+        "version": 1,
+        "kdf": {
+          "name": "PBKDF2-SHA256",
+          "iterations": 1000,
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        },
+        "cipher": {
+          "name": "AES-256-GCM",
+          "nonce": "ZGVmZ2hpamtsbW5v"
+        },
+        "content": "u0QanIR9W313k+O3Y1nTOLfEjHVioSA5Cuh28pEZeb9seD8pau+hqsOVepdLJV6ILaLIxoMxiXZM4ASjrunw7l6X9/tlZB2f8IBh6bg9a3vq0a93QW/xDZSmZA1KF0cvVMkjr7O6WFU8SM8asG/gj7uZTg=="
+      }
+    },
+    {
+      "passphrase": "phrase secrète à 5 €",
+      "key_hex": "151fc1eab92cffcde6f71aad58363b99038cd14d2c8fa56a2375cf675974e723",
+      "plain": "{\"header\":{\"format\":\"kovo-accounts\",\"version\":2},\"accounts\":[{\"name\":\"Awa Diop\",\"email\":\"awa@lecarre.sn\"}]}",
+      "envelope": {
+        "format": "kovo-encrypted",
+        "version": 1,
+        "kdf": {
+          "name": "PBKDF2-SHA256",
+          "iterations": 1000,
+          "salt": "8OHSw7Sllod4aVpLPC0eDw=="
+        },
+        "cipher": {
+          "name": "AES-256-GCM",
+          "nonce": "AQIDBAUGBwgJCgsM"
+        },
+        "content": "YCZX2Qv2pWRkxNAFWncDmcssOanYs8qQs0gdoYm/+ILB5wS8Fduz/cieKX/L6b8l1mqAmyRxBMwtX6GFqxOT6zhumXrAWd0vGAQghayX93nI96zYKHRJQmNEBCuIMj7Or287xSPOrRTKMfDMP2hd915A3v+wND+91zCi"
+      }
+    },
+    {
+      "passphrase": "Le Carré, sauvegarde du soir",
+      "key_hex": "78c6cd7ca358946322bcbc406f070fc87cf96832d430286ad9efd9a10a531f09",
+      "plain": "{\"header\":{\"format\":\"kovo-data\",\"version\":2},\"data\":{}}",
+      "envelope": {
+        "format": "kovo-encrypted",
+        "version": 1,
+        "kdf": {
+          "name": "PBKDF2-SHA256",
+          "iterations": 600000,
+          "salt": "a292by1zYWx0LXRlc3SlpQ=="
+        },
+        "cipher": {
+          "name": "AES-256-GCM",
+          "nonce": "yv66vvrO260BI0Vn"
+        },
+        "content": "CvV2UFTgzdHBQHRq6lyiVqBhocIrYM0KkkSRW3O6B6GtVUo/YMlm500SxrwjM8PP3ZlNulil/Kza/iC5pHfKxugoEuIv4o4="
+      }
+    }
+  ]
+}

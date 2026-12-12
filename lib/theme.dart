@@ -82,7 +82,8 @@ Color get kDanger => palette.danger;
 Color get kPending => palette.pending;
 Color get kStable => palette.stable;
 
-/// Bundled font (pubspec.yaml `fonts:`), same family as the web.
+/// Same family as the web. Its files aren't in the repository yet (see the
+/// commented `fonts:` block in pubspec.yaml): until then, the system font.
 const kFontFamily = 'Inter';
 
 // ---------------------------------------------------------------------------

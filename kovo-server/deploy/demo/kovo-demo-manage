@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs a manage.py command with the demo's settings, as the service user:
+#   sudo -u kovo kovo-demo-manage migrate
+#   sudo -u kovo kovo-demo-manage create_admin --email you@example.com --name "You"
+# Goes to /usr/local/bin/kovo-demo-manage (sudo install -m 0755 ...).
+set -eu
+set -a
+. /etc/kovo/demo.env
+set +a
+cd /srv/kovo/demo/app/server
+exec /srv/kovo/demo/venv/bin/python manage.py "$@"

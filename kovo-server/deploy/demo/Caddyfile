@@ -1,0 +1,43 @@
+# The demo's site. Goes to /etc/caddy/Caddyfile, then:
+#   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# Caddy gets and renews the HTTPS certificate by itself. It also replaces any
+# X-Forwarded-For a client sends with the client's real address (Caddy 2.5+).
+demo.kovo-app.net {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# The console's own routes: from this machine only, never from the internet.
+	handle /api/platform/* {
+		respond `{"detail":"Not found","code":"not_found"}` 404
+	}
+
+	# The 2 restore routes carry a whole backup file.
+	handle /api/backup/*/restore/ {
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy 127.0.0.1:8100
+	}
+
+	# The rest of the API: one restaurant server.
+	handle /api/* {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy 127.0.0.1:8100
+	}
+
+	# Everything else: the web's static files, built by the web team.
+	handle {
+		root * /srv/kovo/demo/web
+		try_files {path} {path}.html {path}/index.html /index.html
+		file_server
+	}
+}

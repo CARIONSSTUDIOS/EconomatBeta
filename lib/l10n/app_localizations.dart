@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -218,12 +215,6 @@ abstract class AppLocalizations {
   /// **'Règles actives'**
   String get featureFefoSub;
 
-  /// No description provided for @errorBrandingFetchFailed.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible de récupérer le nom de l\'entreprise'**
-  String get errorBrandingFetchFailed;
-
   /// No description provided for @errorEmptyFields.
   ///
   /// In fr, this message translates to:
@@ -248,18 +239,6 @@ abstract class AppLocalizations {
   /// **'Serveur inaccessible (code {code}).'**
   String errorServerUnreachable(int code);
 
-  /// No description provided for @errorUserFetchFailed.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible de récupérer les informations de l\'utilisateur.'**
-  String get errorUserFetchFailed;
-
-  /// No description provided for @errorLogoutFailed.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible de fermer la session.'**
-  String get errorLogoutFailed;
-
   /// No description provided for @errorTimeout.
   ///
   /// In fr, this message translates to:
@@ -281,7 +260,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorSessionExpired.
   ///
   /// In fr, this message translates to:
-  /// **'Votre session a été ouverte sur un autre appareil. Reconnectez-vous.'**
+  /// **'Votre session a pris fin. Reconnectez-vous.'**
   String get errorSessionExpired;
 
   /// No description provided for @retry.
@@ -416,18 +395,6 @@ abstract class AppLocalizations {
   /// **'{n} lot(s) créé(s)'**
   String kpiBatchesCreated(int n);
 
-  /// No description provided for @kpiTodayScans.
-  ///
-  /// In fr, this message translates to:
-  /// **'Scans du jour'**
-  String get kpiTodayScans;
-
-  /// No description provided for @kpiActivations.
-  ///
-  /// In fr, this message translates to:
-  /// **'{n} activation(s)'**
-  String kpiActivations(int n);
-
   /// No description provided for @kpiTodayOutbound.
   ///
   /// In fr, this message translates to:
@@ -548,12 +515,6 @@ abstract class AppLocalizations {
   /// **'Suppression'**
   String get movementDeletion;
 
-  /// No description provided for @movementActivation.
-  ///
-  /// In fr, this message translates to:
-  /// **'Lot activé'**
-  String get movementActivation;
-
   /// No description provided for @movementCorrection.
   ///
   /// In fr, this message translates to:
@@ -583,12 +544,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'FEFO'**
   String get categoryModeFefo;
-
-  /// No description provided for @categoryModeMultiLots.
-  ///
-  /// In fr, this message translates to:
-  /// **'Multi-lots'**
-  String get categoryModeMultiLots;
 
   /// No description provided for @navDashboard.
   ///
@@ -890,12 +845,6 @@ abstract class AppLocalizations {
   /// **'Valider livraisons'**
   String get permValidateDeliveries;
 
-  /// No description provided for @permActivateLot.
-  ///
-  /// In fr, this message translates to:
-  /// **'Activer lot'**
-  String get permActivateLot;
-
   /// No description provided for @permManageCategories.
   ///
   /// In fr, this message translates to:
@@ -1031,7 +980,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountMessage.
   ///
   /// In fr, this message translates to:
-  /// **'Le compte de {name} sera définitivement supprimé.'**
+  /// **'{name} ne pourra plus se connecter et son e-mail sera libéré. Son nom reste dans l\'historique.'**
   String deleteAccountMessage(String name);
 
   /// No description provided for @errorAccountUpdateFailed.
@@ -1190,18 +1139,6 @@ abstract class AppLocalizations {
   /// **'Fournisseur enregistré.'**
   String get supplierSaved;
 
-  /// No description provided for @deleteSupplierTitle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Supprimer le fournisseur ?'**
-  String get deleteSupplierTitle;
-
-  /// No description provided for @deleteSupplierMessage.
-  ///
-  /// In fr, this message translates to:
-  /// **'{name} sera retiré du carnet. Les lots et livraisons existants sont conservés.'**
-  String deleteSupplierMessage(String name);
-
   /// No description provided for @localBackup.
   ///
   /// In fr, this message translates to:
@@ -1229,32 +1166,14 @@ abstract class AppLocalizations {
   /// No description provided for @identitySection.
   ///
   /// In fr, this message translates to:
-  /// **'Identité'**
+  /// **'Restaurant'**
   String get identitySection;
 
   /// No description provided for @identityHint.
   ///
   /// In fr, this message translates to:
-  /// **'Ce nom s\'affiche sur l\'écran de connexion, la barre supérieure et les étiquettes. Laissez-le par défaut ou personnalisez-le.'**
+  /// **'Ces réglages valent pour tout le restaurant. Le nom s\'affiche sur l\'écran de connexion et la barre supérieure.'**
   String get identityHint;
-
-  /// No description provided for @restoreDefaultName.
-  ///
-  /// In fr, this message translates to:
-  /// **'Restaurer le nom par défaut ({name})'**
-  String restoreDefaultName(String name);
-
-  /// No description provided for @nameSaved.
-  ///
-  /// In fr, this message translates to:
-  /// **'Nom enregistré.'**
-  String get nameSaved;
-
-  /// No description provided for @nameRestored.
-  ///
-  /// In fr, this message translates to:
-  /// **'Nom par défaut restauré.'**
-  String get nameRestored;
 
   /// No description provided for @dangerZone.
   ///
@@ -1271,7 +1190,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetDatabaseMessage.
   ///
   /// In fr, this message translates to:
-  /// **'Supprime tous les produits, lots, mouvements, livraisons, catégories, fournisseurs et alertes, ainsi que les comptes non-admin. Les comptes administrateurs sont conservés. Action irréversible.'**
+  /// **'Supprime tous les produits, lots, mouvements, livraisons, catégories, fournisseurs, emplacements et alertes, ainsi que les comptes non-admin. Les comptes administrateurs et les réglages sont conservés. Action irréversible.'**
   String get resetDatabaseMessage;
 
   /// No description provided for @resetConfirmHint.
@@ -1364,12 +1283,6 @@ abstract class AppLocalizations {
   /// **'Expiration automatique : {n} j après réception.'**
   String autoExpiryDays(int n);
 
-  /// No description provided for @switchThreshold.
-  ///
-  /// In fr, this message translates to:
-  /// **'Seuil de bascule'**
-  String get switchThreshold;
-
   /// No description provided for @upToDate.
   ///
   /// In fr, this message translates to:
@@ -1381,12 +1294,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Modifications non enregistrées.'**
   String get unsavedChanges;
-
-  /// No description provided for @errorBrandingUpdateFailed.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible d\'enregistrer le nom.'**
-  String get errorBrandingUpdateFailed;
 
   /// No description provided for @errorDatabaseWipeFailed.
   ///
@@ -1405,12 +1312,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible d\'enregistrer le fournisseur.'**
   String get errorSupplierSaveFailed;
-
-  /// No description provided for @errorSupplierDeleteFailed.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible de supprimer le fournisseur.'**
-  String get errorSupplierDeleteFailed;
 
   /// No description provided for @errorNameAlreadyUsed.
   ///
@@ -1478,12 +1379,6 @@ abstract class AppLocalizations {
   /// **'Le mot de passe doit contenir au moins 8 caractères.'**
   String get errorPasswordTooShort;
 
-  /// No description provided for @errorPasswordRejected.
-  ///
-  /// In fr, this message translates to:
-  /// **'Mot de passe refusé : {detail}'**
-  String errorPasswordRejected(String detail);
-
   /// No description provided for @requestSent.
   ///
   /// In fr, this message translates to:
@@ -1519,12 +1414,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{name} sous seuil critique.'**
   String alertMsgBelowCritical(String name);
-
-  /// No description provided for @alertMsgActivateNextLot.
-  ///
-  /// In fr, this message translates to:
-  /// **'Prévoir l\'activation d\'un nouveau lot.'**
-  String get alertMsgActivateNextLot;
 
   /// No description provided for @alertMsgNearThreshold.
   ///
@@ -1637,7 +1526,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupSensitiveNote.
   ///
   /// In fr, this message translates to:
-  /// **'Le fichier des comptes contient les noms, e-mails et rôles (jamais les mots de passe) : conservez-le en lieu sûr.'**
+  /// **'Les fichiers de sauvegarde contiennent des données personnelles (noms, e-mails, jamais les mots de passe) : conservez-les en lieu sûr.'**
   String get backupSensitiveNote;
 
   /// No description provided for @insecureConnectionNote.
@@ -1673,7 +1562,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataExportDone.
   ///
   /// In fr, this message translates to:
-  /// **'Données exportées (articles, lots, mouvements, livraisons…).'**
+  /// **'Données exportées.'**
   String get dataExportDone;
 
   /// No description provided for @accountsExportDone.
@@ -1709,7 +1598,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorNotAccountsFile.
   ///
   /// In fr, this message translates to:
-  /// **'Ce fichier n\'est pas un export des comptes.'**
+  /// **'Ce fichier n\'est pas une sauvegarde des comptes Kovo.'**
   String get errorNotAccountsFile;
 
   /// No description provided for @errorRestoreFailed.
@@ -1733,13 +1622,13 @@ abstract class AppLocalizations {
   /// No description provided for @restoreAccountTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Compte restauré'**
+  /// **'Choisissez votre mot de passe'**
   String get restoreAccountTitle;
 
   /// No description provided for @restoreAccountIntro.
   ///
   /// In fr, this message translates to:
-  /// **'Votre compte a été restauré depuis une sauvegarde. Choisissez un nouveau mot de passe : un administrateur le confirmera avec vous.'**
+  /// **'Ce compte n\'a pas encore de mot de passe. Choisissez-en un : un administrateur le confirmera avec vous.'**
   String get restoreAccountIntro;
 
   /// No description provided for @confirmPasswordLabel.
@@ -1871,7 +1760,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorNotDataFile.
   ///
   /// In fr, this message translates to:
-  /// **'Ce fichier n\'est pas un export des données.'**
+  /// **'Ce fichier n\'est pas une sauvegarde des données Kovo.'**
   String get errorNotDataFile;
 
   /// No description provided for @errorStockNotEmpty.
@@ -1919,7 +1808,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreDataPreview.
   ///
   /// In fr, this message translates to:
-  /// **'Seront restaurés : {categories} catégorie(s), {suppliers} fournisseur(s), {articles} article(s), {batches} lot(s), {movements} mouvement(s), {deliveries} livraison(s) et {alerts} alerte(s).'**
+  /// **'Seront restaurés : {categories} catégorie(s), {suppliers} fournisseur(s), {articles} article(s), {batches} lot(s), {movements} mouvement(s), {deliveries} livraison(s) et {locations} emplacement(s).'**
   String restoreDataPreview(
     int categories,
     int suppliers,
@@ -1927,14 +1816,8 @@ abstract class AppLocalizations {
     int batches,
     int movements,
     int deliveries,
-    int alerts,
+    int locations,
   );
-
-  /// No description provided for @restoreDataBranding.
-  ///
-  /// In fr, this message translates to:
-  /// **'Nom du restaurant : {name}.'**
-  String restoreDataBranding(String name);
 
   /// No description provided for @restoreDataSkipped.
   ///
@@ -1947,6 +1830,533 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Données restaurées.'**
   String get restoreDataDone;
+
+  /// No description provided for @errorInsecureUrl.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse du serveur refusée : cette version n\'accepte que HTTPS.'**
+  String get errorInsecureUrl;
+
+  /// No description provided for @errorUpdateRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettez l\'application à jour.'**
+  String get errorUpdateRequired;
+
+  /// No description provided for @errorTermsNotAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Acceptez d\'abord les conditions d\'utilisation.'**
+  String get errorTermsNotAccepted;
+
+  /// No description provided for @errorNotAllowed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre compte n\'a pas le droit de faire cela.'**
+  String get errorNotAllowed;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Introuvable : il a peut-être été supprimé.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorServer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur du serveur. Réessayez.'**
+  String get errorServer;
+
+  /// No description provided for @errorRestaurantSuspended.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce restaurant est suspendu.'**
+  String get errorRestaurantSuspended;
+
+  /// No description provided for @errorRestaurantClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce restaurant est fermé.'**
+  String get errorRestaurantClosed;
+
+  /// No description provided for @errorInvalidValue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une valeur saisie n\'est pas valide.'**
+  String get errorInvalidValue;
+
+  /// No description provided for @errorValueTooLong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un texte saisi est trop long.'**
+  String get errorValueTooLong;
+
+  /// No description provided for @errorPasswordTooWeak.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe trop faible : au moins 8 caractères, pas seulement des chiffres, ni trop courant, ni proche de votre nom ou e-mail.'**
+  String get errorPasswordTooWeak;
+
+  /// No description provided for @errorPhotoFormat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seules les photos JPEG ou PNG sont acceptées.'**
+  String get errorPhotoFormat;
+
+  /// No description provided for @errorPhotoTooLarge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette photo est trop lourde.'**
+  String get errorPhotoTooLarge;
+
+  /// No description provided for @errorPhotoDimensions.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo doit mesurer entre 16 et 1024 pixels de côté.'**
+  String get errorPhotoDimensions;
+
+  /// No description provided for @errorPhotoInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n\'est pas une image valide.'**
+  String get errorPhotoInvalid;
+
+  /// No description provided for @errorAccountCreateFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de créer ce compte.'**
+  String get errorAccountCreateFailed;
+
+  /// No description provided for @errorSelfProtected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous ne pouvez pas rétrograder, désactiver ou supprimer votre propre compte.'**
+  String get errorSelfProtected;
+
+  /// No description provided for @errorLastAdmin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il faut au moins un administrateur actif.'**
+  String get errorLastAdmin;
+
+  /// No description provided for @errorStatusTransition.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce changement n\'est plus possible. Fermez puis rouvrez les comptes.'**
+  String get errorStatusTransition;
+
+  /// No description provided for @errorNoPasswordYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce compte n\'a pas encore de mot de passe.'**
+  String get errorNoPasswordYet;
+
+  /// No description provided for @errorSettingsSaveFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'enregistrer les réglages.'**
+  String get errorSettingsSaveFailed;
+
+  /// No description provided for @errorBackupDamaged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier abîmé ou modifié : son empreinte ne correspond pas.'**
+  String get errorBackupDamaged;
+
+  /// No description provided for @errorOtherRestaurant.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier vient d\'un autre restaurant.'**
+  String get errorOtherRestaurant;
+
+  /// No description provided for @errorEncryptedBackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est protégé par une phrase secrète : l\'application ne sait pas encore l\'ouvrir.'**
+  String get errorEncryptedBackup;
+
+  /// No description provided for @alertTypePriceChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix'**
+  String get alertTypePriceChange;
+
+  /// No description provided for @tabSuggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suggestion'**
+  String get tabSuggestion;
+
+  /// No description provided for @alertMsgPriceChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Meilleur prix : {best} ({bestPrice}). Dernier achat : {latest} ({latestPrice}).'**
+  String alertMsgPriceChange(
+    String best,
+    String bestPrice,
+    String latest,
+    String latestPrice,
+  );
+
+  /// No description provided for @alertActionCompare.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparer'**
+  String get alertActionCompare;
+
+  /// No description provided for @unreadCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 non lue} other{{n} non lues}}'**
+  String unreadCount(int n);
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout marquer comme lu'**
+  String get markAllRead;
+
+  /// No description provided for @permViewHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir l\'historique'**
+  String get permViewHistory;
+
+  /// No description provided for @permViewPrices.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les prix'**
+  String get permViewPrices;
+
+  /// No description provided for @termsVersionLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Version {version}'**
+  String termsVersionLabel(String version);
+
+  /// No description provided for @termsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant de commencer'**
+  String get termsTitle;
+
+  /// No description provided for @termsProvisional.
+  ///
+  /// In fr, this message translates to:
+  /// **'Texte provisoire, à remplacer par la version juridique avant la mise en service.'**
+  String get termsProvisional;
+
+  /// No description provided for @acceptLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accepter'**
+  String get acceptLabel;
+
+  /// No description provided for @declineLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get declineLabel;
+
+  /// No description provided for @termsDeclined.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il faut accepter les conditions d\'utilisation pour utiliser l\'application.'**
+  String get termsDeclined;
+
+  /// No description provided for @termsReadAgain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Relire'**
+  String get termsReadAgain;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour nécessaire'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce serveur demande la version {min} ou plus récente de l\'application (vous avez la {current}).'**
+  String updateRequiredMessage(String min, String current);
+
+  /// No description provided for @kpiExpiringToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expirent aujourd\'hui'**
+  String get kpiExpiringToday;
+
+  /// No description provided for @kpiExpiringTomorrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} demain'**
+  String kpiExpiringTomorrow(int n);
+
+  /// No description provided for @kpiTodayExits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sorties enregistrées'**
+  String get kpiTodayExits;
+
+  /// No description provided for @kpiLosses.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} perte(s)'**
+  String kpiLosses(int n);
+
+  /// No description provided for @kpiExpiredProducts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produits expirés'**
+  String get kpiExpiredProducts;
+
+  /// No description provided for @kpiToHandle.
+  ///
+  /// In fr, this message translates to:
+  /// **'à traiter'**
+  String get kpiToHandle;
+
+  /// No description provided for @kpiProducts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produits'**
+  String get kpiProducts;
+
+  /// No description provided for @kpiStable.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} stable(s)'**
+  String kpiStable(int n);
+
+  /// No description provided for @newAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau compte'**
+  String get newAccount;
+
+  /// No description provided for @newAccountNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans mot de passe : la personne le choisit à sa première connexion, puis vous le confirmez ici.'**
+  String get newAccountNote;
+
+  /// No description provided for @confirmIdentityTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Est-ce bien cette personne ?'**
+  String get confirmIdentityTitle;
+
+  /// No description provided for @confirmIdentityMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne confirmez que si {name} vient de choisir ce mot de passe : vérifiez avec la personne, de vive voix. Celui ou celle qui l\'a choisi obtient ce compte.'**
+  String confirmIdentityMessage(String name);
+
+  /// No description provided for @confirmIdentityAdminMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne confirmez que si {name} vient de choisir ce mot de passe : vérifiez avec la personne, de vive voix. Celui ou celle qui l\'a choisi obtient un compte administrateur, avec tous les droits.'**
+  String confirmIdentityAdminMessage(String name);
+
+  /// No description provided for @lastRightNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce dernier droit ne peut pas être retiré : sans aucun droit, le serveur redonne ceux du rôle. Pour bloquer l\'accès, désactivez le compte.'**
+  String get lastRightNote;
+
+  /// No description provided for @pricesImpliedNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider les livraisons inclut la consultation des prix.'**
+  String get pricesImpliedNote;
+
+  /// No description provided for @exportDataMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier contient le stock, l\'historique et les noms des personnes. Confirmez avec votre mot de passe administrateur.'**
+  String get exportDataMessage;
+
+  /// No description provided for @otherRestaurantTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier d\'un autre restaurant'**
+  String get otherRestaurantTitle;
+
+  /// No description provided for @otherRestaurantMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette sauvegarde vient de « {name} ». Pour la restaurer ici, saisissez ce nom.'**
+  String otherRestaurantMessage(String name);
+
+  /// No description provided for @settingsSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réglages enregistrés.'**
+  String get settingsSaved;
+
+  /// No description provided for @restaurantName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get restaurantName;
+
+  /// No description provided for @currencyCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code de la devise'**
+  String get currencyCode;
+
+  /// No description provided for @currencySymbol.
+  ///
+  /// In fr, this message translates to:
+  /// **'Symbole'**
+  String get currencySymbol;
+
+  /// No description provided for @currencyDecimals.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décimales'**
+  String get currencyDecimals;
+
+  /// No description provided for @currencyPosition.
+  ///
+  /// In fr, this message translates to:
+  /// **'Position du symbole'**
+  String get currencyPosition;
+
+  /// No description provided for @currencyBefore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant'**
+  String get currencyBefore;
+
+  /// No description provided for @currencyAfter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Après'**
+  String get currencyAfter;
+
+  /// No description provided for @timeZoneLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fuseau horaire'**
+  String get timeZoneLabel;
+
+  /// No description provided for @restaurantLanguage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue du restaurant'**
+  String get restaurantLanguage;
+
+  /// No description provided for @lotCodePrefix.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préfixe des codes de lot'**
+  String get lotCodePrefix;
+
+  /// No description provided for @historyRetention.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conservation des noms (jours)'**
+  String get historyRetention;
+
+  /// No description provided for @resetPasswordMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière étape, irréversible. Confirmez avec votre mot de passe administrateur.'**
+  String get resetPasswordMessage;
+
+  /// No description provided for @activateDeviceLink.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer cet appareil'**
+  String get activateDeviceLink;
+
+  /// No description provided for @activateTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activation de l\'appareil'**
+  String get activateTitle;
+
+  /// No description provided for @activateTemporaryNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écran provisoire. La connexion marche aussi sans activation ; activé, l\'appareil apparaît dans la liste des administrateurs, qui peuvent le retirer.'**
+  String get activateTemporaryNote;
+
+  /// No description provided for @activationKeyLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé d\'activation'**
+  String get activationKeyLabel;
+
+  /// No description provided for @deviceNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de l\'appareil'**
+  String get deviceNameLabel;
+
+  /// No description provided for @deviceNameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tablette cuisine'**
+  String get deviceNameHint;
+
+  /// No description provided for @activateAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer'**
+  String get activateAction;
+
+  /// No description provided for @deviceActivated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet appareil est activé : {name}.'**
+  String deviceActivated(String name);
+
+  /// No description provided for @forgetActivation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oublier l\'activation'**
+  String get forgetActivation;
+
+  /// No description provided for @errorKeyTypo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez la clé : un caractère est mal tapé ou il en manque.'**
+  String get errorKeyTypo;
+
+  /// No description provided for @errorKeyInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette clé n\'est pas valide. Demandez-en une nouvelle.'**
+  String get errorKeyInvalid;
+
+  /// No description provided for @errorKeyOtherRestaurant.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette clé est pour « {name} », pas pour le restaurant de cette application.'**
+  String errorKeyOtherRestaurant(String name);
+
+  /// No description provided for @errorActivationUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce serveur n\'accepte pas l\'activation d\'appareils.'**
+  String get errorActivationUnavailable;
+
+  /// No description provided for @errorActivationFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'activation n\'a pas abouti. Réessayez.'**
+  String get errorActivationFailed;
+
+  /// No description provided for @errorDeviceRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet appareil n\'est plus reconnu. Reconnectez-vous, ou activez-le à nouveau.'**
+  String get errorDeviceRemoved;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,10 @@
+# The console uses the restaurant server's packages, pinned with their hashes
+# in one place (review S14):
+#
+#   pip install --require-hashes -r requirements.txt
+-r ../server/requirements.txt
+
+# Console only: draws the activation key's QR code (pure Python, BSD licence).
+segno==1.6.6 \
+    --hash=sha256:28c7d081ed0cf935e0411293a465efd4d500704072cdb039778a2ab8736190c7 \
+    --hash=sha256:e60933afc4b52137d323a4434c8340e0ce1e58cec71439e46680d4db188f11b3

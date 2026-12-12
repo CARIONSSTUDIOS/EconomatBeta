@@ -1,0 +1,93 @@
+# Caddy for the TEST machine only (local_test.md): plain HTTP, no domain, no
+# certificate. Goes to /etc/caddy/Caddyfile inside the test container. A real
+# server uses deploy/platform/Caddyfile instead.
+#
+# Your computer reaches the test machine through "doors": Docker forwards a
+# port of your computer to a port of the container, and Caddy passes it on to
+# the service, which only listens inside the container (127.0.0.1), as on the
+# real server.
+#
+#   your computer        container   service
+#   127.0.0.1:8090  -->  :18090  --> the console's pages   (127.0.0.1:8090)
+#   127.0.0.1:8091  -->  :18091  --> the activation service (127.0.0.1:8091)
+#   127.0.0.1:8101  -->  :18101  --> the 1st restaurant     (127.0.0.1:8101)
+#   127.0.0.1:8102  -->  :18102  --> the 2nd restaurant     (127.0.0.1:8102)
+#   127.0.0.1:8103  -->  :18103  --> the 3rd restaurant     (127.0.0.1:8103)
+{
+	auto_https off
+}
+
+(security_headers) {
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}
+
+# One restaurant, exactly as on the real server: `import restaurant <port>`.
+(restaurant) {
+	# The console's own routes: never from outside.
+	handle /api/platform/* {
+		respond `{"detail":"Not found","code":"not_found"}` 404
+	}
+	# The 2 restore routes carry a whole backup file.
+	handle /api/backup/*/restore/ {
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy 127.0.0.1:{args[0]}
+	}
+	handle /api/* {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy 127.0.0.1:{args[0]}
+	}
+	# Everything else: the web's static files, the same for every restaurant.
+	handle {
+		root * /srv/kovo/web/current
+		try_files {path} {path}.html {path}/index.html /index.html
+		file_server
+	}
+}
+
+# Restaurants by name, from the small files kovoctl writes (as on the real
+# server). Only reachable from inside the container, e.g.:
+#   curl -H 'Host: restauranttest.kovo.test' http://127.0.0.1/api/health/ready
+:80 {
+	import security_headers
+	import /etc/caddy/kovo/*.caddy
+	handle {
+		abort
+	}
+}
+
+# The doors.
+:18090 {
+	reverse_proxy 127.0.0.1:8090
+}
+
+:18091 {
+	import security_headers
+	request_body {
+		max_size 16KB
+	}
+	reverse_proxy 127.0.0.1:8091
+}
+
+:18101 {
+	import security_headers
+	import restaurant 8101
+}
+
+:18102 {
+	import security_headers
+	import restaurant 8102
+}
+
+:18103 {
+	import security_headers
+	import restaurant 8103
+}

@@ -1,7 +1,6 @@
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/dashboard_models.dart';
-import 'package:economat/api/stock_rules.dart';
 import 'package:economat/components/widgets/alert_labels.dart';
 import 'package:economat/components/widgets/side_panel.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
@@ -21,7 +20,10 @@ class _AlertsPanel extends StatefulWidget {
 
 class _AlertsPanelState extends State<_AlertsPanel> {
   List<StockAlert>? alerts;
+  Map<int, String> units = const {};
   Object? error;
+  Object? readError;
+  bool isMarkingAll = false;
   AlertPriority? filter; // null = all
 
   @override
@@ -33,22 +35,50 @@ class _AlertsPanelState extends State<_AlertsPanel> {
   Future<void> _load() async {
     setState(() => error = null);
     try {
-      final results = await Future.wait([
-        ApiService.getArticles(),
-        ApiService.getBatches(),
-        ApiService.getCategories(),
-      ]);
-      final computed = generateStockAlerts(
-        articles: results[0] as List<Article>,
-        batches: results[1] as List<Batch>,
-        categories: results[2] as List<Category>,
-      );
-      stockAlertsNotifier.value = computed; // keeps the bell badge in sync
+      final loaded = await ApiService.getAlerts();
+      alertsNotifier.value = loaded; // keeps the bell badge in sync
       if (!mounted) return;
-      setState(() => alerts = computed);
+      setState(() => alerts = loaded);
     } catch (e) {
       if (!mounted) return;
       setState(() => error = e);
+      return;
+    }
+    // Alerts don't carry the products' units: nice to have, not required.
+    try {
+      final articles = await ApiService.getArticles();
+      if (mounted) setState(() => units = {for (final a in articles) a.id: a.unit});
+    } catch (_) {}
+  }
+
+  void _apply(List<StockAlert> updated) {
+    alertsNotifier.value = updated;
+    if (mounted) setState(() => alerts = updated);
+  }
+
+  Future<void> _markRead(StockAlert alert) async {
+    if (alert.read) return;
+    setState(() => readError = null);
+    try {
+      await ApiService.markAlertRead(alert.id);
+      _apply([for (final a in alerts!) a.id == alert.id ? a.asRead() : a]);
+    } catch (e) {
+      if (mounted) setState(() => readError = e);
+    }
+  }
+
+  Future<void> _markAllRead() async {
+    setState(() {
+      isMarkingAll = true;
+      readError = null;
+    });
+    try {
+      await ApiService.markAllAlertsRead();
+      _apply([for (final a in alerts!) a.asRead()]);
+    } catch (e) {
+      if (mounted) setState(() => readError = e);
+    } finally {
+      if (mounted) setState(() => isMarkingAll = false);
     }
   }
 
@@ -74,6 +104,8 @@ class _AlertsPanelState extends State<_AlertsPanel> {
     } else {
       int count(AlertPriority p) => all.where((a) => a.priority == p).length;
       final filtered = filter == null ? all : all.where((a) => a.priority == filter).toList();
+      final unread = all.where((a) => !a.read).length;
+      final next = all.where((a) => a.priority != AlertPriority.suggestion).firstOrNull;
 
       body = ListView(
         padding: SidePanel.bodyPadding,
@@ -85,16 +117,36 @@ class _AlertsPanelState extends State<_AlertsPanel> {
             selected: filter,
             onSelected: (v) => setState(() => filter = v),
           ),
-          if (all.isNotEmpty) ...[
+          if (next != null) ...[
             const SizedBox(height: 20),
-            _NextActionCard(alert: all.first),
+            _NextActionCard(alert: next, unit: units[next.articleId] ?? ''),
           ],
           const SizedBox(height: 20),
           _FilterTabs(
+            // Price suggestions only exist for people who see prices.
+            priorities: [
+              for (final p in AlertPriority.values)
+                if (p != AlertPriority.suggestion || count(p) > 0) p,
+            ],
             selected: filter,
             shownCount: filtered.length,
             onSelected: (v) => setState(() => filter = v),
           ),
+          if (unread > 0) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: Text(t.unreadCount(unread), style: TextStyle(fontSize: 12, color: kMuted))),
+              TextButton(
+                style: ghostButtonStyle(),
+                onPressed: isMarkingAll ? null : _markAllRead,
+                child: Text(t.markAllRead.toUpperCase()),
+              ),
+            ]),
+          ],
+          if (readError != null) ...[
+            const SizedBox(height: 8),
+            Text(t.apiError(readError!), style: TextStyle(fontSize: 12.5, color: kDanger)),
+          ],
           const SizedBox(height: 8),
           if (filtered.isEmpty)
             Padding(
@@ -102,7 +154,12 @@ class _AlertsPanelState extends State<_AlertsPanel> {
               child: Center(child: Text(t.stockCoverageOk, style: TextStyle(fontSize: 14, color: kMuted))),
             )
           else
-            for (var i = 0; i < filtered.length; i++) _AlertRow(alert: filtered[i], last: i == filtered.length - 1),
+            for (var i = 0; i < filtered.length; i++)
+              _AlertRow(
+                alert: filtered[i],
+                last: i == filtered.length - 1,
+                onTap: filtered[i].read ? null : () => _markRead(filtered[i]),
+              ),
         ],
       );
     }
@@ -162,14 +219,14 @@ class _PriorityCounters extends StatelessWidget {
 
 /// Web "Prochaine action": the most urgent alert.
 class _NextActionCard extends StatelessWidget {
-  const _NextActionCard({required this.alert});
+  const _NextActionCard({required this.alert, required this.unit});
   final StockAlert alert;
+  final String unit;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final batch = alert.batch;
-    final unit = alert.article.unit;
+    final quantity = alert.quantity;
     final muted = TextStyle(fontSize: 12.5, color: kMuted, fontFeatures: const [FontFeature.tabularFigures()]);
     return Container(
       decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
@@ -177,21 +234,14 @@ class _NextActionCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Eyebrow(t.nextAction),
         const SizedBox(height: 8),
-        Text(alert.article.name, style: displayStyle(18)),
+        Text(alert.articleName, style: displayStyle(18)),
         const SizedBox(height: 4),
         Text(alertMessage(t, alert), style: TextStyle(fontSize: 13, color: kMuted)),
         const SizedBox(height: 12),
         Wrap(spacing: 16, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           AppChip(alertTypeLabel(t, alert.kind)),
-          // Web: the batch's remaining quantity when there is a batch, else the product's.
-          Text(
-            batch != null
-                ? '${batch.quantity} $unit ${t.remaining.toLowerCase()}'
-                : '${alert.productQuantity} $unit',
-            style: muted,
-          ),
-          if (batch?.expiryDate != null)
-            Text('${t.expiryShort} ${formatDay(context, batch!.expiryDate!)}', style: muted),
+          if (quantity != null) Text('$quantity $unit ${t.remaining.toLowerCase()}', style: muted),
+          if (alert.lotExpiry != null) Text('${t.expiryShort} ${formatDay(context, alert.lotExpiry!)}', style: muted),
         ]),
       ]),
     );
@@ -200,7 +250,8 @@ class _NextActionCard extends StatelessWidget {
 
 /// Web filter bar: rule above and below, underlined active tab, count on the right.
 class _FilterTabs extends StatelessWidget {
-  const _FilterTabs({required this.selected, required this.shownCount, required this.onSelected});
+  const _FilterTabs({required this.priorities, required this.selected, required this.shownCount, required this.onSelected});
+  final List<AlertPriority> priorities;
   final AlertPriority? selected;
   final int shownCount;
   final ValueChanged<AlertPriority?> onSelected;
@@ -215,7 +266,7 @@ class _FilterTabs extends StatelessWidget {
         Expanded(
           child: Wrap(spacing: 16, runSpacing: 4, children: [
             _tab(t.allTab, selected == null, () => onSelected(null)),
-            for (final p in AlertPriority.values)
+            for (final p in priorities)
               _tab(alertPriorityLabel(t, p), selected == p, () => onSelected(p)),
           ]),
         ),
@@ -243,39 +294,57 @@ class _FilterTabs extends StatelessWidget {
 }
 
 /// Web row: priority bar, name + priority, "code · type — message", action.
+/// An unread one has a dot and bold name; tapping it marks it read.
 class _AlertRow extends StatelessWidget {
-  const _AlertRow({required this.alert, required this.last});
+  const _AlertRow({required this.alert, required this.last, required this.onTap});
   final StockAlert alert;
   final bool last;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final code = alert.batch?.displayCode;
+    final code = alert.lotCode;
     final detail = '${code != null ? '$code · ' : ''}${alertTypeLabel(t, alert.kind)} — ${alertMessage(t, alert)}';
     final small = TextStyle(fontSize: 9.6, letterSpacing: 1.4, color: kMuted);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: kLine))),
-      child: Row(children: [
-        Container(width: 2, height: 40, color: alertPriorityColor(alert.priority)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Flexible(
-                child: Text(alert.article.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.7)),
-              ),
-              const SizedBox(width: 8),
-              Text(alertPriorityLabel(t, alert.priority).toUpperCase(), style: small),
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: kLine))),
+        child: Row(children: [
+          Container(width: 2, height: 40, color: alertPriorityColor(alert.priority)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                if (!alert.read) ...[
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(color: kInk, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    alert.articleName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14.7, fontWeight: alert.read ? FontWeight.w400 : FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(alertPriorityLabel(t, alert.priority).toUpperCase(), style: small),
+              ]),
+              const SizedBox(height: 2),
+              Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.8, color: kMuted)),
             ]),
-            const SizedBox(height: 2),
-            Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.8, color: kMuted)),
-          ]),
-        ),
-        const SizedBox(width: 12),
-        Text(alertActionLabel(t, alert.kind).toUpperCase(), style: small),
-      ]),
+          ),
+          const SizedBox(width: 12),
+          Text(alertActionLabel(t, alert.kind).toUpperCase(), style: small),
+        ]),
+      ),
     );
   }
 }

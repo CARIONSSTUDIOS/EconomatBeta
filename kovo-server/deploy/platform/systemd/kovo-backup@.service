@@ -1,0 +1,19 @@
+# The nightly backup of one restaurant, or of the platform itself
+# (kovo-backup@platform: the console's database, /etc/kovo and /etc/caddy).
+# Runs as root: it reads the owner-only settings files.
+[Unit]
+Description=Kovo %i: nightly backup
+Requires=postgresql.service
+Wants=network-online.target
+After=postgresql.service network-online.target
+OnFailure=kovo-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kovoctl backup %i
+Environment=RESTIC_CACHE_DIR=/var/cache/kovo-restic
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full

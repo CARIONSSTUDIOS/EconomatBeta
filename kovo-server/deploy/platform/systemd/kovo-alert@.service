@@ -1,0 +1,8 @@
+# Tells the team a unit failed (KOVO_ALERT_URL in platform.env, e.g. an
+# ntfy topic). The units above name it in OnFailure=.
+[Unit]
+Description=Kovo: alert that %i failed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kovoctl alert %i
