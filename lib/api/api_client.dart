@@ -110,6 +110,7 @@ class ApiClient {
       String?  rawBody,
       Duration? timeout,
       bool changesSession = false,
+      Map<String, String>? headers,
   }) async {
     // A password change replaces both tokens: let it finish first.
     if (!changesSession) await _sessionChange;
@@ -119,7 +120,7 @@ class ApiClient {
       await _renew(session.accessToken, changesSession);
     }
 
-    Future<ApiResponse> attempt(String token) => _once(method, path, body: body, rawBody: rawBody, token: token, timeout: timeout);
+    Future<ApiResponse> attempt(String token) => _once(method, path, body: body, rawBody: rawBody, token: token, timeout: timeout, headers: headers);
 
 
     var token = _currentToken();
@@ -178,7 +179,7 @@ class ApiClient {
       return;
     }
     if (response.status == 401 || response.status == 403) {
-      _endSession(response.json['code'] == 'sessionExpired' ? LogoutReason.inactivity : LogoutReason.sessionExpired);
+      _endSession(response.json['code'] == 'session_expired' ? LogoutReason.inactivity : LogoutReason.sessionExpired);
       throw ApiException(ApiError.sessionExpired, statusCode: response.status);
     }
     throw ApiException.fromResponse(response.status, response.json);
@@ -208,7 +209,7 @@ class ApiClient {
     request.headers['Accept'] = 'application/json';
     if (headers != null) request.headers.addAll(headers);
     if (appVersion != null) request.headers['X-App-Version'] = appVersion!;
-    if (token != null) request.headers['Authorisation'] = 'Bearer $token';
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
     final payload = rawBody ?? (body == null ? null : jsonEncode(body));
     if (payload != null) {
       request.headers['Content-Type'] = 'application/json';

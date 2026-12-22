@@ -69,7 +69,7 @@ class CurrentUser {
 
 /// How long an access token lives (`exp - iat`), or null if it can't be read.
 /// Counting from the moment it arrives avoids trusting the device's clock to
-/// agree with the server's.{
+/// agree with the server's.
 Duration? tokenLifetime(String token) {
   try {
     final payload = token.split('.')[1];

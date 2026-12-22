@@ -8,7 +8,8 @@ class AppPalette {
     required this.ink, required this.inkSoft, required this.onInk, required this.bg,
     required this.surface, required this.paper, required this.line, required this.lineStrong,
     required this.muted, required this.faint, required this.danger, required this.pending,
-    required this.stable, required this.backdrop, required this.panelShadow,
+    required this.stable, required this.soon, required this.expired,
+    required this.backdrop, required this.panelShadow,
   });
 
   final Color ink;         // text, solid buttons, selected chips (web --ink)
@@ -23,7 +24,9 @@ class AppPalette {
   final Color faint;       // hints, lowest priority (web --faint)
   final Color danger;      // destructive actions, errors (web --critical)
   final Color pending;     // pending-accounts badge (web --low)
-  final Color stable;      // active supplier dot (web --stable)
+  final Color stable;      // active supplier dot, gauge (web --stable)
+  final Color soon;        // gauge: expiring soon (web --soon)
+  final Color expired;     // gauge: expired (web --expired)
   final Color backdrop;    // dimmed page behind a side panel (web --backdrop)
   final Color panelShadow; // side panel shadow (web --shadow-panel)
 
@@ -41,6 +44,8 @@ class AppPalette {
     danger: Color(0xFFB23A2C),
     pending: Color(0xFFB8821F),
     stable: Color(0xFF3B7D57),
+    soon: Color(0xFF9A7B2E),
+    expired: Color(0xFF6A4A3D),
     backdrop: Color(0x570A0A0A),    // rgba(10,10,10,.34)
     panelShadow: Color(0x8014120E), // rgba(20,18,14,.5)
   );
@@ -59,6 +64,8 @@ class AppPalette {
     danger: Color(0xFFD2715F),
     pending: Color(0xFFCF9B3F),
     stable: Color(0xFF6FAE86),
+    soon: Color(0xFFC2A35F),
+    expired: Color(0xFFB08A78),
     backdrop: Color(0x9E000000),    // rgba(0,0,0,.62)
     panelShadow: Color(0xCC000000), // rgba(0,0,0,.8)
   );
@@ -81,9 +88,10 @@ Color get kFaint => palette.faint;
 Color get kDanger => palette.danger;
 Color get kPending => palette.pending;
 Color get kStable => palette.stable;
+Color get kSoon => palette.soon;
+Color get kExpired => palette.expired;
 
-/// Same family as the web. Its files aren't in the repository yet (see the
-/// commented `fonts:` block in pubspec.yaml): until then, the system font.
+/// Same family as the web, bundled from assets/fonts (see pubspec.yaml).
 const kFontFamily = 'Inter';
 
 // ---------------------------------------------------------------------------

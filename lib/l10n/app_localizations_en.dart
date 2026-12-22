@@ -118,7 +118,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardEvening => 'Evening';
 
   @override
-  String get dashboardTagline => 'What needs to be decided or verified.';
+  String get dashboardTagline => 'What needs a decision or a check.';
 
   @override
   String get stockCoverageLabel => 'Stock coverage';
@@ -331,15 +331,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cropPhoto => 'Crop the photo';
-
-  @override
-  String get zoomLabel => 'Zoom';
-
-  @override
-  String get horizontalLabel => 'Horizontal';
-
-  @override
-  String get verticalLabel => 'Vertical';
 
   @override
   String get cancel => 'Cancel';
@@ -1284,4 +1275,1215 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorDeviceRemoved =>
       'This device isn\'t recognised any more. Sign in again, or activate it again.';
+
+  @override
+  String get statusStable => 'Stable';
+
+  @override
+  String get statusLowStock => 'Low threshold';
+
+  @override
+  String get statusCritical => 'Critical';
+
+  @override
+  String get statusExpiringSoon => 'Expiring soon';
+
+  @override
+  String get statusExpired => 'Expired';
+
+  @override
+  String get lotInService => 'In service';
+
+  @override
+  String get lotNearlyUsedUp => 'Almost depleted';
+
+  @override
+  String get lotUsedUp => 'Depleted';
+
+  @override
+  String get lotDeleted => 'Deleted';
+
+  @override
+  String quantityOutOf(int n) {
+    return 'of $n';
+  }
+
+  @override
+  String get navInventory => 'Inventory';
+
+  @override
+  String get navHistory => 'History';
+
+  @override
+  String get stockTitle => 'Stock';
+
+  @override
+  String visibleProducts(int n) {
+    return '$n Visible products';
+  }
+
+  @override
+  String get searchHint => 'Search';
+
+  @override
+  String get noVisibleProduct => 'No visible product';
+
+  @override
+  String get noVisibleProductHint =>
+      'The search or status filters the stock too narrowly.';
+
+  @override
+  String get resetFilters => 'Reset';
+
+  @override
+  String get productIndex => 'Product index';
+
+  @override
+  String get gaugeLabel => 'Stock breakdown by product';
+
+  @override
+  String thresholdValue(int n) {
+    return 'Threshold $n';
+  }
+
+  @override
+  String get statService => 'Service';
+
+  @override
+  String get statOpenLots => 'Open batches';
+
+  @override
+  String get statNextExpiry => 'Next expiration';
+
+  @override
+  String get statExpiry => 'Expiration';
+
+  @override
+  String get lotsTitle => 'Batches';
+
+  @override
+  String get editAction => 'Edit';
+
+  @override
+  String get closeAction => 'Close';
+
+  @override
+  String get noOpenLot => 'No open batch';
+
+  @override
+  String get scanLotAction => 'Scan';
+
+  @override
+  String lotLine(int quantity, int initial, String unit, String date) {
+    return '$quantity/$initial $unit · Exp. $date';
+  }
+
+  @override
+  String get traceTitle => 'Traceability';
+
+  @override
+  String get typeEntry => 'Entry';
+
+  @override
+  String get typeExit => 'Exit';
+
+  @override
+  String get typeLoss => 'Loss';
+
+  @override
+  String get typeDeletion => 'Deletion';
+
+  @override
+  String get typeCorrection => 'Correction';
+
+  @override
+  String get lotUnknown => 'unknown batch';
+
+  @override
+  String get systemUser => 'System';
+
+  @override
+  String get deleteCategoryTitle => 'Delete the category';
+
+  @override
+  String deleteCategoryMessage(String name) {
+    return 'Delete the category “$name”?';
+  }
+
+  @override
+  String get correctionTitle => 'Stock correction';
+
+  @override
+  String get productSection => 'Product';
+
+  @override
+  String get lotSection => 'Batch';
+
+  @override
+  String get productThreshold => 'Product threshold';
+
+  @override
+  String get productName => 'Product name';
+
+  @override
+  String get unitLabel => 'Unit';
+
+  @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get locationLabel => 'Location';
+
+  @override
+  String get noLocation => 'No location';
+
+  @override
+  String get remainingQuantityLabel => 'Remaining quantity';
+
+  @override
+  String get expiryLabel => 'Expiration';
+
+  @override
+  String get noteLabel => 'Note (optional)';
+
+  @override
+  String get saveCorrection => 'Save correction';
+
+  @override
+  String get deleteLotAction => 'Delete batch';
+
+  @override
+  String get deleteProductAction => 'Delete product';
+
+  @override
+  String get deleteLotTitle => 'Delete this batch?';
+
+  @override
+  String deleteLotMessage(String code) {
+    return 'What is left of batch $code leaves the stock as a “deletion”. The batch stays in the history.';
+  }
+
+  @override
+  String get deleteProductTitle => 'Delete this product?';
+
+  @override
+  String deleteProductMessage(String name) {
+    return '“$name” will be deleted. Only a product that never had a batch can be.';
+  }
+
+  @override
+  String get lotDeletedNotice => 'Batch deleted.';
+
+  @override
+  String get productDeletedNotice => 'Product deleted.';
+
+  @override
+  String get correctionSaved => 'Correction saved and logged.';
+
+  @override
+  String get noChange => 'No change to apply.';
+
+  @override
+  String get dateHint => 'dd-mm-yyyy';
+
+  @override
+  String get clearDate => 'Clear the date';
+
+  @override
+  String get errorLotExpired =>
+      'Expired batch: no exit. Record a loss instead.';
+
+  @override
+  String get errorLotUsedUp => 'This batch is used up.';
+
+  @override
+  String get errorFefoEarlierLot =>
+      'Exit blocked: another batch expires earlier and must go first.';
+
+  @override
+  String get errorQuantityExceedsLot => 'Quantity higher than what is left.';
+
+  @override
+  String get errorLotNotFound => 'This batch no longer exists.';
+
+  @override
+  String get errorProductHasHistory =>
+      'Cannot delete: the product has a history.';
+
+  @override
+  String get errorCategoryNotEmpty => 'The category still has products.';
+
+  @override
+  String get errorSupplierInactive => 'This supplier is turned off.';
+
+  @override
+  String get errorSupplierUnknown =>
+      'Create the supplier before receiving its delivery.';
+
+  @override
+  String get errorDeliveryDateFuture => 'The delivery date is in the future.';
+
+  @override
+  String get errorExpiryRequired => 'A FEFO category needs an expiry date.';
+
+  @override
+  String get errorExpiryBeforeDelivery =>
+      'The expiry date is before the delivery date.';
+
+  @override
+  String get errorNothingToChange => 'No change to apply.';
+
+  @override
+  String get errorCodeTaken => 'This code is already used.';
+
+  @override
+  String get errorProductGone => 'This product no longer exists.';
+
+  @override
+  String get errorCategoryGone => 'This category no longer exists.';
+
+  @override
+  String get errorLocationGone => 'This location no longer exists.';
+
+  @override
+  String get errorSupplierHasHistory =>
+      'This supplier has deliveries: turn it off instead.';
+
+  @override
+  String get errorLinesRequired => 'A delivery needs at least one line.';
+
+  @override
+  String get errorTooManyLines => 'Too many lines in this delivery.';
+
+  @override
+  String get errorSaveFailed => 'Saving failed.';
+
+  @override
+  String get errorDeleteFailed => 'Deletion failed.';
+
+  @override
+  String get allFilter => 'All';
+
+  @override
+  String get labelExpiresOn => 'Expires';
+
+  @override
+  String get labelPortions => 'Portions';
+
+  @override
+  String get labelReceivedOn => 'Received';
+
+  @override
+  String get labelToValidate => 'To validate';
+
+  @override
+  String get scanEyebrow => 'Batch reading';
+
+  @override
+  String get scanTitle => 'Scan';
+
+  @override
+  String get scanReady => 'Ready';
+
+  @override
+  String get scannerOff => 'USB scanner not connected';
+
+  @override
+  String get usbWaiting => 'Waiting for USB input';
+
+  @override
+  String get usbMode => 'USB';
+
+  @override
+  String get cameraMode => 'Camera';
+
+  @override
+  String get cameraStopped => 'Camera stopped';
+
+  @override
+  String get cameraStarting => 'Opening camera...';
+
+  @override
+  String get cameraOn => 'Camera on.';
+
+  @override
+  String get cameraUnsupported => 'Camera unavailable';
+
+  @override
+  String get cameraDenied => 'Camera access denied.';
+
+  @override
+  String get readFromPhoto => 'Read from a photo';
+
+  @override
+  String get photoQr => 'QR photo';
+
+  @override
+  String get takePhoto => 'Take a photo';
+
+  @override
+  String get chooseImage => 'Choose an image';
+
+  @override
+  String get reading => 'Reading...';
+
+  @override
+  String get readingCode => 'Reading...';
+
+  @override
+  String get noQrInPhoto => 'No readable QR in the photo.';
+
+  @override
+  String get unreadableImage => 'Unreadable image.';
+
+  @override
+  String get photoUnsupported =>
+      'Reading a photo isn\'t available on this device.';
+
+  @override
+  String get lotSearch => 'Batch search';
+
+  @override
+  String get lotSearchHint => 'Product, batch, category';
+
+  @override
+  String get noLotFound => 'No batch found.';
+
+  @override
+  String get openAction => 'Open';
+
+  @override
+  String get resultEyebrow => 'Result';
+
+  @override
+  String get noLotSheet => 'No batch record';
+
+  @override
+  String get scanPrompt => 'Scan a QR to display a batch';
+
+  @override
+  String get unknownQr => 'Unknown QR';
+
+  @override
+  String get qrNotInBase => 'QR not in the database';
+
+  @override
+  String get otherRestaurantEyebrow => 'Another restaurant';
+
+  @override
+  String otherRestaurantLabel(String name) {
+    return 'This label belongs to “$name”.';
+  }
+
+  @override
+  String get receivedShort => 'Received';
+
+  @override
+  String portionsOf(int initial) {
+    return '/ $initial portions';
+  }
+
+  @override
+  String get rulesOk => 'Rules compliant';
+
+  @override
+  String get lotDeletedRefusal => 'This batch was deleted.';
+
+  @override
+  String earlierLotFirst(String code, String date) {
+    return 'Use this FEFO batch first. $code · $date';
+  }
+
+  @override
+  String get readThisLot => 'Read that batch';
+
+  @override
+  String get portionsToRemove => 'Portions to issue';
+
+  @override
+  String get recordExit => 'Record exit';
+
+  @override
+  String get recordLoss => 'Loss';
+
+  @override
+  String get actionBlocked => 'Action blocked';
+
+  @override
+  String get productRecord => 'Record';
+
+  @override
+  String get labelAction => 'Label';
+
+  @override
+  String get exitRecorded => 'Exit recorded.';
+
+  @override
+  String get lossRecorded => 'Loss recorded.';
+
+  @override
+  String get lossTitle => 'Record a loss';
+
+  @override
+  String lossMessage(int quantity, String unit, String name, String code) {
+    return '$quantity $unit of “$name” (batch $code) leave the stock as a loss.';
+  }
+
+  @override
+  String get scanNext => 'Scan next';
+
+  @override
+  String get allUnderControl => 'Under control';
+
+  @override
+  String get viewAction => 'View';
+
+  @override
+  String get locationEyebrow => 'Location';
+
+  @override
+  String get readOnlySuffix => 'view only';
+
+  @override
+  String get lotsCount => 'Batches';
+
+  @override
+  String get portionsCount => 'Portions';
+
+  @override
+  String get toWatch => 'To watch';
+
+  @override
+  String expiredLotsHere(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n expired batches to remove from this location.',
+      one: '1 expired batch to remove from this location.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get emptyLocation => 'This location is empty';
+
+  @override
+  String get emptyLocationHint =>
+      'No open batch is stored here. Check that the products concerned have this location on their record.';
+
+  @override
+  String get expiredWord => 'expired';
+
+  @override
+  String get expiresToday => 'expires today';
+
+  @override
+  String expiresInDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'in $n days',
+      one: 'in 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get printFailed => 'Printing failed.';
+
+  @override
+  String get deliveryEyebrow => 'Receipt';
+
+  @override
+  String get newReceipt => 'New receipt';
+
+  @override
+  String get supplierLabel => 'Supplier';
+
+  @override
+  String get chooseSupplier => 'Choose a supplier';
+
+  @override
+  String get supplierName => 'Supplier name';
+
+  @override
+  String get referenceLabel => 'Reference';
+
+  @override
+  String get regenerateReference => 'Regenerate the reference';
+
+  @override
+  String get deliveryDate => 'Delivery date';
+
+  @override
+  String get dateShort => 'Date';
+
+  @override
+  String get lotsShort => 'Batches';
+
+  @override
+  String get linesTitle => 'Lines';
+
+  @override
+  String lotNumber(String n) {
+    return 'Batch $n';
+  }
+
+  @override
+  String get newProductTag => 'New';
+
+  @override
+  String get removeLine => 'Remove the line';
+
+  @override
+  String get productFieldLabel => 'Product';
+
+  @override
+  String get chooseOrType => 'Choose or type';
+
+  @override
+  String get quantityShort => 'Qty';
+
+  @override
+  String get unitPrice => 'Unit price';
+
+  @override
+  String lastPriceHint(String price) {
+    return 'last $price · tap to use';
+  }
+
+  @override
+  String get thresholdShort => 'Threshold';
+
+  @override
+  String get generatedLot => 'Generated batch';
+
+  @override
+  String get expiryRequiredHint => 'Required (FEFO)';
+
+  @override
+  String get lineTotal => 'Line total';
+
+  @override
+  String get addLine => 'Add a line';
+
+  @override
+  String printQrCount(int n) {
+    return 'Print $n QR';
+  }
+
+  @override
+  String get exportCsv => 'CSV export';
+
+  @override
+  String get validateDelivery => 'Validate and create the batches';
+
+  @override
+  String get validating => 'Validating...';
+
+  @override
+  String get deliveryValidated => 'Delivery validated';
+
+  @override
+  String get hintSupplier => 'Select a supplier.';
+
+  @override
+  String get hintReference => 'Reference and date required.';
+
+  @override
+  String get hintLine => 'Complete a line: product, quantity, batch.';
+
+  @override
+  String lotsCreated(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n batches created. QR ready to print and scan.',
+      one: '1 batch created. QR ready to print and scan.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String referenceReplaced(String from, String to) {
+    return 'Reference $from was already taken: replaced by $to.';
+  }
+
+  @override
+  String lotCodeReplaced(String from, String to) {
+    return 'Code $from was already taken: replaced by $to.';
+  }
+
+  @override
+  String get printQr => 'Print QR';
+
+  @override
+  String get scanFirstLot => 'Scan the 1st batch';
+
+  @override
+  String get qrLabelsTitle => 'QR labels';
+
+  @override
+  String lotsCountLabel(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n batches',
+      one: '1 batch',
+      zero: '0 batches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get copiesPerLot => 'Copies per batch';
+
+  @override
+  String get copiesHint => 'No QR per unit: only duplicate labels.';
+
+  @override
+  String get todaysDeliveries => 'Today\'s deliveries';
+
+  @override
+  String get loadDelivery => 'Load';
+
+  @override
+  String readOnlyDelivery(String date) {
+    return 'Delivery recorded on $date: view and reprint only.';
+  }
+
+  @override
+  String atLine(String message, String n) {
+    return '$message (batch $n)';
+  }
+
+  @override
+  String get csvSaved => 'CSV file saved.';
+
+  @override
+  String get csvFailed => 'Export failed.';
+
+  @override
+  String productsInPeriod(int n) {
+    return '$n products in the period';
+  }
+
+  @override
+  String get periodTitle => 'Period';
+
+  @override
+  String get fromLabel => 'From';
+
+  @override
+  String get toLabel => 'To';
+
+  @override
+  String get allSuppliers => 'All suppliers';
+
+  @override
+  String get allCategories => 'All categories';
+
+  @override
+  String get badPeriod => 'The start date is after the end date.';
+
+  @override
+  String get totalPurchases => 'Total purchases';
+
+  @override
+  String get receivedQuantity => 'Quantity received';
+
+  @override
+  String get productsMetric => 'Products';
+
+  @override
+  String get changedPrices => 'Changed prices';
+
+  @override
+  String get noPurchase => 'No purchase in this period';
+
+  @override
+  String get noPurchaseHint =>
+      'Widen the date range, or remove the supplier and category filters.';
+
+  @override
+  String get columnSuppliers => 'Suppliers';
+
+  @override
+  String get columnTotal => 'Total';
+
+  @override
+  String otherSuppliers(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+ $n others',
+      one: '+ 1 other',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String suppliersCount(int n) {
+    return '$n suppliers';
+  }
+
+  @override
+  String get bySupplierSpread => 'by supplier';
+
+  @override
+  String get totalSpent => 'Total spent';
+
+  @override
+  String atPrice(String price) {
+    return 'at $price';
+  }
+
+  @override
+  String get noSupplierName => 'No supplier';
+
+  @override
+  String get allPrices => 'Compare prices';
+
+  @override
+  String get priceCompare => 'Price comparison';
+
+  @override
+  String get latestPrice => 'Latest';
+
+  @override
+  String get lowestPrice => 'Lowest';
+
+  @override
+  String get highestPrice => 'Highest';
+
+  @override
+  String get noPriceHistory => 'No price recorded for this product.';
+
+  @override
+  String pricedLots(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n batches',
+      one: '1 batch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inactiveSupplier => 'turned off';
+
+  @override
+  String operationsShown(int n) {
+    return '$n operations shown';
+  }
+
+  @override
+  String get historySubtitle => 'All deliveries, exits and stock changes.';
+
+  @override
+  String get typeLabel => 'Type';
+
+  @override
+  String get allTypes => 'All types';
+
+  @override
+  String get allProducts => 'All products';
+
+  @override
+  String get userLabel => 'User';
+
+  @override
+  String get allUsers => 'All users';
+
+  @override
+  String get searchHistory => 'Search the history';
+
+  @override
+  String get noOperation => 'No operation found';
+
+  @override
+  String get noOperationHint => 'Change the filters or the selected period.';
+
+  @override
+  String get noReason => 'No reason provided';
+
+  @override
+  String deliveryLots(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n batches',
+      one: '1 batch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productsInDelivery(int n) {
+    return '$n products';
+  }
+
+  @override
+  String quantityChange(int before, int after) {
+    return '$before → $after';
+  }
+
+  @override
+  String expiryChange(String before, String after) {
+    return 'Expiry $before → $after';
+  }
+
+  @override
+  String expiresOn(String date) {
+    return 'Expires on $date';
+  }
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String get countBlocking => 'Blocking';
+
+  @override
+  String get countUrgent => 'Urgent';
+
+  @override
+  String get countSuggestions => 'Suggestions';
+
+  @override
+  String get allFemale => 'All';
+
+  @override
+  String get openAlertProduct => 'Open';
+
+  @override
+  String get locationsSection => 'Storage locations';
+
+  @override
+  String get locationsHint =>
+      'Stick a location\'s QR on its door. The scanner shows what it holds, sorted by expiry, without allowing any change.';
+
+  @override
+  String get noLocationYet => 'No location yet.';
+
+  @override
+  String locationCounts(int products, int lots) {
+    String _temp0 = intl.Intl.pluralLogic(
+      products,
+      locale: localeName,
+      other: '$products products',
+      one: '1 product',
+      zero: '0 products',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      lots,
+      locale: localeName,
+      other: '$lots batches',
+      one: '1 batch',
+      zero: '0 batches',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String get printLocationQr => 'Print the QR';
+
+  @override
+  String get editLocation => 'Edit the location';
+
+  @override
+  String get newLocation => 'New location';
+
+  @override
+  String get locationName => 'Name';
+
+  @override
+  String get locationCode => 'Code';
+
+  @override
+  String get locationNameHint => 'Fridge 2';
+
+  @override
+  String get deleteLocationTitle => 'Delete the location?';
+
+  @override
+  String deleteLocationMessage(String name) {
+    return '“$name” will be deleted. Its products stay, with no location.';
+  }
+
+  @override
+  String get scanToSee => 'Scan to see what is inside';
+
+  @override
+  String get locationCreated => 'Location created.';
+
+  @override
+  String get locationSaved => 'Location saved.';
+
+  @override
+  String get placeProducts => 'Put products away';
+
+  @override
+  String get notPlaced => 'Not placed';
+
+  @override
+  String get labelFormatSection => 'Label format';
+
+  @override
+  String get preset4 => '4 per page';
+
+  @override
+  String preset4Hint(String mm) {
+    return 'Product name and expiry readable from the aisle. $mm mm QR.';
+  }
+
+  @override
+  String get preset6 => '6 per page';
+
+  @override
+  String get preset6Hint => 'A compromise: still readable, and saves paper.';
+
+  @override
+  String get preset8 => '8 per page';
+
+  @override
+  String get preset8Hint => 'Original format. Dense, for large deliveries.';
+
+  @override
+  String get preset2 => '2 per page';
+
+  @override
+  String get preset2Hint => 'Full width. For locations and large containers.';
+
+  @override
+  String get pageMargin => 'Page margin';
+
+  @override
+  String get gutter => 'Gutter';
+
+  @override
+  String get columnsLabel => 'Columns';
+
+  @override
+  String get rowsLabel => 'Rows';
+
+  @override
+  String get labelSize => 'Label';
+
+  @override
+  String get qrSize => 'QR code';
+
+  @override
+  String get perPageLabel => 'Per page';
+
+  @override
+  String sheetCaption(int n) {
+    return 'A4 · $n per page';
+  }
+
+  @override
+  String get formatSaved => 'Format saved.';
+
+  @override
+  String get supportSection => 'Support access';
+
+  @override
+  String get supportHint =>
+      'By default the Kovo team only sees technical health. Open access for them to look at your data for 48 hours.';
+
+  @override
+  String get supportClosed => 'Access closed.';
+
+  @override
+  String supportOpenUntil(String date) {
+    return 'Access open until $date.';
+  }
+
+  @override
+  String get supportReason => 'Reason (optional)';
+
+  @override
+  String get supportOpen => 'Open for 48 h';
+
+  @override
+  String get supportClose => 'Close access';
+
+  @override
+  String get auditSection => 'Audit log';
+
+  @override
+  String get auditHint =>
+      'What changed on accounts, settings, devices and backups.';
+
+  @override
+  String get auditShow => 'Show the log';
+
+  @override
+  String get auditHide => 'Hide the log';
+
+  @override
+  String get auditAll => 'All actions';
+
+  @override
+  String get auditAccounts => 'Accounts';
+
+  @override
+  String get auditSettings => 'Settings';
+
+  @override
+  String get auditDevices => 'Devices';
+
+  @override
+  String get auditBackups => 'Backups';
+
+  @override
+  String get auditSupport => 'Support';
+
+  @override
+  String get auditSystem => 'System';
+
+  @override
+  String get auditEmpty => 'No entry.';
+
+  @override
+  String get auditAccountCreated => 'Account created';
+
+  @override
+  String get auditAccountDeleted => 'Account deleted';
+
+  @override
+  String get auditAccountRights => 'Rights changed';
+
+  @override
+  String get auditAccountRole => 'Role changed';
+
+  @override
+  String get auditAccountProfile => 'Profile changed';
+
+  @override
+  String get auditAccountPhoto => 'Photo removed';
+
+  @override
+  String get auditAccountRecovered => 'Admin recovered';
+
+  @override
+  String get auditAccountStatus => 'Account status changed';
+
+  @override
+  String get auditSettingsChanged => 'Settings changed';
+
+  @override
+  String get auditDeviceEnrolled => 'Device activated';
+
+  @override
+  String get auditDeviceRenamed => 'Device renamed';
+
+  @override
+  String get auditDeviceRevoked => 'Device revoked';
+
+  @override
+  String get auditBackupAccountsExport => 'Accounts exported';
+
+  @override
+  String get auditBackupAccountsRestore => 'Accounts restored';
+
+  @override
+  String get auditBackupDataExport => 'Data exported';
+
+  @override
+  String get auditBackupDataRestore => 'Data restored';
+
+  @override
+  String get auditBackupNightly => 'Nightly backup';
+
+  @override
+  String get auditSupportOpened => 'Support access opened';
+
+  @override
+  String get auditSupportClosed => 'Support access closed';
+
+  @override
+  String get auditSupportStarted => 'Support session started';
+
+  @override
+  String get auditSupportEnded => 'Support session ended';
+
+  @override
+  String get auditReset => 'Database reset';
+
+  @override
+  String get auditOwner => 'Owner account';
+
+  @override
+  String get devicesSection => 'Devices';
+
+  @override
+  String get devicesHint =>
+      'Devices activated with a key. Revoking signs them out at once.';
+
+  @override
+  String get noDevice => 'No activated device.';
+
+  @override
+  String get showRevoked => 'Show revoked';
+
+  @override
+  String lastSeen(String date) {
+    return 'Seen $date';
+  }
+
+  @override
+  String get neverSeen => 'Never seen';
+
+  @override
+  String enrolledOn(String date) {
+    return 'Activated $date';
+  }
+
+  @override
+  String signedInNames(String names) {
+    return 'Signed in: $names';
+  }
+
+  @override
+  String revokedOn(String date, String name) {
+    return 'Revoked $date by $name';
+  }
+
+  @override
+  String get renameAction => 'Rename';
+
+  @override
+  String get revokeAction => 'Revoke';
+
+  @override
+  String get revokeTitle => 'Revoke the device?';
+
+  @override
+  String revokeMessage(String name) {
+    return '“$name” will be signed out and must be activated again with a key.';
+  }
+
+  @override
+  String get deviceNameTitle => 'Device name';
+
+  @override
+  String get cropHint =>
+      'Drag the photo to frame it, pinch or use the wheel to zoom.';
+
+  @override
+  String get categoriesLabel => 'Categories';
+
+  @override
+  String get lastSignIn => 'Last sign-in on this device';
+
+  @override
+  String get forgetAction => 'Forget';
+
+  @override
+  String get todayShort => 'Today';
+
+  @override
+  String get yesterdayShort => 'Yesterday';
 }

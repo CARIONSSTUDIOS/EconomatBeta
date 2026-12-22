@@ -36,6 +36,15 @@ class Currency {
 
   Map<String, dynamic> toJson() => {'code': code, 'symbol': symbol, 'decimals': decimals, 'position': position};
 
+  /// "300 – 350 F CFA": the symbol once, and never cut from its number.
+  String formatRange(Object? low, Object? high, [String? locale]) {
+    final text = position == 'before' ? '${format(low, locale)} – ${_number(high, locale)}' : '${_number(low, locale)} – ${format(high, locale)}';
+    return text.replaceFirst(' $symbol', '\u00a0$symbol');
+  }
+
+  String _number(Object? amount, String? locale) => NumberFormat.decimalPatternDigits(locale: locale, decimalDigits: decimals)
+      .format(num.tryParse(amount?.toString() ?? '') ?? 0);
+
   /// The server sends amounts as text ("1250.00").
   String format(Object? amount, [String? locale]) {
     final number = num.tryParse(amount?.toString() ?? '') ?? 0;
@@ -55,6 +64,7 @@ class RestaurantInfo {
     this.timeZone = 'UTC',
     this.currency = const Currency(),
     this.sessionIdleMinutes = 15,
+    this.slug = '',
   });
 
   final String name;
@@ -68,6 +78,9 @@ class RestaurantInfo {
   final Currency currency;
   final int sessionIdleMinutes;
 
+  /// The restaurant's address name: what its labels' QR codes start with.
+  final String slug;
+
   factory RestaurantInfo.fromJson(Map<String, dynamic> json) => RestaurantInfo(
     name: json['name']?.toString() ?? '',
     termsVersion: json['terms_version'].toString(),
@@ -76,11 +89,12 @@ class RestaurantInfo {
     timeZone: json['time_zone']?.toString() ?? 'UTC',
     currency: Currency.fromJson(json['currency']),
     sessionIdleMinutes: (json['session_idle_minutes'] as num?)?.toInt() ?? 15,
+    slug: (json['restaurant'] as Map?)?['slug']?.toString() ?? '',
   );
 
   RestaurantInfo withToday(DateTime day) => RestaurantInfo(
     name: name, termsVersion: termsVersion, today: day, language: language,
-    timeZone: timeZone, currency: currency, sessionIdleMinutes: sessionIdleMinutes,
+    timeZone: timeZone, currency: currency, sessionIdleMinutes: sessionIdleMinutes, slug: slug,
   );
 }
 

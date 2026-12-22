@@ -2,14 +2,14 @@ import 'package:economat/api/photo_cache.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
 
-/// Initials, with the account's photo on top once it's loaded.
+/// The web's avatar: a silhouette in a circle, with the account's photo on top
+/// once it's loaded.
 class UserAvatar extends StatelessWidget {
-  const UserAvatar({super.key, required this.userId, required this.photoEtag, required this.initials, this.size = 32});
+  const UserAvatar({super.key, required this.userId, required this.photoEtag, this.size = 32});
   final int userId;
 
   /// Empty = no photo. A new value means a new photo.
   final String photoEtag;
-  final String initials;
   final double size;
 
   @override
@@ -19,10 +19,9 @@ class UserAvatar extends StatelessWidget {
       height: size,
       child: Stack(children: [
         Container(
-          decoration: BoxDecoration(color: kInk, shape: BoxShape.circle),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: kLineStrong)),
           alignment: Alignment.center,
-          child: Text(initials,
-              style: TextStyle(color: kOnInk, fontSize: size * 0.38, fontWeight: FontWeight.w600)),
+          child: Icon(Icons.person_outline, size: size * 0.6, color: kMuted),
         ),
         if (photoEtag.isNotEmpty)
           FutureBuilder(
@@ -48,11 +47,4 @@ class UserAvatar extends StatelessWidget {
       ]),
     );
   }
-}
-
-String initialsOf(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-  if (parts.isEmpty) return '?';
-  if (parts.length == 1) return parts.first[0].toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
 }

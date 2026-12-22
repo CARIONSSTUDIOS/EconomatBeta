@@ -40,7 +40,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get enter_name => 'Votre nom';
 
   @override
-  String get enter_mail => 'Entrez votre addresse e-mail';
+  String get enter_mail => 'Entrez votre adresse e-mail';
 
   @override
   String get enter_password => 'Entrez votre mot de passe';
@@ -119,7 +119,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get dashboardEvening => 'Soir';
 
   @override
-  String get dashboardTagline => 'Ce qu\'il faut décider ou vérifier.';
+  String get dashboardTagline =>
+      'Ce qui demande une décision ou une vérification.';
 
   @override
   String get stockCoverageLabel => 'Couverture stock';
@@ -249,7 +250,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get categoryModeFefo => 'FEFO';
 
   @override
-  String get navDashboard => 'Tableau de bord';
+  String get navDashboard => 'Dashboard';
 
   @override
   String get navDelivery => 'Livraison';
@@ -279,7 +280,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get alertsEyebrow => 'Alertes';
 
   @override
-  String get actionQueue => 'File d\'action';
+  String get actionQueue => 'File d\'intervention';
 
   @override
   String get nextAction => 'Prochaine action';
@@ -332,15 +333,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cropPhoto => 'Rogner la photo';
-
-  @override
-  String get zoomLabel => 'Zoom';
-
-  @override
-  String get horizontalLabel => 'Horizontal';
-
-  @override
-  String get verticalLabel => 'Vertical';
 
   @override
   String get cancel => 'Annuler';
@@ -1300,4 +1292,1225 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errorDeviceRemoved =>
       'Cet appareil n\'est plus reconnu. Reconnectez-vous, ou activez-le à nouveau.';
+
+  @override
+  String get statusStable => 'Stable';
+
+  @override
+  String get statusLowStock => 'Seuil bas';
+
+  @override
+  String get statusCritical => 'Critique';
+
+  @override
+  String get statusExpiringSoon => 'Bientôt expiré';
+
+  @override
+  String get statusExpired => 'Expiré';
+
+  @override
+  String get lotInService => 'En service';
+
+  @override
+  String get lotNearlyUsedUp => 'Bientôt épuisé';
+
+  @override
+  String get lotUsedUp => 'Épuisé';
+
+  @override
+  String get lotDeleted => 'Supprimé';
+
+  @override
+  String quantityOutOf(int n) {
+    return 'sur $n';
+  }
+
+  @override
+  String get navInventory => 'Inventaire';
+
+  @override
+  String get navHistory => 'Historique';
+
+  @override
+  String get stockTitle => 'Stock';
+
+  @override
+  String visibleProducts(int n) {
+    return '$n Produits visibles';
+  }
+
+  @override
+  String get searchHint => 'Rechercher';
+
+  @override
+  String get noVisibleProduct => 'Aucun produit visible';
+
+  @override
+  String get noVisibleProductHint =>
+      'La recherche ou le statut isole trop le stock.';
+
+  @override
+  String get resetFilters => 'Réinitialiser';
+
+  @override
+  String get productIndex => 'Index produits';
+
+  @override
+  String get gaugeLabel => 'Répartition du stock par produit';
+
+  @override
+  String thresholdValue(int n) {
+    return 'Seuil $n';
+  }
+
+  @override
+  String get statService => 'Service';
+
+  @override
+  String get statOpenLots => 'Lots ouverts';
+
+  @override
+  String get statNextExpiry => 'Prochaine expiration';
+
+  @override
+  String get statExpiry => 'Expiration';
+
+  @override
+  String get lotsTitle => 'Lots';
+
+  @override
+  String get editAction => 'Modifier';
+
+  @override
+  String get closeAction => 'Fermer';
+
+  @override
+  String get noOpenLot => 'Aucun lot ouvert';
+
+  @override
+  String get scanLotAction => 'Scanner';
+
+  @override
+  String lotLine(int quantity, int initial, String unit, String date) {
+    return '$quantity/$initial $unit · Exp. $date';
+  }
+
+  @override
+  String get traceTitle => 'Traçabilité';
+
+  @override
+  String get typeEntry => 'Entrée';
+
+  @override
+  String get typeExit => 'Sortie';
+
+  @override
+  String get typeLoss => 'Perte';
+
+  @override
+  String get typeDeletion => 'Suppression';
+
+  @override
+  String get typeCorrection => 'Correction';
+
+  @override
+  String get lotUnknown => 'lot inconnu';
+
+  @override
+  String get systemUser => 'Système';
+
+  @override
+  String get deleteCategoryTitle => 'Supprimer la catégorie';
+
+  @override
+  String deleteCategoryMessage(String name) {
+    return 'Supprimer la catégorie « $name » ?';
+  }
+
+  @override
+  String get correctionTitle => 'Correction stock';
+
+  @override
+  String get productSection => 'Produit';
+
+  @override
+  String get lotSection => 'Lot';
+
+  @override
+  String get productThreshold => 'Seuil produit';
+
+  @override
+  String get productName => 'Nom du produit';
+
+  @override
+  String get unitLabel => 'Unité';
+
+  @override
+  String get categoryLabel => 'Catégorie';
+
+  @override
+  String get locationLabel => 'Emplacement';
+
+  @override
+  String get noLocation => 'Aucun emplacement';
+
+  @override
+  String get remainingQuantityLabel => 'Quantité restante';
+
+  @override
+  String get expiryLabel => 'Expiration';
+
+  @override
+  String get noteLabel => 'Note (facultatif)';
+
+  @override
+  String get saveCorrection => 'Enregistrer correction';
+
+  @override
+  String get deleteLotAction => 'Supprimer le lot';
+
+  @override
+  String get deleteProductAction => 'Supprimer le produit';
+
+  @override
+  String get deleteLotTitle => 'Supprimer ce lot ?';
+
+  @override
+  String deleteLotMessage(String code) {
+    return 'Ce qui reste du lot $code sortira du stock comme « suppression ». Le lot reste dans l\'historique.';
+  }
+
+  @override
+  String get deleteProductTitle => 'Supprimer ce produit ?';
+
+  @override
+  String deleteProductMessage(String name) {
+    return '« $name » sera supprimé. Seul un produit qui n\'a jamais eu de lot peut l\'être.';
+  }
+
+  @override
+  String get lotDeletedNotice => 'Lot supprimé.';
+
+  @override
+  String get productDeletedNotice => 'Produit supprimé.';
+
+  @override
+  String get correctionSaved => 'Correction enregistrée et tracée.';
+
+  @override
+  String get noChange => 'Aucune modification à appliquer.';
+
+  @override
+  String get dateHint => 'jj-mm-aaaa';
+
+  @override
+  String get clearDate => 'Effacer la date';
+
+  @override
+  String get errorLotExpired =>
+      'Lot expiré : sortie interdite. Enregistrez une perte.';
+
+  @override
+  String get errorLotUsedUp => 'Ce lot est épuisé.';
+
+  @override
+  String get errorFefoEarlierLot =>
+      'Sortie bloquée : un autre lot expire plus tôt et doit sortir en premier.';
+
+  @override
+  String get errorQuantityExceedsLot => 'Quantité supérieure au restant.';
+
+  @override
+  String get errorLotNotFound => 'Ce lot n\'existe plus.';
+
+  @override
+  String get errorProductHasHistory =>
+      'Impossible de supprimer : le produit a un historique.';
+
+  @override
+  String get errorCategoryNotEmpty =>
+      'La catégorie contient encore des produits.';
+
+  @override
+  String get errorSupplierInactive => 'Ce fournisseur est désactivé.';
+
+  @override
+  String get errorSupplierUnknown =>
+      'Créez le fournisseur avant de recevoir sa livraison.';
+
+  @override
+  String get errorDeliveryDateFuture =>
+      'La date de livraison est dans le futur.';
+
+  @override
+  String get errorExpiryRequired =>
+      'Une date d\'expiration est obligatoire pour une catégorie FEFO.';
+
+  @override
+  String get errorExpiryBeforeDelivery =>
+      'L\'expiration est avant la date de livraison.';
+
+  @override
+  String get errorNothingToChange => 'Aucune modification à appliquer.';
+
+  @override
+  String get errorCodeTaken => 'Ce code est déjà utilisé.';
+
+  @override
+  String get errorProductGone => 'Ce produit n\'existe plus.';
+
+  @override
+  String get errorCategoryGone => 'Cette catégorie n\'existe plus.';
+
+  @override
+  String get errorLocationGone => 'Cet emplacement n\'existe plus.';
+
+  @override
+  String get errorSupplierHasHistory =>
+      'Ce fournisseur a des livraisons : désactivez-le.';
+
+  @override
+  String get errorLinesRequired =>
+      'Une livraison a besoin d\'au moins une ligne.';
+
+  @override
+  String get errorTooManyLines => 'Trop de lignes dans cette livraison.';
+
+  @override
+  String get errorSaveFailed => 'L\'enregistrement a échoué.';
+
+  @override
+  String get errorDeleteFailed => 'Suppression impossible.';
+
+  @override
+  String get allFilter => 'Tous';
+
+  @override
+  String get labelExpiresOn => 'Expire le';
+
+  @override
+  String get labelPortions => 'Portions';
+
+  @override
+  String get labelReceivedOn => 'Reçu le';
+
+  @override
+  String get labelToValidate => 'À valider';
+
+  @override
+  String get scanEyebrow => 'Lecture lot';
+
+  @override
+  String get scanTitle => 'Scan';
+
+  @override
+  String get scanReady => 'Prêt';
+
+  @override
+  String get scannerOff => 'Scanner USB non connecté';
+
+  @override
+  String get usbWaiting => 'Entrée USB en attente';
+
+  @override
+  String get usbMode => 'USB';
+
+  @override
+  String get cameraMode => 'Caméra';
+
+  @override
+  String get cameraStopped => 'Caméra arrêtée';
+
+  @override
+  String get cameraStarting => 'Ouverture caméra...';
+
+  @override
+  String get cameraOn => 'Caméra active.';
+
+  @override
+  String get cameraUnsupported => 'Caméra indisponible';
+
+  @override
+  String get cameraDenied => 'Accès caméra refusé.';
+
+  @override
+  String get readFromPhoto => 'Lire depuis une photo';
+
+  @override
+  String get photoQr => 'Photo QR';
+
+  @override
+  String get takePhoto => 'Prendre une photo';
+
+  @override
+  String get chooseImage => 'Choisir une image';
+
+  @override
+  String get reading => 'Lecture...';
+
+  @override
+  String get readingCode => 'Lecture en cours...';
+
+  @override
+  String get noQrInPhoto => 'Aucun QR lisible sur la photo.';
+
+  @override
+  String get unreadableImage => 'Image illisible.';
+
+  @override
+  String get photoUnsupported =>
+      'La lecture d\'une photo n\'est pas disponible sur cet appareil.';
+
+  @override
+  String get lotSearch => 'Recherche lot';
+
+  @override
+  String get lotSearchHint => 'Produit, lot, catégorie';
+
+  @override
+  String get noLotFound => 'Aucun lot trouvé.';
+
+  @override
+  String get openAction => 'Ouvrir';
+
+  @override
+  String get resultEyebrow => 'Résultat';
+
+  @override
+  String get noLotSheet => 'Aucune fiche lot';
+
+  @override
+  String get scanPrompt => 'Scannez un QR pour afficher un lot';
+
+  @override
+  String get unknownQr => 'QR inconnu';
+
+  @override
+  String get qrNotInBase => 'QR absent de la base';
+
+  @override
+  String get otherRestaurantEyebrow => 'Autre restaurant';
+
+  @override
+  String otherRestaurantLabel(String name) {
+    return 'Cette étiquette appartient à « $name ».';
+  }
+
+  @override
+  String get receivedShort => 'Récept.';
+
+  @override
+  String portionsOf(int initial) {
+    return '/ $initial portions';
+  }
+
+  @override
+  String get rulesOk => 'Règles conformes';
+
+  @override
+  String get lotDeletedRefusal => 'Ce lot a été supprimé.';
+
+  @override
+  String earlierLotFirst(String code, String date) {
+    return 'Lot FEFO à utiliser en priorité. $code · $date';
+  }
+
+  @override
+  String get readThisLot => 'Lire ce lot';
+
+  @override
+  String get portionsToRemove => 'Portions à sortir';
+
+  @override
+  String get recordExit => 'Enregistrer sortie';
+
+  @override
+  String get recordLoss => 'Perte';
+
+  @override
+  String get actionBlocked => 'Action bloquée';
+
+  @override
+  String get productRecord => 'Fiche';
+
+  @override
+  String get labelAction => 'Étiquette';
+
+  @override
+  String get exitRecorded => 'Sortie enregistrée.';
+
+  @override
+  String get lossRecorded => 'Perte enregistrée.';
+
+  @override
+  String get lossTitle => 'Enregistrer une perte';
+
+  @override
+  String lossMessage(int quantity, String unit, String name, String code) {
+    return '$quantity $unit de « $name » (lot $code) sortent du stock comme perte.';
+  }
+
+  @override
+  String get scanNext => 'À scanner ensuite';
+
+  @override
+  String get allUnderControl => 'Sous contrôle';
+
+  @override
+  String get viewAction => 'Voir';
+
+  @override
+  String get locationEyebrow => 'Emplacement';
+
+  @override
+  String get readOnlySuffix => 'consultation seule';
+
+  @override
+  String get lotsCount => 'Lots';
+
+  @override
+  String get portionsCount => 'Portions';
+
+  @override
+  String get toWatch => 'À surveiller';
+
+  @override
+  String expiredLotsHere(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lots expirés à sortir de cet emplacement.',
+      one: '1 lot expiré à sortir de cet emplacement.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get emptyLocation => 'Cet emplacement est vide';
+
+  @override
+  String get emptyLocationHint =>
+      'Aucun lot en cours n\'y est rangé. Vérifiez que les produits concernés ont bien cet emplacement dans leur fiche.';
+
+  @override
+  String get expiredWord => 'expiré';
+
+  @override
+  String get expiresToday => 'expire aujourd\'hui';
+
+  @override
+  String expiresInDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'dans $n jours',
+      one: 'dans 1 jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get printFailed => 'Impression impossible.';
+
+  @override
+  String get deliveryEyebrow => 'Réception';
+
+  @override
+  String get newReceipt => 'Nouvelle réception';
+
+  @override
+  String get supplierLabel => 'Fournisseur';
+
+  @override
+  String get chooseSupplier => 'Choisir un fournisseur';
+
+  @override
+  String get supplierName => 'Nom fournisseur';
+
+  @override
+  String get referenceLabel => 'Référence';
+
+  @override
+  String get regenerateReference => 'Régénérer la référence';
+
+  @override
+  String get deliveryDate => 'Date de livraison';
+
+  @override
+  String get dateShort => 'Date';
+
+  @override
+  String get lotsShort => 'Lots';
+
+  @override
+  String get linesTitle => 'Lignes';
+
+  @override
+  String lotNumber(String n) {
+    return 'Lot $n';
+  }
+
+  @override
+  String get newProductTag => 'Nouveau';
+
+  @override
+  String get removeLine => 'Supprimer la ligne';
+
+  @override
+  String get productFieldLabel => 'Produit';
+
+  @override
+  String get chooseOrType => 'Choisir ou saisir';
+
+  @override
+  String get quantityShort => 'Qté';
+
+  @override
+  String get unitPrice => 'Prix unitaire';
+
+  @override
+  String lastPriceHint(String price) {
+    return 'dernier $price · toucher pour reprendre';
+  }
+
+  @override
+  String get thresholdShort => 'Seuil';
+
+  @override
+  String get generatedLot => 'Lot généré';
+
+  @override
+  String get expiryRequiredHint => 'Obligatoire (FEFO)';
+
+  @override
+  String get lineTotal => 'Total ligne';
+
+  @override
+  String get addLine => 'Ajouter une ligne';
+
+  @override
+  String printQrCount(int n) {
+    return 'Imprimer $n QR';
+  }
+
+  @override
+  String get exportCsv => 'Export CSV';
+
+  @override
+  String get validateDelivery => 'Valider et créer les lots';
+
+  @override
+  String get validating => 'Validation...';
+
+  @override
+  String get deliveryValidated => 'Livraison validée';
+
+  @override
+  String get hintSupplier => 'Sélectionnez un fournisseur.';
+
+  @override
+  String get hintReference => 'Référence et date requises.';
+
+  @override
+  String get hintLine => 'Complétez une ligne : produit, quantité, lot.';
+
+  @override
+  String lotsCreated(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lots créés. QR prêts pour impression et scan.',
+      one: '1 lot créé. QR prêts pour impression et scan.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String referenceReplaced(String from, String to) {
+    return 'La référence $from était déjà prise : remplacée par $to.';
+  }
+
+  @override
+  String lotCodeReplaced(String from, String to) {
+    return 'Le code $from était déjà pris : remplacé par $to.';
+  }
+
+  @override
+  String get printQr => 'Imprimer QR';
+
+  @override
+  String get scanFirstLot => 'Scanner 1er lot';
+
+  @override
+  String get qrLabelsTitle => 'Étiquettes QR';
+
+  @override
+  String lotsCountLabel(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lots',
+      one: '1 lot',
+      zero: '0 lot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get copiesPerLot => 'Copies par lot';
+
+  @override
+  String get copiesHint =>
+      'Pas de QR par unité : uniquement des duplicatas d\'étiquette.';
+
+  @override
+  String get todaysDeliveries => 'Livraisons du jour';
+
+  @override
+  String get loadDelivery => 'Charger';
+
+  @override
+  String readOnlyDelivery(String date) {
+    return 'Livraison enregistrée le $date : consultation et réimpression seulement.';
+  }
+
+  @override
+  String atLine(String message, String n) {
+    return '$message (lot $n)';
+  }
+
+  @override
+  String get csvSaved => 'Fichier CSV enregistré.';
+
+  @override
+  String get csvFailed => 'Export impossible.';
+
+  @override
+  String productsInPeriod(int n) {
+    return '$n produits sur la période';
+  }
+
+  @override
+  String get periodTitle => 'Période';
+
+  @override
+  String get fromLabel => 'Du';
+
+  @override
+  String get toLabel => 'Au';
+
+  @override
+  String get allSuppliers => 'Tous les fournisseurs';
+
+  @override
+  String get allCategories => 'Toutes les catégories';
+
+  @override
+  String get badPeriod => 'La date de début est postérieure à la date de fin.';
+
+  @override
+  String get totalPurchases => 'Total achats';
+
+  @override
+  String get receivedQuantity => 'Quantité reçue';
+
+  @override
+  String get productsMetric => 'Produits';
+
+  @override
+  String get changedPrices => 'Prix modifiés';
+
+  @override
+  String get noPurchase => 'Aucun achat sur cette période';
+
+  @override
+  String get noPurchaseHint =>
+      'Élargissez l\'intervalle de dates, ou retirez les filtres fournisseur et catégorie.';
+
+  @override
+  String get columnSuppliers => 'Fournisseurs';
+
+  @override
+  String get columnTotal => 'Total';
+
+  @override
+  String otherSuppliers(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '+ $n autres',
+      one: '+ 1 autre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String suppliersCount(int n) {
+    return '$n fournisseurs';
+  }
+
+  @override
+  String get bySupplierSpread => 'selon le fournisseur';
+
+  @override
+  String get totalSpent => 'Total dépensé';
+
+  @override
+  String atPrice(String price) {
+    return 'à $price';
+  }
+
+  @override
+  String get noSupplierName => 'Sans fournisseur';
+
+  @override
+  String get allPrices => 'Comparer les prix';
+
+  @override
+  String get priceCompare => 'Comparaison des prix';
+
+  @override
+  String get latestPrice => 'Dernier';
+
+  @override
+  String get lowestPrice => 'Plus bas';
+
+  @override
+  String get highestPrice => 'Plus haut';
+
+  @override
+  String get noPriceHistory => 'Aucun prix enregistré pour ce produit.';
+
+  @override
+  String pricedLots(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lots',
+      one: '1 lot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inactiveSupplier => 'désactivé';
+
+  @override
+  String operationsShown(int n) {
+    return '$n opérations affichées';
+  }
+
+  @override
+  String get historySubtitle =>
+      'Toutes les livraisons, sorties et modifications de stock.';
+
+  @override
+  String get typeLabel => 'Type';
+
+  @override
+  String get allTypes => 'Tous les types';
+
+  @override
+  String get allProducts => 'Tous les produits';
+
+  @override
+  String get userLabel => 'Utilisateur';
+
+  @override
+  String get allUsers => 'Tous les utilisateurs';
+
+  @override
+  String get searchHistory => 'Rechercher dans l\'historique';
+
+  @override
+  String get noOperation => 'Aucune opération trouvée';
+
+  @override
+  String get noOperationHint =>
+      'Modifiez les filtres ou la période sélectionnée.';
+
+  @override
+  String get noReason => 'Aucun motif renseigné';
+
+  @override
+  String deliveryLots(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n lots',
+      one: '1 lot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productsInDelivery(int n) {
+    return '$n produits';
+  }
+
+  @override
+  String quantityChange(int before, int after) {
+    return '$before → $after';
+  }
+
+  @override
+  String expiryChange(String before, String after) {
+    return 'Expiration $before → $after';
+  }
+
+  @override
+  String expiresOn(String date) {
+    return 'Expire le $date';
+  }
+
+  @override
+  String get loadMore => 'Charger plus';
+
+  @override
+  String get countBlocking => 'Bloquantes';
+
+  @override
+  String get countUrgent => 'Urgentes';
+
+  @override
+  String get countSuggestions => 'Suggestions';
+
+  @override
+  String get allFemale => 'Toutes';
+
+  @override
+  String get openAlertProduct => 'Ouvrir';
+
+  @override
+  String get locationsSection => 'Emplacements de stockage';
+
+  @override
+  String get locationsHint =>
+      'Collez le QR d\'un emplacement sur sa porte. Le scanner affiche ce qu\'il contient, trié par expiration, sans permettre de modification.';
+
+  @override
+  String get noLocationYet => 'Aucun emplacement pour l\'instant.';
+
+  @override
+  String locationCounts(int products, int lots) {
+    String _temp0 = intl.Intl.pluralLogic(
+      products,
+      locale: localeName,
+      other: '$products produits',
+      one: '1 produit',
+      zero: '0 produit',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      lots,
+      locale: localeName,
+      other: '$lots lots',
+      one: '1 lot',
+      zero: '0 lot',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String get printLocationQr => 'Imprimer le QR';
+
+  @override
+  String get editLocation => 'Modifier l\'emplacement';
+
+  @override
+  String get newLocation => 'Nouvel emplacement';
+
+  @override
+  String get locationName => 'Nom';
+
+  @override
+  String get locationCode => 'Code';
+
+  @override
+  String get locationNameHint => 'Frigo 2';
+
+  @override
+  String get deleteLocationTitle => 'Supprimer l\'emplacement ?';
+
+  @override
+  String deleteLocationMessage(String name) {
+    return '« $name » sera supprimé. Ses produits restent, sans emplacement.';
+  }
+
+  @override
+  String get scanToSee => 'Scannez pour voir le contenu';
+
+  @override
+  String get locationCreated => 'Emplacement créé.';
+
+  @override
+  String get locationSaved => 'Emplacement enregistré.';
+
+  @override
+  String get placeProducts => 'Ranger les produits';
+
+  @override
+  String get notPlaced => 'Non rangé';
+
+  @override
+  String get labelFormatSection => 'Format des étiquettes';
+
+  @override
+  String get preset4 => '4 par page';
+
+  @override
+  String preset4Hint(String mm) {
+    return 'Nom du produit et expiration lisibles depuis l\'allée. QR de $mm mm.';
+  }
+
+  @override
+  String get preset6 => '6 par page';
+
+  @override
+  String get preset6Hint =>
+      'Compromis : la hiérarchie reste lisible, on économise le papier.';
+
+  @override
+  String get preset8 => '8 par page';
+
+  @override
+  String get preset8Hint =>
+      'Format d\'origine. Dense, à réserver aux grosses réceptions.';
+
+  @override
+  String get preset2 => '2 par page';
+
+  @override
+  String get preset2Hint =>
+      'Pleine largeur. Pour les emplacements et les gros contenants.';
+
+  @override
+  String get pageMargin => 'Marge de page';
+
+  @override
+  String get gutter => 'Gouttière';
+
+  @override
+  String get columnsLabel => 'Colonnes';
+
+  @override
+  String get rowsLabel => 'Rangées';
+
+  @override
+  String get labelSize => 'Étiquette';
+
+  @override
+  String get qrSize => 'Code QR';
+
+  @override
+  String get perPageLabel => 'Par page';
+
+  @override
+  String sheetCaption(int n) {
+    return 'A4 · $n par page';
+  }
+
+  @override
+  String get formatSaved => 'Format enregistré.';
+
+  @override
+  String get supportSection => 'Accès du support';
+
+  @override
+  String get supportHint =>
+      'Par défaut, l\'équipe Kovo ne voit que l\'état technique. Ouvrez l\'accès pour qu\'elle regarde vos données pendant 48 heures.';
+
+  @override
+  String get supportClosed => 'Accès fermé.';
+
+  @override
+  String supportOpenUntil(String date) {
+    return 'Accès ouvert jusqu\'au $date.';
+  }
+
+  @override
+  String get supportReason => 'Motif (facultatif)';
+
+  @override
+  String get supportOpen => 'Ouvrir pour 48 h';
+
+  @override
+  String get supportClose => 'Fermer l\'accès';
+
+  @override
+  String get auditSection => 'Journal d\'audit';
+
+  @override
+  String get auditHint =>
+      'Ce qui a été changé sur les comptes, les réglages, les appareils et les sauvegardes.';
+
+  @override
+  String get auditShow => 'Afficher le journal';
+
+  @override
+  String get auditHide => 'Masquer le journal';
+
+  @override
+  String get auditAll => 'Toutes les actions';
+
+  @override
+  String get auditAccounts => 'Comptes';
+
+  @override
+  String get auditSettings => 'Réglages';
+
+  @override
+  String get auditDevices => 'Appareils';
+
+  @override
+  String get auditBackups => 'Sauvegardes';
+
+  @override
+  String get auditSupport => 'Support';
+
+  @override
+  String get auditSystem => 'Système';
+
+  @override
+  String get auditEmpty => 'Aucune entrée.';
+
+  @override
+  String get auditAccountCreated => 'Compte créé';
+
+  @override
+  String get auditAccountDeleted => 'Compte supprimé';
+
+  @override
+  String get auditAccountRights => 'Droits modifiés';
+
+  @override
+  String get auditAccountRole => 'Rôle modifié';
+
+  @override
+  String get auditAccountProfile => 'Profil modifié';
+
+  @override
+  String get auditAccountPhoto => 'Photo retirée';
+
+  @override
+  String get auditAccountRecovered => 'Admin récupéré';
+
+  @override
+  String get auditAccountStatus => 'Statut du compte modifié';
+
+  @override
+  String get auditSettingsChanged => 'Réglages modifiés';
+
+  @override
+  String get auditDeviceEnrolled => 'Appareil activé';
+
+  @override
+  String get auditDeviceRenamed => 'Appareil renommé';
+
+  @override
+  String get auditDeviceRevoked => 'Appareil révoqué';
+
+  @override
+  String get auditBackupAccountsExport => 'Comptes exportés';
+
+  @override
+  String get auditBackupAccountsRestore => 'Comptes restaurés';
+
+  @override
+  String get auditBackupDataExport => 'Données exportées';
+
+  @override
+  String get auditBackupDataRestore => 'Données restaurées';
+
+  @override
+  String get auditBackupNightly => 'Sauvegarde de nuit';
+
+  @override
+  String get auditSupportOpened => 'Accès du support ouvert';
+
+  @override
+  String get auditSupportClosed => 'Accès du support fermé';
+
+  @override
+  String get auditSupportStarted => 'Session du support commencée';
+
+  @override
+  String get auditSupportEnded => 'Session du support terminée';
+
+  @override
+  String get auditReset => 'Base réinitialisée';
+
+  @override
+  String get auditOwner => 'Compte propriétaire';
+
+  @override
+  String get devicesSection => 'Appareils';
+
+  @override
+  String get devicesHint =>
+      'Les appareils activés avec une clé. Révoquer déconnecte aussitôt.';
+
+  @override
+  String get noDevice => 'Aucun appareil activé.';
+
+  @override
+  String get showRevoked => 'Voir les révoqués';
+
+  @override
+  String lastSeen(String date) {
+    return 'Vu le $date';
+  }
+
+  @override
+  String get neverSeen => 'Jamais vu';
+
+  @override
+  String enrolledOn(String date) {
+    return 'Activé le $date';
+  }
+
+  @override
+  String signedInNames(String names) {
+    return 'Connecté : $names';
+  }
+
+  @override
+  String revokedOn(String date, String name) {
+    return 'Révoqué le $date par $name';
+  }
+
+  @override
+  String get renameAction => 'Renommer';
+
+  @override
+  String get revokeAction => 'Révoquer';
+
+  @override
+  String get revokeTitle => 'Révoquer l\'appareil ?';
+
+  @override
+  String revokeMessage(String name) {
+    return '« $name » sera déconnecté et devra être activé à nouveau avec une clé.';
+  }
+
+  @override
+  String get deviceNameTitle => 'Nom de l\'appareil';
+
+  @override
+  String get cropHint =>
+      'Faites glisser la photo pour la cadrer, pincez ou utilisez la molette pour zoomer.';
+
+  @override
+  String get categoriesLabel => 'Catégories';
+
+  @override
+  String get lastSignIn => 'Dernière connexion sur cet appareil';
+
+  @override
+  String get forgetAction => 'Oublier';
+
+  @override
+  String get todayShort => 'Auj.';
+
+  @override
+  String get yesterdayShort => 'Hier';
 }

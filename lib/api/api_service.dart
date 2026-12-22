@@ -6,10 +6,14 @@ import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/backup_models.dart';
 import 'package:economat/api/models/dashboard_models.dart';
+import 'package:economat/api/models/delivery_models.dart';
+import 'package:economat/api/models/purchase_models.dart';
 import 'package:economat/api/models/settings_models.dart';
+import 'package:economat/api/models/stock_models.dart';
 import 'package:economat/api/restaurant.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/api/terms_store.dart';
+import 'package:economat/components/labels/label_format.dart';
 import 'package:flutter/foundation.dart' show Uint8List, debugPrint;
 
 /// The kovo restaurant server's routes the app uses
@@ -28,6 +32,10 @@ class ApiService {
   static Future<ApiResponse> _get(String path) => ApiClient.send('GET', path);
   static Future<ApiResponse> _post(String path, [Object? body]) => ApiClient.send('POST', path, body: body);
   static Future<ApiResponse> _patch(String path, Object body) => ApiClient.send('PATCH', path, body: body);
+
+  /// A write that may safely be sent again (see [RequestKey]).
+  static Future<ApiResponse> _repeatSafe(String method, String path, Object? body, String key) =>
+      ApiClient.send(method, path, body: body, headers: {'Idempotency-Key': key});
 
   /// Parses each row on its own: one malformed row is skipped (and logged)
   /// instead of making the whole screen fail.
@@ -274,10 +282,100 @@ class ApiService {
     (await _post('/api/alerts/read-all/')).orThrow();
   }
 
-  static Future<List<Article>> getArticles() => _getList('/api/articles/', Article.fromJson);
+  static Future<List<Article>> getArticles() async {
+    final body = (await _get('/api/articles/')).orThrow().decoded;
+    if (body is Map) noteServerToday(body['today']);
+    return _rows(body is Map ? body['results'] : body, Article.fromJson, '/api/articles/');
+  }
 
   static Future<Article> getArticle(int id) async =>
       Article.fromJson((await _get('/api/articles/$id/')).orThrow().json);
+
+  /// The product with its open lots.
+  static Future<ProductSheet> getProductSheet(int id) async =>
+      ProductSheet.fromJson((await _get('/api/articles/$id/')).orThrow().json);
+
+  /// [changes]: name, category, unit, min_threshold, storage_location.
+  static Future<Article> updateArticle(int id, Map<String, dynamic> changes) async {
+    final response = await _patch('/api/articles/$id/', changes);
+    return Article.fromJson(response.orThrow(ApiError.saveFailed).json);
+  }
+
+  /// Only a product that never had a lot.
+  static Future<void> deleteArticle(int id) async {
+    (await ApiClient.send('DELETE', '/api/articles/$id/')).orThrow(ApiError.deleteFailed);
+  }
+
+  /// After a count: the lot's real quantity and/or its expiry date (null
+  /// removes it). [changeExpiry] says whether the date is being changed.
+  static Future<void> correctLot(int id, {
+    int? quantity, DateTime? expiry, bool changeExpiry = false, String note = '', required String key,
+  }) async {
+    final response = await _repeatSafe('POST', '/api/batches/$id/correct/', {
+      'quantity': ?quantity,
+      if (changeExpiry) 'expiry_date': expiry == null ? null : civilDate(expiry),
+      if (note.trim().isNotEmpty) 'note': note.trim(),
+    }, key);
+    response.orThrow(ApiError.saveFailed);
+  }
+
+  /// What's left leaves as a "deletion"; the lot stays in the history.
+  static Future<void> deleteLot(int id, {required String key}) async {
+    (await _repeatSafe('DELETE', '/api/batches/$id/', null, key)).orThrow(ApiError.deleteFailed);
+  }
+
+  static Future<List<StorageLocation>> getLocations() => _getList('/api/locations/', StorageLocation.fromJson);
+
+  /// An empty [code] lets the server make one.
+  static Future<void> saveLocation({int? id, required String name, required String code}) async {
+    final body = {'name': name.trim(), if (code.isNotEmpty) 'code': code};
+    final response = id == null ? await _post('/api/locations/', body) : await _patch('/api/locations/$id/', body);
+    response.orThrow(ApiError.saveFailed);
+  }
+
+  /// Its products stay, without a location.
+  static Future<void> deleteLocation(int id) async {
+    (await ApiClient.send('DELETE', '/api/locations/$id/')).orThrow(ApiError.deleteFailed);
+  }
+
+  /// Every lot with portions left, newest first.
+  static Future<List<Lot>> getOpenLots() => _getAllPages('/api/batches/', Lot.fromJson);
+
+  /// What a label, a typed code or a scanned value points to.
+  static Future<ScanResult> scan(String value) async =>
+      ScanResult.fromJson((await _post('/api/scan/', {'value': value})).orThrow().json);
+
+  /// A kitchen exit (`kitchen_exit`) or a loss (`loss`) from one lot.
+  static Future<void> recordMovement({
+    required String type, required int lotId, required int quantity, String note = '', required String key,
+  }) async {
+    final response = await _repeatSafe('POST', '/api/movements/', {
+      'type': type,
+      'lot': lotId,
+      'quantity': quantity,
+      if (note.trim().isNotEmpty) 'note': note.trim(),
+    }, key);
+    response.orThrow(ApiError.saveFailed);
+  }
+
+  /// The restaurant's label sheet (any signed-in account may read it).
+  static Future<LabelFormat> getLabelFormat() async =>
+      LabelFormat.fromJson((await _get('/api/system/settings/')).orThrow().json['label_format']);
+
+  /// One page of the history, newest first (needs `view_history`).
+  /// [filters]: type, article, lot, user, from, to, q.
+  static Future<({List<MovementItem> rows, bool hasNext, int count})> getMovements(
+    Map<String, String> filters, {int page = 1, int pageSize = 50,
+  }) async {
+    const path = '/api/movements/';
+    final query = Uri(queryParameters: {...filters, 'page': '$page', 'page_size': '$pageSize'}).query;
+    final body = (await _get('$path?$query')).orThrow().json;
+    return (
+      rows: _rows(body['results'], MovementItem.fromJson, path),
+      hasNext: body['has_next'] == true,
+      count: (body['count'] as num?)?.toInt() ?? 0,
+    );
+  }
 
   /// The newest history lines (needs `view_history`).
   static Future<List<MovementItem>> getRecentMovements(int count) async {
@@ -298,6 +396,60 @@ class ApiService {
     DeliveryItem.fromJson,
   );
 
+  /// A new reference and [lots] lot codes for the delivery form.
+  static Future<({String reference, List<String> lotCodes})> deliveryCodes(int lots) async {
+    final body = (await _post('/api/deliveries/codes/', {'lots': lots})).orThrow().json;
+    return (reference: body['reference']?.toString() ?? '', lotCodes: stringList(body['lot_codes']));
+  }
+
+  static Future<SavedDelivery> saveDelivery(Map<String, dynamic> delivery, {required String key}) async {
+    final response = await _repeatSafe('POST', '/api/deliveries/', delivery, key);
+    return SavedDelivery.fromJson(response.orThrow(ApiError.saveFailed).json);
+  }
+
+  /// The latest [count] deliveries (needs `validate_deliveries`).
+  static Future<List<DeliveryRecord>> getLatestDeliveries(int count) async {
+    const path = '/api/deliveries/';
+    final body = (await _get('$path?page=1&page_size=$count')).orThrow().json;
+    return _rows(body['results'], DeliveryRecord.fromJson, path);
+  }
+
+  /// Every lot bought between two days (needs `view_prices`), all pages.
+  static Future<PurchaseReport> getPurchases({
+    required DateTime from, required DateTime to, int? supplier, int? category,
+  }) async {
+    const path = '/api/purchases/';
+    final query = Uri(queryParameters: {
+      'from': civilDate(from),
+      'to': civilDate(to),
+      if (supplier != null) 'supplier': '$supplier',
+      if (category != null) 'category': '$category',
+      'page_size': '$_pageSize',
+    }).query;
+    final purchases = <Purchase>[];
+    var total = 0.0;
+    for (var page = 1; page <= _maxPages; page++) {
+      final body = (await _get('$path?$query&page=$page')).orThrow().json;
+      purchases.addAll(_rows(body['results'], Purchase.fromJson, path));
+      total = double.tryParse(body['total']?.toString() ?? '') ?? 0;
+      if (body['has_next'] != true) break;
+    }
+    return PurchaseReport(purchases: purchases, total: total);
+  }
+
+  /// Each supplier's latest, lowest and highest price for one product.
+  static Future<List<SupplierPrice>> getPriceHistory(int article) async {
+    const path = '/api/purchases/prices/';
+    final body = (await _get('$path?article=$article')).orThrow().json;
+    return _rows(body['suppliers'], SupplierPrice.fromJson, path);
+  }
+
+  /// The last price paid to this supplier for this product, or null.
+  static Future<String?> getPriceHint({required int article, required int supplier}) async {
+    final body = (await _get('/api/deliveries/price-hint/?article=$article&supplier=$supplier')).orThrow().json;
+    return body['unit_price']?.toString();
+  }
+
   // ---------------------------------------------------------------------
   // Categories and suppliers
   // ---------------------------------------------------------------------
@@ -312,6 +464,11 @@ class ApiService {
   static Future<CategoryRules> updateCategoryRules(CategoryRules draft) async {
     final response = await _patch('/api/categories/${draft.id}/', draft.toRulesJson());
     return CategoryRules.fromJson(response.orThrow(ApiError.categorySaveFailed).json);
+  }
+
+  /// Only an empty category.
+  static Future<void> deleteCategory(int id) async {
+    (await ApiClient.send('DELETE', '/api/categories/$id/')).orThrow(ApiError.deleteFailed);
   }
 
   static Future<List<Supplier>> getSuppliers() => _getList('/api/suppliers/', Supplier.fromJson);
@@ -344,6 +501,44 @@ class ApiService {
     final body = (await _patch('/api/system/settings/', changes)).orThrow(ApiError.settingsSaveFailed).json;
     restaurantNotifier.value = RestaurantInfo.fromJson(body);
     return RestaurantSettings.fromJson(body);
+  }
+
+  static Future<SupportAccess> openSupportAccess(String reason) async {
+    final response = await _post('/api/system/support-access/', {'reason': reason.trim()});
+    return SupportAccess.fromJson(response.orThrow(ApiError.saveFailed).json);
+  }
+
+  static Future<SupportAccess> closeSupportAccess() async {
+    final response = await ApiClient.send('DELETE', '/api/system/support-access/');
+    return SupportAccess.fromJson(response.orThrow(ApiError.saveFailed).json);
+  }
+
+  /// One page of the audit log, newest first. [action] is a prefix ("device.").
+  static Future<({List<AuditEntry> rows, bool hasNext})> getAudit({
+    String action = '', DateTime? from, DateTime? to, int page = 1,
+  }) async {
+    const path = '/api/system/audit/';
+    final query = Uri(queryParameters: {
+      if (action.isNotEmpty) 'action': action,
+      if (from != null) 'from': civilDate(from),
+      if (to != null) 'to': civilDate(to),
+      'page': '$page',
+      'page_size': '30',
+    }).query;
+    final body = (await _get('$path?$query')).orThrow().json;
+    return (rows: _rows(body['results'], AuditEntry.fromJson, path), hasNext: body['has_next'] == true);
+  }
+
+  static Future<List<Device>> getDevices({bool includeRevoked = false}) =>
+      _getList('/api/devices/${includeRevoked ? '?include_revoked=1' : ''}', Device.fromJson);
+
+  static Future<void> renameDevice(String id, String name) async {
+    (await _patch('/api/devices/$id/', {'name': name.trim()})).orThrow(ApiError.saveFailed);
+  }
+
+  /// Signs the device out at once.
+  static Future<void> revokeDevice(String id) async {
+    (await _post('/api/devices/$id/revoke/')).orThrow(ApiError.saveFailed);
   }
 
   /// Removes all stock data and every non-admin account.

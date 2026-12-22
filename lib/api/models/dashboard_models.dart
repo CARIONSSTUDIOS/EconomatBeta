@@ -8,6 +8,7 @@ class Article {
   const Article({
     required this.id, required this.name, required this.categoryId, required this.unit,
     required this.quantity, required this.minThreshold, required this.status,
+    this.storageLocationId, this.nextExpiry, this.openLots = 0,
   });
 
   final int id;
@@ -17,6 +18,11 @@ class Article {
   final int quantity;
   final int minThreshold;
   final String status; // critical | expired | expiring_soon | low_stock | stable
+  final int? storageLocationId;
+
+  /// The next date a usable lot expires.
+  final DateTime? nextExpiry;
+  final int openLots;
 
   factory Article.fromJson(Map<String, dynamic> j) => Article(
     id: j['id'] as int,
@@ -26,6 +32,9 @@ class Article {
     quantity: (j['quantity'] as num?)?.toInt() ?? 0,
     minThreshold: (j['min_threshold'] as num?)?.toInt() ?? 0,
     status: j['status']?.toString() ?? 'stable',
+    storageLocationId: (j['storage_location'] as num?)?.toInt(),
+    nextExpiry: parseCivilDate(j['next_expiry']),
+    openLots: (j['open_lots'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -130,6 +139,8 @@ class MovementItem {
   const MovementItem({
     required this.id, required this.articleId, required this.articleName,
     required this.type, required this.quantity, required this.createdAt,
+    this.lotId, this.lotCode, this.userId, this.userName = '', this.note = '',
+    this.details = const {}, this.before, this.after,
   });
 
   final int id;
@@ -138,15 +149,46 @@ class MovementItem {
   final String type; // entry | kitchen_exit | loss | deletion | correction
   final int quantity;
   final DateTime createdAt;
+  final int? lotId;
+  final String? lotCode;
+  final int? userId;
+  final String userName;
+  final String note;
+  final Map<String, dynamic> details;
 
-  factory MovementItem.fromJson(Map<String, dynamic> j) => MovementItem(
-    id: j['id'] as int,
-    articleId: j['article'] as int,
-    articleName: j['article_name']?.toString() ?? '',
-    type: j['type']?.toString() ?? '',
-    quantity: (j['quantity'] as num?)?.toInt() ?? 0,
-    createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
-  );
+  /// The lot's quantity before and after.
+  final int? before;
+  final int? after;
+
+  /// The web had deleted this line's lot: it can't be named.
+  bool get lotUnknown => details['from_web'] == 'deleted_lot';
+
+  /// What the line did to the stock: "-3", "+12".
+  String get signedQuantity => switch (type) {
+    'entry' => '+$quantity',
+    'correction' => (after ?? 0) < (before ?? 0) ? '-$quantity' : '+$quantity',
+    _ => '-$quantity',
+  };
+
+  factory MovementItem.fromJson(Map<String, dynamic> j) {
+    final user = j['user'] as Map? ?? const {};
+    return MovementItem(
+      id: j['id'] as int,
+      articleId: j['article'] as int,
+      articleName: j['article_name']?.toString() ?? '',
+      type: j['type']?.toString() ?? '',
+      quantity: (j['quantity'] as num?)?.toInt() ?? 0,
+      createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+      lotId: (j['lot'] as num?)?.toInt(),
+      lotCode: j['lot_code']?.toString(),
+      userId: (user['id'] as num?)?.toInt(),
+      userName: user['name']?.toString() ?? '',
+      note: j['note']?.toString() ?? '',
+      details: j['details'] is Map ? Map<String, dynamic>.from(j['details'] as Map) : const {},
+      before: (j['lot_quantity_before'] as num?)?.toInt(),
+      after: (j['lot_quantity_after'] as num?)?.toInt(),
+    );
+  }
 }
 
 class DeliveryItem {

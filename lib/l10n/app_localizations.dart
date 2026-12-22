@@ -158,7 +158,7 @@ abstract class AppLocalizations {
   /// No description provided for @enter_mail.
   ///
   /// In fr, this message translates to:
-  /// **'Entrez votre addresse e-mail'**
+  /// **'Entrez votre adresse e-mail'**
   String get enter_mail;
 
   /// No description provided for @enter_password.
@@ -308,7 +308,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashboardTagline.
   ///
   /// In fr, this message translates to:
-  /// **'Ce qu\'il faut décider ou vérifier.'**
+  /// **'Ce qui demande une décision ou une vérification.'**
   String get dashboardTagline;
 
   /// No description provided for @stockCoverageLabel.
@@ -548,7 +548,7 @@ abstract class AppLocalizations {
   /// No description provided for @navDashboard.
   ///
   /// In fr, this message translates to:
-  /// **'Tableau de bord'**
+  /// **'Dashboard'**
   String get navDashboard;
 
   /// No description provided for @navDelivery.
@@ -608,7 +608,7 @@ abstract class AppLocalizations {
   /// No description provided for @actionQueue.
   ///
   /// In fr, this message translates to:
-  /// **'File d\'action'**
+  /// **'File d\'intervention'**
   String get actionQueue;
 
   /// No description provided for @nextAction.
@@ -706,24 +706,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Rogner la photo'**
   String get cropPhoto;
-
-  /// No description provided for @zoomLabel.
-  ///
-  /// In fr, this message translates to:
-  /// **'Zoom'**
-  String get zoomLabel;
-
-  /// No description provided for @horizontalLabel.
-  ///
-  /// In fr, this message translates to:
-  /// **'Horizontal'**
-  String get horizontalLabel;
-
-  /// No description provided for @verticalLabel.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vertical'**
-  String get verticalLabel;
 
   /// No description provided for @cancel.
   ///
@@ -2357,6 +2339,2112 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Cet appareil n\'est plus reconnu. Reconnectez-vous, ou activez-le à nouveau.'**
   String get errorDeviceRemoved;
+
+  /// No description provided for @statusStable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stable'**
+  String get statusStable;
+
+  /// No description provided for @statusLowStock.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil bas'**
+  String get statusLowStock;
+
+  /// No description provided for @statusCritical.
+  ///
+  /// In fr, this message translates to:
+  /// **'Critique'**
+  String get statusCritical;
+
+  /// No description provided for @statusExpiringSoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bientôt expiré'**
+  String get statusExpiringSoon;
+
+  /// No description provided for @statusExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expiré'**
+  String get statusExpired;
+
+  /// No description provided for @lotInService.
+  ///
+  /// In fr, this message translates to:
+  /// **'En service'**
+  String get lotInService;
+
+  /// No description provided for @lotNearlyUsedUp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bientôt épuisé'**
+  String get lotNearlyUsedUp;
+
+  /// No description provided for @lotUsedUp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épuisé'**
+  String get lotUsedUp;
+
+  /// No description provided for @lotDeleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimé'**
+  String get lotDeleted;
+
+  /// No description provided for @quantityOutOf.
+  ///
+  /// In fr, this message translates to:
+  /// **'sur {n}'**
+  String quantityOutOf(int n);
+
+  /// No description provided for @navInventory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inventaire'**
+  String get navInventory;
+
+  /// No description provided for @navHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Historique'**
+  String get navHistory;
+
+  /// No description provided for @stockTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stock'**
+  String get stockTitle;
+
+  /// No description provided for @visibleProducts.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} Produits visibles'**
+  String visibleProducts(int n);
+
+  /// No description provided for @searchHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher'**
+  String get searchHint;
+
+  /// No description provided for @noVisibleProduct.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun produit visible'**
+  String get noVisibleProduct;
+
+  /// No description provided for @noVisibleProductHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'La recherche ou le statut isole trop le stock.'**
+  String get noVisibleProductHint;
+
+  /// No description provided for @resetFilters.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser'**
+  String get resetFilters;
+
+  /// No description provided for @productIndex.
+  ///
+  /// In fr, this message translates to:
+  /// **'Index produits'**
+  String get productIndex;
+
+  /// No description provided for @gaugeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Répartition du stock par produit'**
+  String get gaugeLabel;
+
+  /// No description provided for @thresholdValue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil {n}'**
+  String thresholdValue(int n);
+
+  /// No description provided for @statService.
+  ///
+  /// In fr, this message translates to:
+  /// **'Service'**
+  String get statService;
+
+  /// No description provided for @statOpenLots.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lots ouverts'**
+  String get statOpenLots;
+
+  /// No description provided for @statNextExpiry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochaine expiration'**
+  String get statNextExpiry;
+
+  /// No description provided for @statExpiry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expiration'**
+  String get statExpiry;
+
+  /// No description provided for @lotsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lots'**
+  String get lotsTitle;
+
+  /// No description provided for @editAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get editAction;
+
+  /// No description provided for @closeAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer'**
+  String get closeAction;
+
+  /// No description provided for @noOpenLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun lot ouvert'**
+  String get noOpenLot;
+
+  /// No description provided for @scanLotAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner'**
+  String get scanLotAction;
+
+  /// No description provided for @lotLine.
+  ///
+  /// In fr, this message translates to:
+  /// **'{quantity}/{initial} {unit} · Exp. {date}'**
+  String lotLine(int quantity, int initial, String unit, String date);
+
+  /// No description provided for @traceTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Traçabilité'**
+  String get traceTitle;
+
+  /// No description provided for @typeEntry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrée'**
+  String get typeEntry;
+
+  /// No description provided for @typeExit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sortie'**
+  String get typeExit;
+
+  /// No description provided for @typeLoss.
+  ///
+  /// In fr, this message translates to:
+  /// **'Perte'**
+  String get typeLoss;
+
+  /// No description provided for @typeDeletion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suppression'**
+  String get typeDeletion;
+
+  /// No description provided for @typeCorrection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Correction'**
+  String get typeCorrection;
+
+  /// No description provided for @lotUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'lot inconnu'**
+  String get lotUnknown;
+
+  /// No description provided for @systemUser.
+  ///
+  /// In fr, this message translates to:
+  /// **'Système'**
+  String get systemUser;
+
+  /// No description provided for @deleteCategoryTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la catégorie'**
+  String get deleteCategoryTitle;
+
+  /// No description provided for @deleteCategoryMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la catégorie « {name} » ?'**
+  String deleteCategoryMessage(String name);
+
+  /// No description provided for @correctionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Correction stock'**
+  String get correctionTitle;
+
+  /// No description provided for @productSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produit'**
+  String get productSection;
+
+  /// No description provided for @lotSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot'**
+  String get lotSection;
+
+  /// No description provided for @productThreshold.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil produit'**
+  String get productThreshold;
+
+  /// No description provided for @productName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du produit'**
+  String get productName;
+
+  /// No description provided for @unitLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Unité'**
+  String get unitLabel;
+
+  /// No description provided for @categoryLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie'**
+  String get categoryLabel;
+
+  /// No description provided for @locationLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Emplacement'**
+  String get locationLabel;
+
+  /// No description provided for @noLocation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun emplacement'**
+  String get noLocation;
+
+  /// No description provided for @remainingQuantityLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quantité restante'**
+  String get remainingQuantityLabel;
+
+  /// No description provided for @expiryLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expiration'**
+  String get expiryLabel;
+
+  /// No description provided for @noteLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Note (facultatif)'**
+  String get noteLabel;
+
+  /// No description provided for @saveCorrection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer correction'**
+  String get saveCorrection;
+
+  /// No description provided for @deleteLotAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le lot'**
+  String get deleteLotAction;
+
+  /// No description provided for @deleteProductAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer le produit'**
+  String get deleteProductAction;
+
+  /// No description provided for @deleteLotTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer ce lot ?'**
+  String get deleteLotTitle;
+
+  /// No description provided for @deleteLotMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui reste du lot {code} sortira du stock comme « suppression ». Le lot reste dans l\'historique.'**
+  String deleteLotMessage(String code);
+
+  /// No description provided for @deleteProductTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer ce produit ?'**
+  String get deleteProductTitle;
+
+  /// No description provided for @deleteProductMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » sera supprimé. Seul un produit qui n\'a jamais eu de lot peut l\'être.'**
+  String deleteProductMessage(String name);
+
+  /// No description provided for @lotDeletedNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot supprimé.'**
+  String get lotDeletedNotice;
+
+  /// No description provided for @productDeletedNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produit supprimé.'**
+  String get productDeletedNotice;
+
+  /// No description provided for @correctionSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Correction enregistrée et tracée.'**
+  String get correctionSaved;
+
+  /// No description provided for @noChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune modification à appliquer.'**
+  String get noChange;
+
+  /// No description provided for @dateHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'jj-mm-aaaa'**
+  String get dateHint;
+
+  /// No description provided for @clearDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer la date'**
+  String get clearDate;
+
+  /// No description provided for @errorLotExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot expiré : sortie interdite. Enregistrez une perte.'**
+  String get errorLotExpired;
+
+  /// No description provided for @errorLotUsedUp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce lot est épuisé.'**
+  String get errorLotUsedUp;
+
+  /// No description provided for @errorFefoEarlierLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sortie bloquée : un autre lot expire plus tôt et doit sortir en premier.'**
+  String get errorFefoEarlierLot;
+
+  /// No description provided for @errorQuantityExceedsLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quantité supérieure au restant.'**
+  String get errorQuantityExceedsLot;
+
+  /// No description provided for @errorLotNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce lot n\'existe plus.'**
+  String get errorLotNotFound;
+
+  /// No description provided for @errorProductHasHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de supprimer : le produit a un historique.'**
+  String get errorProductHasHistory;
+
+  /// No description provided for @errorCategoryNotEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'La catégorie contient encore des produits.'**
+  String get errorCategoryNotEmpty;
+
+  /// No description provided for @errorSupplierInactive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fournisseur est désactivé.'**
+  String get errorSupplierInactive;
+
+  /// No description provided for @errorSupplierUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créez le fournisseur avant de recevoir sa livraison.'**
+  String get errorSupplierUnknown;
+
+  /// No description provided for @errorDeliveryDateFuture.
+  ///
+  /// In fr, this message translates to:
+  /// **'La date de livraison est dans le futur.'**
+  String get errorDeliveryDateFuture;
+
+  /// No description provided for @errorExpiryRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une date d\'expiration est obligatoire pour une catégorie FEFO.'**
+  String get errorExpiryRequired;
+
+  /// No description provided for @errorExpiryBeforeDelivery.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'expiration est avant la date de livraison.'**
+  String get errorExpiryBeforeDelivery;
+
+  /// No description provided for @errorNothingToChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune modification à appliquer.'**
+  String get errorNothingToChange;
+
+  /// No description provided for @errorCodeTaken.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code est déjà utilisé.'**
+  String get errorCodeTaken;
+
+  /// No description provided for @errorProductGone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce produit n\'existe plus.'**
+  String get errorProductGone;
+
+  /// No description provided for @errorCategoryGone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette catégorie n\'existe plus.'**
+  String get errorCategoryGone;
+
+  /// No description provided for @errorLocationGone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet emplacement n\'existe plus.'**
+  String get errorLocationGone;
+
+  /// No description provided for @errorSupplierHasHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fournisseur a des livraisons : désactivez-le.'**
+  String get errorSupplierHasHistory;
+
+  /// No description provided for @errorLinesRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une livraison a besoin d\'au moins une ligne.'**
+  String get errorLinesRequired;
+
+  /// No description provided for @errorTooManyLines.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de lignes dans cette livraison.'**
+  String get errorTooManyLines;
+
+  /// No description provided for @errorSaveFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'enregistrement a échoué.'**
+  String get errorSaveFailed;
+
+  /// No description provided for @errorDeleteFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suppression impossible.'**
+  String get errorDeleteFailed;
+
+  /// No description provided for @allFilter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous'**
+  String get allFilter;
+
+  /// No description provided for @labelExpiresOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expire le'**
+  String get labelExpiresOn;
+
+  /// No description provided for @labelPortions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portions'**
+  String get labelPortions;
+
+  /// No description provided for @labelReceivedOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu le'**
+  String get labelReceivedOn;
+
+  /// No description provided for @labelToValidate.
+  ///
+  /// In fr, this message translates to:
+  /// **'À valider'**
+  String get labelToValidate;
+
+  /// No description provided for @scanEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture lot'**
+  String get scanEyebrow;
+
+  /// No description provided for @scanTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scan'**
+  String get scanTitle;
+
+  /// No description provided for @scanReady.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prêt'**
+  String get scanReady;
+
+  /// No description provided for @scannerOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner USB non connecté'**
+  String get scannerOff;
+
+  /// No description provided for @usbWaiting.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrée USB en attente'**
+  String get usbWaiting;
+
+  /// No description provided for @usbMode.
+  ///
+  /// In fr, this message translates to:
+  /// **'USB'**
+  String get usbMode;
+
+  /// No description provided for @cameraMode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Caméra'**
+  String get cameraMode;
+
+  /// No description provided for @cameraStopped.
+  ///
+  /// In fr, this message translates to:
+  /// **'Caméra arrêtée'**
+  String get cameraStopped;
+
+  /// No description provided for @cameraStarting.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouverture caméra...'**
+  String get cameraStarting;
+
+  /// No description provided for @cameraOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Caméra active.'**
+  String get cameraOn;
+
+  /// No description provided for @cameraUnsupported.
+  ///
+  /// In fr, this message translates to:
+  /// **'Caméra indisponible'**
+  String get cameraUnsupported;
+
+  /// No description provided for @cameraDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès caméra refusé.'**
+  String get cameraDenied;
+
+  /// No description provided for @readFromPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire depuis une photo'**
+  String get readFromPhoto;
+
+  /// No description provided for @photoQr.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo QR'**
+  String get photoQr;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre une photo'**
+  String get takePhoto;
+
+  /// No description provided for @chooseImage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une image'**
+  String get chooseImage;
+
+  /// No description provided for @reading.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture...'**
+  String get reading;
+
+  /// No description provided for @readingCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture en cours...'**
+  String get readingCode;
+
+  /// No description provided for @noQrInPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun QR lisible sur la photo.'**
+  String get noQrInPhoto;
+
+  /// No description provided for @unreadableImage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Image illisible.'**
+  String get unreadableImage;
+
+  /// No description provided for @photoUnsupported.
+  ///
+  /// In fr, this message translates to:
+  /// **'La lecture d\'une photo n\'est pas disponible sur cet appareil.'**
+  String get photoUnsupported;
+
+  /// No description provided for @lotSearch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherche lot'**
+  String get lotSearch;
+
+  /// No description provided for @lotSearchHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produit, lot, catégorie'**
+  String get lotSearchHint;
+
+  /// No description provided for @noLotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun lot trouvé.'**
+  String get noLotFound;
+
+  /// No description provided for @openAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir'**
+  String get openAction;
+
+  /// No description provided for @resultEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat'**
+  String get resultEyebrow;
+
+  /// No description provided for @noLotSheet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune fiche lot'**
+  String get noLotSheet;
+
+  /// No description provided for @scanPrompt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scannez un QR pour afficher un lot'**
+  String get scanPrompt;
+
+  /// No description provided for @unknownQr.
+  ///
+  /// In fr, this message translates to:
+  /// **'QR inconnu'**
+  String get unknownQr;
+
+  /// No description provided for @qrNotInBase.
+  ///
+  /// In fr, this message translates to:
+  /// **'QR absent de la base'**
+  String get qrNotInBase;
+
+  /// No description provided for @otherRestaurantEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre restaurant'**
+  String get otherRestaurantEyebrow;
+
+  /// No description provided for @otherRestaurantLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette étiquette appartient à « {name} ».'**
+  String otherRestaurantLabel(String name);
+
+  /// No description provided for @receivedShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Récept.'**
+  String get receivedShort;
+
+  /// No description provided for @portionsOf.
+  ///
+  /// In fr, this message translates to:
+  /// **'/ {initial} portions'**
+  String portionsOf(int initial);
+
+  /// No description provided for @rulesOk.
+  ///
+  /// In fr, this message translates to:
+  /// **'Règles conformes'**
+  String get rulesOk;
+
+  /// No description provided for @lotDeletedRefusal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce lot a été supprimé.'**
+  String get lotDeletedRefusal;
+
+  /// No description provided for @earlierLotFirst.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot FEFO à utiliser en priorité. {code} · {date}'**
+  String earlierLotFirst(String code, String date);
+
+  /// No description provided for @readThisLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire ce lot'**
+  String get readThisLot;
+
+  /// No description provided for @portionsToRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portions à sortir'**
+  String get portionsToRemove;
+
+  /// No description provided for @recordExit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer sortie'**
+  String get recordExit;
+
+  /// No description provided for @recordLoss.
+  ///
+  /// In fr, this message translates to:
+  /// **'Perte'**
+  String get recordLoss;
+
+  /// No description provided for @actionBlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Action bloquée'**
+  String get actionBlocked;
+
+  /// No description provided for @productRecord.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fiche'**
+  String get productRecord;
+
+  /// No description provided for @labelAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étiquette'**
+  String get labelAction;
+
+  /// No description provided for @exitRecorded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sortie enregistrée.'**
+  String get exitRecorded;
+
+  /// No description provided for @lossRecorded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Perte enregistrée.'**
+  String get lossRecorded;
+
+  /// No description provided for @lossTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer une perte'**
+  String get lossTitle;
+
+  /// No description provided for @lossMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'{quantity} {unit} de « {name} » (lot {code}) sortent du stock comme perte.'**
+  String lossMessage(int quantity, String unit, String name, String code);
+
+  /// No description provided for @scanNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'À scanner ensuite'**
+  String get scanNext;
+
+  /// No description provided for @allUnderControl.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sous contrôle'**
+  String get allUnderControl;
+
+  /// No description provided for @viewAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir'**
+  String get viewAction;
+
+  /// No description provided for @locationEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Emplacement'**
+  String get locationEyebrow;
+
+  /// No description provided for @readOnlySuffix.
+  ///
+  /// In fr, this message translates to:
+  /// **'consultation seule'**
+  String get readOnlySuffix;
+
+  /// No description provided for @lotsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lots'**
+  String get lotsCount;
+
+  /// No description provided for @portionsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portions'**
+  String get portionsCount;
+
+  /// No description provided for @toWatch.
+  ///
+  /// In fr, this message translates to:
+  /// **'À surveiller'**
+  String get toWatch;
+
+  /// No description provided for @expiredLotsHere.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 lot expiré à sortir de cet emplacement.} other{{n} lots expirés à sortir de cet emplacement.}}'**
+  String expiredLotsHere(int n);
+
+  /// No description provided for @emptyLocation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet emplacement est vide'**
+  String get emptyLocation;
+
+  /// No description provided for @emptyLocationHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun lot en cours n\'y est rangé. Vérifiez que les produits concernés ont bien cet emplacement dans leur fiche.'**
+  String get emptyLocationHint;
+
+  /// No description provided for @expiredWord.
+  ///
+  /// In fr, this message translates to:
+  /// **'expiré'**
+  String get expiredWord;
+
+  /// No description provided for @expiresToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'expire aujourd\'hui'**
+  String get expiresToday;
+
+  /// No description provided for @expiresInDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{dans 1 jour} other{dans {n} jours}}'**
+  String expiresInDays(int n);
+
+  /// No description provided for @printFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impression impossible.'**
+  String get printFailed;
+
+  /// No description provided for @deliveryEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réception'**
+  String get deliveryEyebrow;
+
+  /// No description provided for @newReceipt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle réception'**
+  String get newReceipt;
+
+  /// No description provided for @supplierLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fournisseur'**
+  String get supplierLabel;
+
+  /// No description provided for @chooseSupplier.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un fournisseur'**
+  String get chooseSupplier;
+
+  /// No description provided for @supplierName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom fournisseur'**
+  String get supplierName;
+
+  /// No description provided for @referenceLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Référence'**
+  String get referenceLabel;
+
+  /// No description provided for @regenerateReference.
+  ///
+  /// In fr, this message translates to:
+  /// **'Régénérer la référence'**
+  String get regenerateReference;
+
+  /// No description provided for @deliveryDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date de livraison'**
+  String get deliveryDate;
+
+  /// No description provided for @dateShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date'**
+  String get dateShort;
+
+  /// No description provided for @lotsShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lots'**
+  String get lotsShort;
+
+  /// No description provided for @linesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lignes'**
+  String get linesTitle;
+
+  /// No description provided for @lotNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot {n}'**
+  String lotNumber(String n);
+
+  /// No description provided for @newProductTag.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau'**
+  String get newProductTag;
+
+  /// No description provided for @removeLine.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la ligne'**
+  String get removeLine;
+
+  /// No description provided for @productFieldLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produit'**
+  String get productFieldLabel;
+
+  /// No description provided for @chooseOrType.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir ou saisir'**
+  String get chooseOrType;
+
+  /// No description provided for @quantityShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Qté'**
+  String get quantityShort;
+
+  /// No description provided for @unitPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix unitaire'**
+  String get unitPrice;
+
+  /// No description provided for @lastPriceHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'dernier {price} · toucher pour reprendre'**
+  String lastPriceHint(String price);
+
+  /// No description provided for @thresholdShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuil'**
+  String get thresholdShort;
+
+  /// No description provided for @generatedLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lot généré'**
+  String get generatedLot;
+
+  /// No description provided for @expiryRequiredHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Obligatoire (FEFO)'**
+  String get expiryRequiredHint;
+
+  /// No description provided for @lineTotal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Total ligne'**
+  String get lineTotal;
+
+  /// No description provided for @addLine.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une ligne'**
+  String get addLine;
+
+  /// No description provided for @printQrCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Imprimer {n} QR'**
+  String printQrCount(int n);
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In fr, this message translates to:
+  /// **'Export CSV'**
+  String get exportCsv;
+
+  /// No description provided for @validateDelivery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider et créer les lots'**
+  String get validateDelivery;
+
+  /// No description provided for @validating.
+  ///
+  /// In fr, this message translates to:
+  /// **'Validation...'**
+  String get validating;
+
+  /// No description provided for @deliveryValidated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livraison validée'**
+  String get deliveryValidated;
+
+  /// No description provided for @hintSupplier.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez un fournisseur.'**
+  String get hintSupplier;
+
+  /// No description provided for @hintReference.
+  ///
+  /// In fr, this message translates to:
+  /// **'Référence et date requises.'**
+  String get hintReference;
+
+  /// No description provided for @hintLine.
+  ///
+  /// In fr, this message translates to:
+  /// **'Complétez une ligne : produit, quantité, lot.'**
+  String get hintLine;
+
+  /// No description provided for @lotsCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 lot créé. QR prêts pour impression et scan.} other{{n} lots créés. QR prêts pour impression et scan.}}'**
+  String lotsCreated(int n);
+
+  /// No description provided for @referenceReplaced.
+  ///
+  /// In fr, this message translates to:
+  /// **'La référence {from} était déjà prise : remplacée par {to}.'**
+  String referenceReplaced(String from, String to);
+
+  /// No description provided for @lotCodeReplaced.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code {from} était déjà pris : remplacé par {to}.'**
+  String lotCodeReplaced(String from, String to);
+
+  /// No description provided for @printQr.
+  ///
+  /// In fr, this message translates to:
+  /// **'Imprimer QR'**
+  String get printQr;
+
+  /// No description provided for @scanFirstLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner 1er lot'**
+  String get scanFirstLot;
+
+  /// No description provided for @qrLabelsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étiquettes QR'**
+  String get qrLabelsTitle;
+
+  /// No description provided for @lotsCountLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{0 lot} =1{1 lot} other{{n} lots}}'**
+  String lotsCountLabel(int n);
+
+  /// No description provided for @copiesPerLot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copies par lot'**
+  String get copiesPerLot;
+
+  /// No description provided for @copiesHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de QR par unité : uniquement des duplicatas d\'étiquette.'**
+  String get copiesHint;
+
+  /// No description provided for @todaysDeliveries.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livraisons du jour'**
+  String get todaysDeliveries;
+
+  /// No description provided for @loadDelivery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Charger'**
+  String get loadDelivery;
+
+  /// No description provided for @readOnlyDelivery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livraison enregistrée le {date} : consultation et réimpression seulement.'**
+  String readOnlyDelivery(String date);
+
+  /// No description provided for @atLine.
+  ///
+  /// In fr, this message translates to:
+  /// **'{message} (lot {n})'**
+  String atLine(String message, String n);
+
+  /// No description provided for @csvSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier CSV enregistré.'**
+  String get csvSaved;
+
+  /// No description provided for @csvFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Export impossible.'**
+  String get csvFailed;
+
+  /// No description provided for @productsInPeriod.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} produits sur la période'**
+  String productsInPeriod(int n);
+
+  /// No description provided for @periodTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Période'**
+  String get periodTitle;
+
+  /// No description provided for @fromLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Du'**
+  String get fromLabel;
+
+  /// No description provided for @toLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au'**
+  String get toLabel;
+
+  /// No description provided for @allSuppliers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les fournisseurs'**
+  String get allSuppliers;
+
+  /// No description provided for @allCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les catégories'**
+  String get allCategories;
+
+  /// No description provided for @badPeriod.
+  ///
+  /// In fr, this message translates to:
+  /// **'La date de début est postérieure à la date de fin.'**
+  String get badPeriod;
+
+  /// No description provided for @totalPurchases.
+  ///
+  /// In fr, this message translates to:
+  /// **'Total achats'**
+  String get totalPurchases;
+
+  /// No description provided for @receivedQuantity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quantité reçue'**
+  String get receivedQuantity;
+
+  /// No description provided for @productsMetric.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produits'**
+  String get productsMetric;
+
+  /// No description provided for @changedPrices.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix modifiés'**
+  String get changedPrices;
+
+  /// No description provided for @noPurchase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun achat sur cette période'**
+  String get noPurchase;
+
+  /// No description provided for @noPurchaseHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Élargissez l\'intervalle de dates, ou retirez les filtres fournisseur et catégorie.'**
+  String get noPurchaseHint;
+
+  /// No description provided for @columnSuppliers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fournisseurs'**
+  String get columnSuppliers;
+
+  /// No description provided for @columnTotal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Total'**
+  String get columnTotal;
+
+  /// No description provided for @otherSuppliers.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{+ 1 autre} other{+ {n} autres}}'**
+  String otherSuppliers(int n);
+
+  /// No description provided for @suppliersCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} fournisseurs'**
+  String suppliersCount(int n);
+
+  /// No description provided for @bySupplierSpread.
+  ///
+  /// In fr, this message translates to:
+  /// **'selon le fournisseur'**
+  String get bySupplierSpread;
+
+  /// No description provided for @totalSpent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Total dépensé'**
+  String get totalSpent;
+
+  /// No description provided for @atPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'à {price}'**
+  String atPrice(String price);
+
+  /// No description provided for @noSupplierName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans fournisseur'**
+  String get noSupplierName;
+
+  /// No description provided for @allPrices.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparer les prix'**
+  String get allPrices;
+
+  /// No description provided for @priceCompare.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparaison des prix'**
+  String get priceCompare;
+
+  /// No description provided for @latestPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier'**
+  String get latestPrice;
+
+  /// No description provided for @lowestPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus bas'**
+  String get lowestPrice;
+
+  /// No description provided for @highestPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus haut'**
+  String get highestPrice;
+
+  /// No description provided for @noPriceHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun prix enregistré pour ce produit.'**
+  String get noPriceHistory;
+
+  /// No description provided for @pricedLots.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 lot} other{{n} lots}}'**
+  String pricedLots(int n);
+
+  /// No description provided for @inactiveSupplier.
+  ///
+  /// In fr, this message translates to:
+  /// **'désactivé'**
+  String get inactiveSupplier;
+
+  /// No description provided for @operationsShown.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} opérations affichées'**
+  String operationsShown(int n);
+
+  /// No description provided for @historySubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les livraisons, sorties et modifications de stock.'**
+  String get historySubtitle;
+
+  /// No description provided for @typeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type'**
+  String get typeLabel;
+
+  /// No description provided for @allTypes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les types'**
+  String get allTypes;
+
+  /// No description provided for @allProducts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les produits'**
+  String get allProducts;
+
+  /// No description provided for @userLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateur'**
+  String get userLabel;
+
+  /// No description provided for @allUsers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les utilisateurs'**
+  String get allUsers;
+
+  /// No description provided for @searchHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher dans l\'historique'**
+  String get searchHistory;
+
+  /// No description provided for @noOperation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune opération trouvée'**
+  String get noOperation;
+
+  /// No description provided for @noOperationHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifiez les filtres ou la période sélectionnée.'**
+  String get noOperationHint;
+
+  /// No description provided for @noReason.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun motif renseigné'**
+  String get noReason;
+
+  /// No description provided for @deliveryLots.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 lot} other{{n} lots}}'**
+  String deliveryLots(int n);
+
+  /// No description provided for @productsInDelivery.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} produits'**
+  String productsInDelivery(int n);
+
+  /// No description provided for @quantityChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'{before} → {after}'**
+  String quantityChange(int before, int after);
+
+  /// No description provided for @expiryChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expiration {before} → {after}'**
+  String expiryChange(String before, String after);
+
+  /// No description provided for @expiresOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expire le {date}'**
+  String expiresOn(String date);
+
+  /// No description provided for @loadMore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Charger plus'**
+  String get loadMore;
+
+  /// No description provided for @countBlocking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bloquantes'**
+  String get countBlocking;
+
+  /// No description provided for @countUrgent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Urgentes'**
+  String get countUrgent;
+
+  /// No description provided for @countSuggestions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suggestions'**
+  String get countSuggestions;
+
+  /// No description provided for @allFemale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes'**
+  String get allFemale;
+
+  /// No description provided for @openAlertProduct.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir'**
+  String get openAlertProduct;
+
+  /// No description provided for @locationsSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Emplacements de stockage'**
+  String get locationsSection;
+
+  /// No description provided for @locationsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Collez le QR d\'un emplacement sur sa porte. Le scanner affiche ce qu\'il contient, trié par expiration, sans permettre de modification.'**
+  String get locationsHint;
+
+  /// No description provided for @noLocationYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun emplacement pour l\'instant.'**
+  String get noLocationYet;
+
+  /// No description provided for @locationCounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'{products, plural, =0{0 produit} =1{1 produit} other{{products} produits}} · {lots, plural, =0{0 lot} =1{1 lot} other{{lots} lots}}'**
+  String locationCounts(int products, int lots);
+
+  /// No description provided for @printLocationQr.
+  ///
+  /// In fr, this message translates to:
+  /// **'Imprimer le QR'**
+  String get printLocationQr;
+
+  /// No description provided for @editLocation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l\'emplacement'**
+  String get editLocation;
+
+  /// No description provided for @newLocation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvel emplacement'**
+  String get newLocation;
+
+  /// No description provided for @locationName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get locationName;
+
+  /// No description provided for @locationCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code'**
+  String get locationCode;
+
+  /// No description provided for @locationNameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Frigo 2'**
+  String get locationNameHint;
+
+  /// No description provided for @deleteLocationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer l\'emplacement ?'**
+  String get deleteLocationTitle;
+
+  /// No description provided for @deleteLocationMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » sera supprimé. Ses produits restent, sans emplacement.'**
+  String deleteLocationMessage(String name);
+
+  /// No description provided for @scanToSee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scannez pour voir le contenu'**
+  String get scanToSee;
+
+  /// No description provided for @locationCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Emplacement créé.'**
+  String get locationCreated;
+
+  /// No description provided for @locationSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Emplacement enregistré.'**
+  String get locationSaved;
+
+  /// No description provided for @placeProducts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ranger les produits'**
+  String get placeProducts;
+
+  /// No description provided for @notPlaced.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non rangé'**
+  String get notPlaced;
+
+  /// No description provided for @labelFormatSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Format des étiquettes'**
+  String get labelFormatSection;
+
+  /// No description provided for @preset4.
+  ///
+  /// In fr, this message translates to:
+  /// **'4 par page'**
+  String get preset4;
+
+  /// No description provided for @preset4Hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du produit et expiration lisibles depuis l\'allée. QR de {mm} mm.'**
+  String preset4Hint(String mm);
+
+  /// No description provided for @preset6.
+  ///
+  /// In fr, this message translates to:
+  /// **'6 par page'**
+  String get preset6;
+
+  /// No description provided for @preset6Hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compromis : la hiérarchie reste lisible, on économise le papier.'**
+  String get preset6Hint;
+
+  /// No description provided for @preset8.
+  ///
+  /// In fr, this message translates to:
+  /// **'8 par page'**
+  String get preset8;
+
+  /// No description provided for @preset8Hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Format d\'origine. Dense, à réserver aux grosses réceptions.'**
+  String get preset8Hint;
+
+  /// No description provided for @preset2.
+  ///
+  /// In fr, this message translates to:
+  /// **'2 par page'**
+  String get preset2;
+
+  /// No description provided for @preset2Hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pleine largeur. Pour les emplacements et les gros contenants.'**
+  String get preset2Hint;
+
+  /// No description provided for @pageMargin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Marge de page'**
+  String get pageMargin;
+
+  /// No description provided for @gutter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gouttière'**
+  String get gutter;
+
+  /// No description provided for @columnsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Colonnes'**
+  String get columnsLabel;
+
+  /// No description provided for @rowsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rangées'**
+  String get rowsLabel;
+
+  /// No description provided for @labelSize.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étiquette'**
+  String get labelSize;
+
+  /// No description provided for @qrSize.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code QR'**
+  String get qrSize;
+
+  /// No description provided for @perPageLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par page'**
+  String get perPageLabel;
+
+  /// No description provided for @sheetCaption.
+  ///
+  /// In fr, this message translates to:
+  /// **'A4 · {n} par page'**
+  String sheetCaption(int n);
+
+  /// No description provided for @formatSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Format enregistré.'**
+  String get formatSaved;
+
+  /// No description provided for @supportSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès du support'**
+  String get supportSection;
+
+  /// No description provided for @supportHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par défaut, l\'équipe Kovo ne voit que l\'état technique. Ouvrez l\'accès pour qu\'elle regarde vos données pendant 48 heures.'**
+  String get supportHint;
+
+  /// No description provided for @supportClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès fermé.'**
+  String get supportClosed;
+
+  /// No description provided for @supportOpenUntil.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès ouvert jusqu\'au {date}.'**
+  String supportOpenUntil(String date);
+
+  /// No description provided for @supportReason.
+  ///
+  /// In fr, this message translates to:
+  /// **'Motif (facultatif)'**
+  String get supportReason;
+
+  /// No description provided for @supportOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir pour 48 h'**
+  String get supportOpen;
+
+  /// No description provided for @supportClose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer l\'accès'**
+  String get supportClose;
+
+  /// No description provided for @auditSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Journal d\'audit'**
+  String get auditSection;
+
+  /// No description provided for @auditHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui a été changé sur les comptes, les réglages, les appareils et les sauvegardes.'**
+  String get auditHint;
+
+  /// No description provided for @auditShow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher le journal'**
+  String get auditShow;
+
+  /// No description provided for @auditHide.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer le journal'**
+  String get auditHide;
+
+  /// No description provided for @auditAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les actions'**
+  String get auditAll;
+
+  /// No description provided for @auditAccounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes'**
+  String get auditAccounts;
+
+  /// No description provided for @auditSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réglages'**
+  String get auditSettings;
+
+  /// No description provided for @auditDevices.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareils'**
+  String get auditDevices;
+
+  /// No description provided for @auditBackups.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegardes'**
+  String get auditBackups;
+
+  /// No description provided for @auditSupport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Support'**
+  String get auditSupport;
+
+  /// No description provided for @auditSystem.
+  ///
+  /// In fr, this message translates to:
+  /// **'Système'**
+  String get auditSystem;
+
+  /// No description provided for @auditEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune entrée.'**
+  String get auditEmpty;
+
+  /// No description provided for @auditAccountCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte créé'**
+  String get auditAccountCreated;
+
+  /// No description provided for @auditAccountDeleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte supprimé'**
+  String get auditAccountDeleted;
+
+  /// No description provided for @auditAccountRights.
+  ///
+  /// In fr, this message translates to:
+  /// **'Droits modifiés'**
+  String get auditAccountRights;
+
+  /// No description provided for @auditAccountRole.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rôle modifié'**
+  String get auditAccountRole;
+
+  /// No description provided for @auditAccountProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil modifié'**
+  String get auditAccountProfile;
+
+  /// No description provided for @auditAccountPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo retirée'**
+  String get auditAccountPhoto;
+
+  /// No description provided for @auditAccountRecovered.
+  ///
+  /// In fr, this message translates to:
+  /// **'Admin récupéré'**
+  String get auditAccountRecovered;
+
+  /// No description provided for @auditAccountStatus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statut du compte modifié'**
+  String get auditAccountStatus;
+
+  /// No description provided for @auditSettingsChanged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réglages modifiés'**
+  String get auditSettingsChanged;
+
+  /// No description provided for @auditDeviceEnrolled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareil activé'**
+  String get auditDeviceEnrolled;
+
+  /// No description provided for @auditDeviceRenamed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareil renommé'**
+  String get auditDeviceRenamed;
+
+  /// No description provided for @auditDeviceRevoked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareil révoqué'**
+  String get auditDeviceRevoked;
+
+  /// No description provided for @auditBackupAccountsExport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes exportés'**
+  String get auditBackupAccountsExport;
+
+  /// No description provided for @auditBackupAccountsRestore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comptes restaurés'**
+  String get auditBackupAccountsRestore;
+
+  /// No description provided for @auditBackupDataExport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Données exportées'**
+  String get auditBackupDataExport;
+
+  /// No description provided for @auditBackupDataRestore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Données restaurées'**
+  String get auditBackupDataRestore;
+
+  /// No description provided for @auditBackupNightly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde de nuit'**
+  String get auditBackupNightly;
+
+  /// No description provided for @auditSupportOpened.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès du support ouvert'**
+  String get auditSupportOpened;
+
+  /// No description provided for @auditSupportClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès du support fermé'**
+  String get auditSupportClosed;
+
+  /// No description provided for @auditSupportStarted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Session du support commencée'**
+  String get auditSupportStarted;
+
+  /// No description provided for @auditSupportEnded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Session du support terminée'**
+  String get auditSupportEnded;
+
+  /// No description provided for @auditReset.
+  ///
+  /// In fr, this message translates to:
+  /// **'Base réinitialisée'**
+  String get auditReset;
+
+  /// No description provided for @auditOwner.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte propriétaire'**
+  String get auditOwner;
+
+  /// No description provided for @devicesSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareils'**
+  String get devicesSection;
+
+  /// No description provided for @devicesHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les appareils activés avec une clé. Révoquer déconnecte aussitôt.'**
+  String get devicesHint;
+
+  /// No description provided for @noDevice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun appareil activé.'**
+  String get noDevice;
+
+  /// No description provided for @showRevoked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les révoqués'**
+  String get showRevoked;
+
+  /// No description provided for @lastSeen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vu le {date}'**
+  String lastSeen(String date);
+
+  /// No description provided for @neverSeen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jamais vu'**
+  String get neverSeen;
+
+  /// No description provided for @enrolledOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activé le {date}'**
+  String enrolledOn(String date);
+
+  /// No description provided for @signedInNames.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connecté : {names}'**
+  String signedInNames(String names);
+
+  /// No description provided for @revokedOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Révoqué le {date} par {name}'**
+  String revokedOn(String date, String name);
+
+  /// No description provided for @renameAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer'**
+  String get renameAction;
+
+  /// No description provided for @revokeAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Révoquer'**
+  String get revokeAction;
+
+  /// No description provided for @revokeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Révoquer l\'appareil ?'**
+  String get revokeTitle;
+
+  /// No description provided for @revokeMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » sera déconnecté et devra être activé à nouveau avec une clé.'**
+  String revokeMessage(String name);
+
+  /// No description provided for @deviceNameTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de l\'appareil'**
+  String get deviceNameTitle;
+
+  /// No description provided for @cropHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Faites glisser la photo pour la cadrer, pincez ou utilisez la molette pour zoomer.'**
+  String get cropHint;
+
+  /// No description provided for @categoriesLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégories'**
+  String get categoriesLabel;
+
+  /// No description provided for @lastSignIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière connexion sur cet appareil'**
+  String get lastSignIn;
+
+  /// No description provided for @forgetAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oublier'**
+  String get forgetAction;
+
+  /// No description provided for @todayShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Auj.'**
+  String get todayShort;
+
+  /// No description provided for @yesterdayShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hier'**
+  String get yesterdayShort;
 }
 
 class _AppLocalizationsDelegate

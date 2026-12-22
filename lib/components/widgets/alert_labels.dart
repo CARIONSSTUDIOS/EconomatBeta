@@ -1,4 +1,5 @@
 import 'package:economat/api/models/dashboard_models.dart';
+import 'package:economat/api/models/settings_models.dart';
 import 'package:economat/api/restaurant.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
@@ -66,3 +67,23 @@ Color alertPriorityColor(AlertPriority priority) => switch (priority) {
 /// Web formatDate(): "27 oct. 2026" / "Oct 27, 2026".
 String formatDay(BuildContext context, DateTime date) =>
     DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(date);
+/// "28 oct., 11:30".
+String formatDayTime(BuildContext context, DateTime time) {
+  final locale = Localizations.localeOf(context).toString();
+  return '${DateFormat.MMMd(locale).format(time)}, ${DateFormat.Hm(locale).format(time)}';
+}
+
+/// The history's five types.
+String movementTypeLabel(AppLocalizations t, String type) => switch (type) {
+  'entry' => t.typeEntry,
+  'kitchen_exit' => t.typeExit,
+  'loss' => t.typeLoss,
+  'deletion' => t.typeDeletion,
+  'correction' => t.typeCorrection,
+  _ => type,
+};
+
+/// Web getCategoryRuleLabel(): FEFO strict / J+N / Standard.
+String categoryRuleLabel(AppLocalizations t, CategoryRules category) => category.mode == 'fefo'
+    ? t.modeFefoStrict
+    : (category.autoExpirationDays ?? 0) > 0 ? t.ruleAutoExpiry(category.autoExpirationDays!) : t.categoryModeStandard;

@@ -1,5 +1,7 @@
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_service.dart';
+import 'package:economat/api/app_nav.dart';
+import 'package:economat/api/session.dart';
 import 'package:economat/api/models/dashboard_models.dart';
 import 'package:economat/components/widgets/alert_labels.dart';
 import 'package:economat/components/widgets/side_panel.dart';
@@ -82,6 +84,20 @@ class _AlertsPanelState extends State<_AlertsPanel> {
     }
   }
 
+  /// Closes the panel on the page the alert is about: the price comparison,
+  /// or the product's sheet. It is read once opened.
+  void _open(StockAlert alert) {
+    _markRead(alert);
+    Navigator.of(context).pop();
+    openTab(alert.kind == AlertKind.priceChange ? AppTab.inventory : AppTab.stock, articleId: alert.articleId);
+  }
+
+  void _scan(StockAlert alert) {
+    _markRead(alert);
+    Navigator.of(context).pop();
+    openTab(AppTab.scan, lotCode: alert.lotCode);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -105,28 +121,32 @@ class _AlertsPanelState extends State<_AlertsPanel> {
       int count(AlertPriority p) => all.where((a) => a.priority == p).length;
       final filtered = filter == null ? all : all.where((a) => a.priority == filter).toList();
       final unread = all.where((a) => !a.read).length;
-      final next = all.where((a) => a.priority != AlertPriority.suggestion).firstOrNull;
+      final next = all.firstOrNull;
+      // Price suggestions only exist for people who see prices.
+      final prices = sessionController.value?.user.hasAnyPermission(const ['view_prices']) ?? false;
 
       body = ListView(
         padding: SidePanel.bodyPadding,
         children: [
           _PriorityCounters(
-            blocking: count(AlertPriority.blocking),
-            urgent: count(AlertPriority.urgent),
-            attention: count(AlertPriority.attention),
+            cells: [
+              (AlertPriority.blocking, count(AlertPriority.blocking), t.countBlocking),
+              (AlertPriority.urgent, count(AlertPriority.urgent), t.countUrgent),
+              (AlertPriority.attention, count(AlertPriority.attention), t.kpiToWatch),
+              if (prices) (AlertPriority.suggestion, count(AlertPriority.suggestion), t.countSuggestions),
+            ],
             selected: filter,
             onSelected: (v) => setState(() => filter = v),
           ),
           if (next != null) ...[
             const SizedBox(height: 20),
-            _NextActionCard(alert: next, unit: units[next.articleId] ?? ''),
+            _NextActionCard(alert: next, unit: units[next.articleId] ?? '', onTap: () => _open(next)),
           ],
           const SizedBox(height: 20),
           _FilterTabs(
-            // Price suggestions only exist for people who see prices.
             priorities: [
               for (final p in AlertPriority.values)
-                if (p != AlertPriority.suggestion || count(p) > 0) p,
+                if (p != AlertPriority.suggestion || prices) p,
             ],
             selected: filter,
             shownCount: filtered.length,
@@ -158,7 +178,8 @@ class _AlertsPanelState extends State<_AlertsPanel> {
               _AlertRow(
                 alert: filtered[i],
                 last: i == filtered.length - 1,
-                onTap: filtered[i].read ? null : () => _markRead(filtered[i]),
+                onTap: () => _open(filtered[i]),
+                onScan: filtered[i].lotCode == null ? null : () => _scan(filtered[i]),
               ),
         ],
       );
@@ -168,36 +189,37 @@ class _AlertsPanelState extends State<_AlertsPanel> {
   }
 }
 
-/// The 3 counters double as filters (tap again to clear), like the web.
+/// The counters double as filters (tap again to clear), like the web: four
+/// across, two on a narrow panel.
 class _PriorityCounters extends StatelessWidget {
-  const _PriorityCounters({
-    required this.blocking, required this.urgent, required this.attention,
-    required this.selected, required this.onSelected,
-  });
-  final int blocking;
-  final int urgent;
-  final int attention;
+  const _PriorityCounters({required this.cells, required this.selected, required this.onSelected});
+  final List<(AlertPriority, int, String)> cells;
   final AlertPriority? selected;
   final ValueChanged<AlertPriority?> onSelected;
 
   @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context)!;
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final columns = constraints.maxWidth >= 480 ? cells.length : 2;
     return Container(
       decoration: BoxDecoration(color: kLine, border: Border.all(color: kLine)),
-      child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _cell(AlertPriority.blocking, blocking, t.tabBlocking)),
-          const SizedBox(width: 1),
-          Expanded(child: _cell(AlertPriority.urgent, urgent, t.tabUrgent)),
-          const SizedBox(width: 1),
-          Expanded(child: _cell(AlertPriority.attention, attention, t.kpiToWatch)),
-        ]),
-      ),
+      child: Column(children: [
+        for (var row = 0; row < cells.length; row += columns) ...[
+          if (row > 0) const SizedBox(height: 1),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = row; i < row + columns; i++) ...[
+                if (i > row) const SizedBox(width: 1),
+                Expanded(child: i < cells.length ? _cell(cells[i]) : ColoredBox(color: kSurface)),
+              ],
+            ]),
+          ),
+        ],
+      ]),
     );
-  }
+  });
 
-  Widget _cell(AlertPriority priority, int value, String label) {
+  Widget _cell((AlertPriority, int, String) cell) {
+    final (priority, value, label) = cell;
     final dark = selected == priority;
     final fg = dark ? kOnInk : kInk;
     return InkWell(
@@ -219,16 +241,20 @@ class _PriorityCounters extends StatelessWidget {
 
 /// Web "Prochaine action": the most urgent alert.
 class _NextActionCard extends StatelessWidget {
-  const _NextActionCard({required this.alert, required this.unit});
+  const _NextActionCard({required this.alert, required this.unit, required this.onTap});
   final StockAlert alert;
   final String unit;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final quantity = alert.quantity;
     final muted = TextStyle(fontSize: 12.5, color: kMuted, fontFeatures: const [FontFeature.tabularFigures()]);
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+      width: double.infinity,
       decoration: BoxDecoration(color: kPaper, border: Border.all(color: kLine)),
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -244,6 +270,7 @@ class _NextActionCard extends StatelessWidget {
           if (alert.lotExpiry != null) Text('${t.expiryShort} ${formatDay(context, alert.lotExpiry!)}', style: muted),
         ]),
       ]),
+      ),
     );
   }
 }
@@ -265,7 +292,7 @@ class _FilterTabs extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Wrap(spacing: 16, runSpacing: 4, children: [
-            _tab(t.allTab, selected == null, () => onSelected(null)),
+            _tab(t.allFemale, selected == null, () => onSelected(null)),
             for (final p in priorities)
               _tab(alertPriorityLabel(t, p), selected == p, () => onSelected(p)),
           ]),
@@ -294,12 +321,15 @@ class _FilterTabs extends StatelessWidget {
 }
 
 /// Web row: priority bar, name + priority, "code · type — message", action.
-/// An unread one has a dot and bold name; tapping it marks it read.
+/// An unread one has a dot and bold name; opening it marks it read.
 class _AlertRow extends StatelessWidget {
-  const _AlertRow({required this.alert, required this.last, required this.onTap});
+  const _AlertRow({required this.alert, required this.last, required this.onTap, required this.onScan});
   final StockAlert alert;
   final bool last;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
+
+  /// null without a lot.
+  final VoidCallback? onScan;
 
   @override
   Widget build(BuildContext context) {
@@ -343,6 +373,10 @@ class _AlertRow extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Text(alertActionLabel(t, alert.kind).toUpperCase(), style: small),
+          if (onScan != null) ...[
+            const SizedBox(width: 8),
+            SquareIconButton(icon: Icons.center_focus_weak, size: 36, iconSize: 15, tooltip: t.scanLotAction, onTap: onScan),
+          ],
         ]),
       ),
     );

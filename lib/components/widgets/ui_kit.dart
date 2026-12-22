@@ -198,7 +198,7 @@ class AppBottomNav extends StatelessWidget {
       ]);
     } else if (compact) {
       row = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(children: [for (final c in cells) Expanded(child: c)]),
       );
     } else {
@@ -245,10 +245,10 @@ class AppSideNav extends StatelessWidget {
       // Centered, and scrolls instead of overflowing if the room left is too
       // small. Stretch: each item takes the rail's full width, so the tick
       // sits on the rail's edge instead of against the first letter.
-      child: Center(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: LayoutBuilder(builder: (context, constraints) => Center(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < items.length; i++)
           SizedBox(
-            height: 64,
+            height: (constraints.maxHeight / items.length).clamp(48.0, 64.0),
             child: _NavItem(
               icon: items[i].icon,
               label: items[i].label,
@@ -257,7 +257,7 @@ class AppSideNav extends StatelessWidget {
               onTap: () => onSelected(i),
             ),
           ),
-      ]))),
+      ])))),
     );
   }
 }
@@ -310,12 +310,17 @@ class _NavItemState extends State<_NavItem> {
           Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(widget.icon, size: 19, color: color),
             const SizedBox(height: 5),
-            Text(
-              widget.label.toUpperCase(),
-              maxLines: compact ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 9, fontWeight: FontWeight.w500, letterSpacing: compact ? 1 : 1.8, height: 1.2, color: color),
+            // One line, shrunk if a long word doesn't fit (web: 8px on phones).
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  widget.label.toUpperCase(),
+                  maxLines: 1,
+                  style: TextStyle(fontSize: compact ? 8.4 : 9, fontWeight: FontWeight.w500, letterSpacing: compact ? 0.45 : 1.8, height: 1.2, color: color),
+                ),
+              ),
             ),
           ]),
           switch (widget.tick) {

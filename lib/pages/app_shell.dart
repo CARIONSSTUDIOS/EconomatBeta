@@ -1,5 +1,6 @@
 import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_service.dart';
+import 'package:economat/api/app_nav.dart';
 import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/dashboard_models.dart';
 import 'package:economat/api/restaurant.dart';
@@ -12,6 +13,11 @@ import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/pages/accounts_panel.dart';
 import 'package:economat/pages/alerts_panel.dart';
 import 'package:economat/pages/dashboard_page.dart';
+import 'package:economat/pages/delivery_page.dart';
+import 'package:economat/pages/history_page.dart';
+import 'package:economat/pages/inventory_page.dart';
+import 'package:economat/pages/scan_page.dart';
+import 'package:economat/pages/stock_page.dart';
 import 'package:economat/pages/profile_panel.dart';
 import 'package:economat/components/widgets/user_avatar.dart';
 import 'package:economat/pages/settings_panel.dart';
@@ -27,7 +33,8 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int index = 0;
+  /// Pages are built at their first visit, then kept.
+  final _visited = <AppTab>{};
 
   /// Panel currently open: its top-bar button is drawn filled (web `.is-active`).
   _Panel? openPanel;
@@ -37,12 +44,16 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     // The user object changes in place (photo, permissions): redraw the top bar.
     sessionController.addListener(_onSessionUpdated);
+    activeTab.addListener(_onSessionUpdated);
     _refreshAccountsBadge();
   }
 
   @override
   void dispose() {
     sessionController.removeListener(_onSessionUpdated);
+    activeTab.removeListener(_onSessionUpdated);
+    // Signed out: the next account starts on the dashboard.
+    WidgetsBinding.instance.addPostFrameCallback((_) => resetNavigation());
     super.dispose();
   }
 
@@ -92,19 +103,28 @@ class _AppShellState extends State<AppShell> {
   void _toggleLocale() =>
       localeNotifier.value = localeNotifier.value.languageCode == 'fr' ? const Locale('en') : const Locale('fr');
 
-  void _select(int i) => setState(() => index = i);
-
-  /// Web parity: the Delivery tab needs validate_deliveries.
-  List<({IconData icon, String label, Widget page})> _tabs(BuildContext context) {
+  /// Each tab only with the right its routes need (kovo).
+  List<({AppTab tab, IconData icon, String label, Widget page})> _tabs(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final canDeliver = sessionController.value?.user.hasAnyPermission(const ['validate_deliveries']) ?? false;
+    final user = sessionController.value?.user;
+    bool can(String right) => user?.hasAnyPermission([right]) ?? false;
     return [
-      (icon: Icons.grid_view_outlined, label: t.navDashboard, page: const DashboardPage()),
-      if (canDeliver)
-        (icon: Icons.local_shipping_outlined, label: t.navDelivery, page: const Center(child: Text('Livraison - to build'))),
-      (icon: Icons.inventory_2_outlined, label: t.navStock, page: const Center(child: Text('Stock - to build'))),
-      (icon: Icons.camera_alt_outlined, label: t.navScan, page: const Center(child: Text('Scan - to build'))),
+      (tab: AppTab.dashboard, icon: Icons.grid_view_outlined, label: t.navDashboard, page: const DashboardPage()),
+      if (can('validate_deliveries'))
+        (tab: AppTab.delivery, icon: Icons.local_shipping_outlined, label: t.navDelivery, page: const DeliveryPage()),
+      (tab: AppTab.stock, icon: Icons.inventory_2_outlined, label: t.navStock, page: const StockPage()),
+      if (can('view_prices'))
+        (tab: AppTab.inventory, icon: Icons.assignment_outlined, label: t.navInventory, page: const InventoryPage()),
+      if (can('view_history'))
+        (tab: AppTab.history, icon: Icons.receipt_long_outlined, label: t.navHistory, page: const HistoryPage()),
+      (tab: AppTab.scan, icon: Icons.camera_alt_outlined, label: t.navScan, page: const ScanPage()),
     ];
+  }
+
+  /// The selected position; the dashboard when the tab's right was removed.
+  static int _indexOf(List<({AppTab tab, IconData icon, String label, Widget page})> tabs) {
+    final index = tabs.indexWhere((tab) => tab.tab == activeTab.value);
+    return index < 0 ? 0 : index;
   }
 
   @override
@@ -117,8 +137,8 @@ class _AppShellState extends State<AppShell> {
     final tabs = _tabs(context);
     final rail = AppSideNav(
       items: [for (final tab in tabs) (icon: tab.icon, label: tab.label)],
-      selected: index.clamp(0, tabs.length - 1),
-      onSelected: _select,
+      selected: _indexOf(tabs),
+      onSelected: (i) => activeTab.value = tabs[i].tab,
       column: column,
     );
     final content = Expanded(
@@ -135,7 +155,9 @@ class _AppShellState extends State<AppShell> {
     // Web parity: Settings needs manage_categories or edit_thresholds (admins always pass).
     final canSettings = user?.hasAnyPermission(const ['manage_categories', 'edit_thresholds']) ?? false;
     final tabs = _tabs(context);
-    final current = index.clamp(0, tabs.length - 1);
+    final current = _indexOf(tabs);
+    void select(int i) => activeTab.value = tabs[i].tab;
+    _visited.add(tabs[current].tab);
     final navItems = [for (final tab in tabs) (icon: tab.icon, label: tab.label)];
 
     final size = MediaQuery.sizeOf(context);
@@ -161,7 +183,10 @@ class _AppShellState extends State<AppShell> {
       top: false,
       bottom: false,
       left: !railInBody,
-      child: IndexedStack(index: current, children: [for (final tab in tabs) tab.page]),
+      child: IndexedStack(index: current, children: [
+        for (final tab in tabs)
+          KeyedSubtree(key: ValueKey(tab.tab), child: _visited.contains(tab.tab) ? tab.page : const SizedBox()),
+      ]),
     );
 
     return Scaffold(
@@ -187,16 +212,21 @@ class _AppShellState extends State<AppShell> {
                       constraints: BoxConstraints(maxWidth: hinge != null ? hinge.left - padding.left - sidePadding - 12 : double.infinity),
                       child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                         Flexible(
-                          child: Text(
-                            (brand?.name ?? '').toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: compact ? 14.5 : 16.8,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: compact ? 2.9 : 5.7,
-                            ),
-                          ),
+                          child: LayoutBuilder(builder: (context, room) {
+                            // Very narrow (iPhone Duo beside its camera column): tighter letters.
+                            final tight = compact && room.maxWidth < 140;
+                            return Text(
+                              (brand?.name ?? '').toUpperCase(),
+                              // Web: a long name takes two lines on a phone.
+                              maxLines: compact && !landscape ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: compact ? (tight ? 13 : 14.5) : 16.8,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: compact ? (tight ? 1.4 : 2.9) : 5.7,
+                              ),
+                            );
+                          }),
                         ),
                         if (showNames) ...[
                           const SizedBox(width: 8),
@@ -268,13 +298,13 @@ class _AppShellState extends State<AppShell> {
       ),
       body: railInBody
           ? Row(children: [
-        AppSideNav(items: navItems, selected: current, onSelected: _select),
+        AppSideNav(items: navItems, selected: current, onSelected: select),
         Expanded(child: pages),
       ])
           : pages,
       bottomNavigationBar: landscape || column != null
           ? null
-          : AppBottomNav(items: navItems, selected: current, onSelected: _select),
+          : AppBottomNav(items: navItems, selected: current, onSelected: select),
     );
   }
 }
@@ -322,7 +352,7 @@ class _ProfileButtonState extends State<_ProfileButton> {
             border: Border.all(color: active || hovered ? kInk : kLine),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            UserAvatar(userId: user.id, photoEtag: user.photoEtag, initials: initialsOf(user.name), size: 28),
+            UserAvatar(userId: user.id, photoEtag: user.photoEtag, size: 28),
             if (widget.showName) ...[
               const SizedBox(width: 10),
               ConstrainedBox(

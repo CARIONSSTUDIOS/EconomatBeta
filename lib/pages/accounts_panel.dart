@@ -5,6 +5,7 @@ import 'package:economat/api/api_service.dart';
 import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/permission_labels.dart';
 import 'package:economat/api/session.dart';
+import 'package:economat/components/widgets/dialogs.dart';
 import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
 import 'package:economat/components/widgets/side_panel.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
@@ -17,34 +18,6 @@ import 'package:intl/intl.dart';
 /// Web: UsersPanel uses the wide panel.
 Future<void> showAccountsPanel(BuildContext context) =>
     showSidePanel(context, label: 'Accounts', wide: true, builder: (_) => const _AccountsPanel());
-
-Future<bool> _confirmDialog(
-    BuildContext context, {
-      required String title,
-      required String message,
-      required String confirmLabel,
-      bool danger = true,
-    }
-    ) async {
-  final t = AppLocalizations.of(context)!;
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      shape: const RoundedRectangleBorder(),
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(style: ghostButtonStyle(), onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(t.cancel.toUpperCase())),
-        OutlinedButton(
-          style: danger ? hoverFillStyle(borderColor: kDanger, textColor: kDanger, hoverColor: kDanger) : hoverFillStyle(),
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(confirmLabel.toUpperCase()),
-        ),
-      ],
-    ),
-  );
-  return result ?? false;
-}
 
 class _AccountsPanel extends StatefulWidget {
   const _AccountsPanel();
@@ -269,7 +242,7 @@ class _AccountRowState extends State<_AccountRow> {
   Future<void> _confirmIdentity() async {
     final t = AppLocalizations.of(context)!;
     final u = widget.user;
-    final confirmed = await _confirmDialog(
+    final confirmed = await confirmDialog(
       context,
       title: t.confirmIdentityTitle,
       message: u.role == 'admin' ? t.confirmIdentityAdminMessage(u.name) : t.confirmIdentityMessage(u.name),
@@ -284,7 +257,7 @@ class _AccountRowState extends State<_AccountRow> {
   /// again.
   Future<void> _refuseRestored() async {
     final t = AppLocalizations.of(context)!;
-    final confirmed = await _confirmDialog(context, title: t.refuseRestoredTitle, message: t.refuseRestoredMessage(widget.user.name), confirmLabel: t.refuseLabel);
+    final confirmed = await confirmDialog(context, title: t.refuseRestoredTitle, message: t.refuseRestoredMessage(widget.user.name), confirmLabel: t.refuseLabel);
     if (!confirmed) return;
     await _setStatus('to_restore');
   }
@@ -294,7 +267,7 @@ class _AccountRowState extends State<_AccountRow> {
   /// then you confirm it here.
   Future<void> _askNewPassword() async {
     final t = AppLocalizations.of(context)!;
-    final confirmed = await _confirmDialog(context, title: t.askNewPasswordTitle, message: t.askNewPasswordMessage(widget.user.name), confirmLabel: t.askNewPasswordLabel);
+    final confirmed = await confirmDialog(context, title: t.askNewPasswordTitle, message: t.askNewPasswordMessage(widget.user.name), confirmLabel: t.askNewPasswordLabel);
     if (!confirmed) return;
     await _setStatus('to_restore');
   }
@@ -303,14 +276,14 @@ class _AccountRowState extends State<_AccountRow> {
   /// "Account refused" at login instead of being able to apply again.
   Future<void> _refuse() async {
     final t = AppLocalizations.of(context)!;
-    final confirmed = await _confirmDialog(context, title: t.refuseAccountTitle, message: t.refuseAccountMessage(widget.user.name), confirmLabel: t.refuseLabel);
+    final confirmed = await confirmDialog(context, title: t.refuseAccountTitle, message: t.refuseAccountMessage(widget.user.name), confirmLabel: t.refuseLabel);
     if (!confirmed) return;
     await _setStatus('rejected');
   }
 
   Future<void> _deleteWithConfirm() async {
     final t = AppLocalizations.of(context)!;
-    final confirmed = await _confirmDialog(context, title: t.deleteAccountTitle, message: t.deleteAccountMessage(widget.user.name), confirmLabel: t.genericDelete);
+    final confirmed = await confirmDialog(context, title: t.deleteAccountTitle, message: t.deleteAccountMessage(widget.user.name), confirmLabel: t.genericDelete);
     if (!confirmed) return;
     await _delete();
   }
@@ -365,7 +338,7 @@ class _AccountRowState extends State<_AccountRow> {
           // phone: they go under it.
           final chipBelow = (isToRestore || isRestored) && constraints.maxWidth < 420;
           return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            UserAvatar(userId: u.id, photoEtag: u.photoEtag, initials: initialsOf(u.name), size: 40),
+            UserAvatar(userId: u.id, photoEtag: u.photoEtag, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -390,7 +363,8 @@ class _AccountRowState extends State<_AccountRow> {
           Text(t.waitingForPasswordNote, style: TextStyle(fontSize: 11.8, color: kMuted, height: 1.5)),
         ],
         const SizedBox(height: 12),
-        Wrap(
+        SizedBox(width: double.infinity, child: Wrap(
+          // Web: the role on the left, the actions on the right.
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 12,
@@ -432,7 +406,7 @@ class _AccountRowState extends State<_AccountRow> {
                 ),
             ]),
           ],
-        ),
+        )),
         if (rowError != null) ...[
           const SizedBox(height: 8),
           Text(t.apiError(rowError!), style: TextStyle(fontSize: 12, color: kDanger)),

@@ -1,4 +1,5 @@
 import 'package:economat/api/restaurant.dart';
+import 'package:economat/components/labels/label_format.dart';
 
 /// A category and the stock rules its products share (GET/PATCH /api/categories/).
 class CategoryRules {
@@ -116,6 +117,8 @@ class RestaurantSettings {
     required this.language,
     required this.lotCodePrefix,
     required this.historyRetentionDays,
+    this.labelFormat = const LabelFormat(),
+    this.support = const SupportAccess(),
   });
 
   final String name;
@@ -124,6 +127,8 @@ class RestaurantSettings {
   final String language; // 'fr' | 'en'
   final String lotCodePrefix;
   final int historyRetentionDays;
+  final LabelFormat labelFormat;
+  final SupportAccess support;
 
   factory RestaurantSettings.fromJson(Map<String, dynamic> j) => RestaurantSettings(
     name: j['name']?.toString() ?? '',
@@ -132,5 +137,73 @@ class RestaurantSettings {
     language: j['language']?.toString() ?? 'fr',
     lotCodePrefix: j['lot_code_prefix']?.toString() ?? '',
     historyRetentionDays: (j['history_retention_days'] as num?)?.toInt() ?? 365,
+    labelFormat: LabelFormat.fromJson(j['label_format']),
+    support: SupportAccess.fromJson(j['support_access']),
+  );
+}
+/// The restaurant letting the Kovo team see its data (48 hours at a time).
+class SupportAccess {
+  const SupportAccess({this.open = false, this.until, this.reason = ''});
+  final bool open;
+  final DateTime? until;
+  final String reason;
+
+  factory SupportAccess.fromJson(Object? json) => json is! Map
+      ? const SupportAccess()
+      : SupportAccess(
+          open: json['open'] == true,
+          until: DateTime.tryParse(json['until']?.toString() ?? '')?.toLocal(),
+          reason: json['reason']?.toString() ?? '',
+        );
+}
+
+/// One line of the audit log (GET /api/system/audit/, admins).
+class AuditEntry {
+  const AuditEntry({required this.id, required this.at, required this.actor, required this.action, required this.target});
+  final int id;
+  final DateTime at;
+  final String actor;
+
+  /// 'account.created', 'device.revoked'...
+  final String action;
+  final String target;
+
+  factory AuditEntry.fromJson(Map<String, dynamic> j) => AuditEntry(
+    id: j['id'] as int,
+    at: DateTime.parse(j['at'] as String).toLocal(),
+    actor: (j['actor'] as Map?)?['name']?.toString() ?? '',
+    action: j['action']?.toString() ?? '',
+    target: (j['target'] as Map?)?['label']?.toString() ?? '',
+  );
+}
+
+/// An activated device (GET /api/devices/, admins).
+class Device {
+  const Device({
+    required this.id, required this.name, required this.platform, required this.appVersion,
+    this.enrolledAt, this.lastSeenAt, this.revokedAt, this.revokedBy = '', this.signedIn = const [],
+  });
+  final String id;
+  final String name;
+  final String platform;
+  final String appVersion;
+  final DateTime? enrolledAt;
+  final DateTime? lastSeenAt;
+  final DateTime? revokedAt;
+  final String revokedBy;
+  final List<String> signedIn;
+
+  static DateTime? _time(Object? v) => DateTime.tryParse(v?.toString() ?? '')?.toLocal();
+
+  factory Device.fromJson(Map<String, dynamic> j) => Device(
+    id: j['id'].toString(),
+    name: j['name']?.toString() ?? '',
+    platform: j['platform']?.toString() ?? '',
+    appVersion: j['app_version']?.toString() ?? '',
+    enrolledAt: _time(j['enrolled_at']),
+    lastSeenAt: _time(j['last_seen_at']),
+    revokedAt: _time(j['revoked_at']),
+    revokedBy: j['revoked_by']?.toString() ?? '',
+    signedIn: [for (final u in j['signed_in'] as List? ?? const []) (u as Map)['name']?.toString() ?? ''],
   );
 }

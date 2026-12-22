@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
 import 'package:economat/api/api_service.dart';
+import 'package:economat/api/app_nav.dart';
 import 'package:economat/api/models/account_models.dart';
 import 'package:economat/api/models/dashboard_models.dart';
 import 'package:economat/api/models/settings_models.dart';
@@ -9,11 +10,13 @@ import 'package:economat/api/restaurant.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/components/widgets/alert_labels.dart';
+import 'package:economat/components/widgets/page_header.dart';
 import 'package:economat/components/widgets/stat_strip.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage ({super.key});
@@ -207,14 +210,14 @@ class _DashboardPageState extends State<DashboardPage> {
     // One scrollable column of sections; [width] = the space it gets (the
     // breakpoints below are the web's, measured on that width).
     Widget column(double width, List<Widget> Function(double width) sections) {
-      // Web .app-shell: centered, max 1320 px, side padding clamp(1rem, 4vw, 3rem).
-      final side = (width * 0.04).clamp(16.0, 48.0);
+      // Web .app-shell: same margins as the other pages.
+      final side = pageSidePadding(width);
       return SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(side, 28, side, 40),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1224),
+            constraints: const BoxConstraints(maxWidth: kPageMaxWidth - 128),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: sections(width)),
           ),
         ),
@@ -433,7 +436,9 @@ class _OperationalPriorityCard extends StatelessWidget {
     final fill = (article.quantity / threshold).clamp(0.06, 1.0).toDouble();
     final large = MediaQuery.sizeOf(context).width >= 640; // web sm:p-9 sm:text-4xl
 
-    return Container(
+    return InkWell(
+      onTap: () => openTab(AppTab.stock, articleId: article.id),
+      child: Container(
       decoration: BoxDecoration(border: Border.all(color: kLine), color: kPaper),
       padding: EdgeInsets.all(large ? 36 : 28),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -463,6 +468,7 @@ class _OperationalPriorityCard extends StatelessWidget {
         const SizedBox(height: 16),
         LinearProgressIndicator(value: fill, minHeight: 3, backgroundColor: kLine, color: kInk),
       ]),
+      ),
     );
   }
 }
@@ -513,7 +519,9 @@ class _WatchRow extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     final code = alert.lotCode;
     final type = alertTypeLabel(t, alert.kind);
-    return Container(
+    return InkWell(
+      onTap: () => openTab(alert.kind == AlertKind.priceChange ? AppTab.inventory : AppTab.stock, articleId: alert.articleId),
+      child: Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: kLine))),
       child: Row(children: [
@@ -529,7 +537,15 @@ class _WatchRow extends StatelessWidget {
         ),
         const SizedBox(width: 16),
         AppChip(alertPriorityLabel(t, alert.priority)),
+        if (code != null) ...[
+          const SizedBox(width: 8),
+          SquareIconButton(
+            icon: Icons.center_focus_weak, size: 36, iconSize: 15, tooltip: t.scanLotAction,
+            onTap: () => openTab(AppTab.scan, lotCode: code),
+          ),
+        ],
       ]),
+      ),
     );
   }
 }
@@ -547,7 +563,18 @@ class _RecentActivityCard extends StatelessWidget {
     _ => type,
   };
 
-  static String _time(DateTime time) => '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  static String _time(BuildContext context, DateTime time) {
+    final t = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(time.year, time.month, time.day);
+    final label = day == today
+        ? t.todayShort
+        : day == DateTime(today.year, today.month, today.day - 1)
+            ? t.yesterdayShort
+            : DateFormat.E(t.localeName).format(time);
+    return '$label · ${DateFormat.Hm(t.localeName).format(time)}'.toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -575,7 +602,7 @@ class _RecentActivityCard extends StatelessWidget {
                 ]),
               ),
               const SizedBox(width: 16),
-              Text(_time(items[i].time), style: TextStyle(fontSize: 10.2, letterSpacing: 1.4, color: kFaint)),
+              Text(_time(context, items[i].time), style: TextStyle(fontSize: 10.2, letterSpacing: 1.4, color: kFaint)),
             ]),
           ),
     ]);

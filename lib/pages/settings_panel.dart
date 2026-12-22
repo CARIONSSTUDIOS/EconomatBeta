@@ -13,6 +13,9 @@ import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
 import 'package:economat/components/widgets/side_panel.dart';
 import 'package:economat/components/widgets/stat_strip.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
+import 'package:economat/pages/settings/admin_sections.dart';
+import 'package:economat/pages/settings/label_format_section.dart';
+import 'package:economat/pages/settings/locations_section.dart';
 import 'package:economat/l10n/app_localizations.dart';
 import 'package:economat/theme.dart';
 import 'package:file_picker/file_picker.dart';
@@ -119,6 +122,8 @@ class _SettingsPanelState extends State<_SettingsPanel> {
     final canSeeSuppliers = user.hasAnyPermission(const ['validate_deliveries', 'view_prices']);
     final canEditSuppliers = user.hasAnyPermission(const ['validate_deliveries']);
     final canCategories = user.hasAnyPermission(const ['manage_categories', 'edit_thresholds']);
+    final canLocations = user.hasAnyPermission(const ['manage_categories']);
+    final canPlace = user.hasAnyPermission(const ['edit_stock', 'edit_thresholds']);
 
     return SingleChildScrollView(
       padding: SidePanel.bodyPadding,
@@ -137,7 +142,7 @@ class _SettingsPanelState extends State<_SettingsPanel> {
             value: switch (serverReachable) { null => '…', true => t.serverActive, false => t.serverDown },
           ),
           _StatCell(label: t.categoryModeFefo, value: t.categoriesCount(_countMode('fefo'))),
-          _StatCell(label: t.categoryModeStandard, value: t.categoriesCount(_countMode('standard'))),
+          _StatCell(label: t.categoriesLabel, value: '${categories?.length ?? 0}'),
         ]),
 
         if (canSeeSuppliers) ...[
@@ -155,6 +160,23 @@ class _SettingsPanelState extends State<_SettingsPanel> {
           const _Gap(),
           _SectionLabel(t.identitySection),
           _RestaurantSection(key: ValueKey('restaurant-$dataGeneration'), wide: wide),
+        ],
+
+        // Web order: locations, product placement, label format, then reset.
+        if (canLocations || canPlace) ...[
+          const _Gap(),
+          LocationsSection(key: ValueKey('locations-$dataGeneration'), canManage: canLocations, canPlace: canPlace),
+        ],
+
+        if (user.isAdmin) ...[
+          const _Gap(),
+          LabelFormatSection(key: ValueKey('labels-$dataGeneration')),
+          const _Gap(),
+          const DevicesSection(),
+          const _Gap(),
+          const SupportAccessSection(),
+          const _Gap(),
+          const AuditSection(),
           const _Gap(),
           _SectionLabel(t.dangerZone),
           _DangerZone(onWiped: _onDataReplaced),

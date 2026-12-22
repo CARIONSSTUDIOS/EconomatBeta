@@ -2,6 +2,7 @@ import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_client.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
 import 'package:economat/api/api_errors_handling/api_exception.dart';
+import 'package:economat/api/last_email_store.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/components/widgets/adaptive.dart';
 import 'package:economat/components/widgets/auth_widgets.dart';
@@ -73,6 +74,7 @@ class _LoginFormState extends State<LoginForm> {
   bool newPasswordSaved = false;
   Object? error;
   LogoutReason? notice;
+  String? remembered;
 
   @override
   void initState() {
@@ -80,6 +82,21 @@ class _LoginFormState extends State<LoginForm> {
     // Why we landed here (inactivity, expired session): shown once.
     notice = logoutReasonNotifier.value;
     logoutReasonNotifier.value = null;
+    lastEmail().then((email) {
+      if (!mounted || email == null) return;
+      setState(() {
+        remembered = email;
+        if (emailController.text.isEmpty) emailController.text = email;
+      });
+    });
+  }
+
+  void _forget() {
+    forgetEmail();
+    setState(() {
+      remembered = null;
+      emailController.clear();
+    });
   }
 
   @override
@@ -109,6 +126,7 @@ class _LoginFormState extends State<LoginForm> {
         email: emailController.text.trim(),
         password: passwordController.text,
       );
+      rememberEmail(emailController.text.trim());
       sessionController.value = session; // -> main.dart bascule vers AppShell
       // The terms changed since this device accepted them.
       if (!termsAccepted) await ApiClient.onTermsRequired?.call();
@@ -224,7 +242,22 @@ class _LoginFormState extends State<LoginForm> {
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
               hintText: t.enter_mail),
+          onChanged: (_) => setState(() {}),
         ),
+        // Said, not slipped in: on a shared device one sees whose it is.
+        if (remembered != null && emailController.text == remembered)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              Flexible(child: Text(t.lastSignIn, maxLines: 2, style: TextStyle(fontSize: 11.5, color: kMuted))),
+              TextButton.icon(
+                style: ghostButtonStyle(),
+                onPressed: _forget,
+                icon: const Icon(Icons.close, size: 11),
+                label: Text(t.forgetAction),
+              ),
+            ]),
+          ),
         const SizedBox(height: 20),
         FieldLabel(t.password),
         PasswordField(

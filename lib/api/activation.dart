@@ -17,8 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const _length = 20;
 
-///
-///
+/// The key's 20 characters, or what is wrong with what was typed: `length`,
+/// `character` or `check` (the last one is the Luhn mod 32 check character).
 ({String? chars, String? problem}) readActivationKey(String text) {
   var chars = text.toUpperCase().replaceAll(RegExp(r'[\s\-_]'), '');
   // A key never contains an O, so a leading KOVO can only be the prefix.
@@ -40,7 +40,7 @@ typedef DeviceActivation = ({String credential, String name});
 
 const _storageKey = 'device_activation';
 
-// This device's activation for the server the app talks to, or null.
+/// This device's activation for the server the app talks to, or null.
 Future<DeviceActivation?> loadDeviceActivation() async {
   try {
     final saved = (await SharedPreferences.getInstance()).getString(_storageKey);

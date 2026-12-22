@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:economat/api/account_labels.dart';
 import 'package:economat/api/api_errors_handling/api_error_l10n.dart';
@@ -9,6 +8,7 @@ import 'package:economat/api/permission_labels.dart';
 import 'package:economat/api/photo_cache.dart';
 import 'package:economat/api/session.dart';
 import 'package:economat/components/widgets/auth_widgets.dart' show FieldLabel;
+import 'package:economat/components/widgets/photo_cropper.dart';
 import 'package:economat/components/widgets/side_panel.dart';
 import 'package:economat/components/widgets/stat_strip.dart';
 import 'package:economat/components/widgets/ui_kit.dart';
@@ -19,6 +19,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+
+export 'package:economat/components/widgets/photo_cropper.dart' show cropSide;
 
 Future<void> showProfilePanel(BuildContext context, {required VoidCallback onLogout}) =>
     showSidePanel(context, label: 'Profile', builder: (_) => _ProfilePanel(onLogout: onLogout));
@@ -33,9 +35,7 @@ class _ProfilePanel extends StatefulWidget {
 class _ProfilePanelState extends State<_ProfilePanel> {
   // --- Photo / cropping ---
   Uint8List? pickedBytes;
-  double zoom = 1.0;
-  double panX = 0.0;
-  double panY = 0.0;
+  Framing framing = _centred;
   bool isSavingPhoto = false;
   bool isDeletingPhoto = false;
   Object? photoError;
@@ -73,9 +73,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
     if (!mounted) return;
     setState(() {
       pickedBytes = bytes;
-      zoom = 1.0;
-      panX = 0.0;
-      panY = 0.0;
+      framing = _centred;
       photoError = null;
     });
   }
@@ -90,7 +88,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
       photoError = null;
     });
     try {
-      final dataUrl = await compute(_cropToDataUrl, _CropJob(bytes, zoom, panX, panY));
+      final dataUrl = await compute(_cropToDataUrl, _CropJob(bytes, framing.zoom, framing.panX, framing.panY));
       if (dataUrl == null) throw const ApiException(ApiError.unknown);
       final etag = await ApiService.uploadPhoto(dataUrl);
       final userId = sessionController.value?.user.id;
@@ -178,7 +176,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        UserAvatar(userId: user.id, photoEtag: user.photoEtag, initials: initialsOf(user.name), size: 64),
+        UserAvatar(userId: user.id, photoEtag: user.photoEtag, size: 64),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -197,7 +195,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
             style: hoverFillStyle(),
             onPressed: isSavingPhoto ? null : _pickPhoto,
             icon: const Icon(Icons.image_outlined, size: 14),
-            label: Text(t.changePhoto.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis),
+            label: _Fitted(t.changePhoto.toUpperCase()),
           ),
         ),
         const SizedBox(width: 8),
@@ -208,7 +206,7 @@ class _ProfilePanelState extends State<_ProfilePanel> {
             icon: isDeletingPhoto
                 ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kInk))
                 : const Icon(Icons.delete_outline, size: 14),
-            label: Text(t.deletePhoto.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis),
+            label: _Fitted(t.deletePhoto.toUpperCase()),
           ),
         ),
       ]),
@@ -220,13 +218,9 @@ class _ProfilePanelState extends State<_ProfilePanel> {
         const SizedBox(height: 12),
         _CropSection(
           bytes: pickedBytes!,
-          zoom: zoom,
-          panX: panX,
-          panY: panY,
+          framing: framing,
           isSaving: isSavingPhoto,
-          onZoom: (v) => setState(() => zoom = v),
-          onPanX: (v) => setState(() => panX = v),
-          onPanY: (v) => setState(() => panY = v),
+          onChanged: (value) => setState(() => framing = value),
           onCancel: isSavingPhoto ? null : _cancelCrop,
           onValidate: isSavingPhoto ? null : _validateCrop,
         ),
@@ -330,8 +324,21 @@ class _LabelValue extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Text(label.toUpperCase(), style: labelStyle(size: 9.3).copyWith(fontWeight: FontWeight.w400)),
     const SizedBox(height: 4),
-    Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.8)),
+    _Fitted(value, style: const TextStyle(fontSize: 13.8)),
   ]);
+}
+
+/// One line, drawn smaller rather than cut when its box is too narrow.
+class _Fitted extends StatelessWidget {
+  const _Fitted(this.text, {this.style});
+  final String text;
+  final TextStyle? style;
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(text, maxLines: 1, style: style),
+  );
 }
 
 /// Web: bordered items with a check, 2 columns from 640 px.
@@ -365,20 +372,16 @@ class _PermissionsGrid extends StatelessWidget {
   }
 }
 
+/// Web: the frame, a line of help, reset and the zoom, then cancel/validate.
 class _CropSection extends StatelessWidget {
   const _CropSection({
-    required this.bytes, required this.zoom, required this.panX, required this.panY, required this.isSaving,
-    required this.onZoom, required this.onPanX, required this.onPanY, required this.onCancel, required this.onValidate,
+    required this.bytes, required this.framing, required this.isSaving, required this.onChanged,
+    required this.onCancel, required this.onValidate,
   });
-
   final Uint8List bytes;
-  final double zoom;
-  final double panX;
-  final double panY;
+  final Framing framing;
   final bool isSaving;
-  final ValueChanged<double> onZoom;
-  final ValueChanged<double> onPanX;
-  final ValueChanged<double> onPanY;
+  final ValueChanged<Framing> onChanged;
   final VoidCallback? onCancel;
   final VoidCallback? onValidate;
 
@@ -388,80 +391,42 @@ class _CropSection extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(border: Border.all(color: kLine)),
       padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Eyebrow(t.cropPhoto),
         const SizedBox(height: 12),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ClipRect(
-            child: Container(
-              width: 96,
-              height: 96,
-              color: kSurface,
-              // EXACT preview of _cropToDataUrl: `cover` + alignment (panX, panY)
-              // shows the zoom-1 crop, and scaling around that same alignment
-              // point shrinks the window to base/zoom centered like the real crop.
-              child: ClipRect(
-                child: Transform.scale(
-                  scale: zoom,
-                  alignment: Alignment(panX, panY),
-                  child: Image.memory(
-                    bytes,
-                    fit: BoxFit.cover,
-                    alignment: Alignment(panX, panY),
-                    width: 96,
-                    height: 96,
-                    gaplessPlayback: true,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(children: [
-              _sliderRow(context, t.zoomLabel, zoom, 1.0, 3.0, onZoom),
-              _sliderRow(context, t.horizontalLabel, panX, -1.0, 1.0, onPanX),
-              _sliderRow(context, t.verticalLabel, panY, -1.0, 1.0, onPanY),
-            ]),
-          ),
-        ]),
+        Center(child: PhotoFrame(bytes: bytes, framing: framing, onChanged: onChanged)),
+        const SizedBox(height: 16),
+        Text(t.cropHint, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.2, height: 1.5, color: kMuted)),
         const SizedBox(height: 12),
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          // Web: Cancel = ghost button, Validate = primary button.
+        Row(children: [
           TextButton(
             style: ghostButtonStyle(),
-            onPressed: onCancel,
-            child: Text(t.cancel.toUpperCase()),
+            onPressed: () => onChanged(_centred),
+            child: Text(t.resetFilters.toUpperCase()),
           ),
+          const Spacer(),
+          Text('×${framing.zoom.toStringAsFixed(1)}', style: TextStyle(fontSize: 11.5, color: kMuted, fontFeatures: const [FontFeature.tabularFigures()])),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: TextButton(style: ghostButtonStyle(), onPressed: onCancel, child: Text(t.cancel.toUpperCase()))),
           const SizedBox(width: 8),
-          FilledButton(
-            style: solidButtonStyle(),
-            onPressed: onValidate,
-            child: isSaving
-                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kOnInk))
-                : Text(t.validate.toUpperCase()),
+          Expanded(
+            child: FilledButton(
+              style: solidButtonStyle(),
+              onPressed: onValidate,
+              child: isSaving
+                  ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: kOnInk))
+                  : Text(t.validate.toUpperCase()),
+            ),
           ),
         ]),
       ]),
     );
   }
-
-  Widget _sliderRow(BuildContext context, String label, double value, double min, double max, ValueChanged<double> onChanged) {
-    return Row(children: [
-      SizedBox(width: 70, child: Text(label.toUpperCase(), style: TextStyle(fontSize: 9, color: kMuted))),
-      Expanded(
-        child: SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: kInk,
-            thumbColor: kInk,
-            inactiveTrackColor: kLine,
-          ),
-          child: Slider(value: value, min: min, max: max, onChanged: onChanged),
-        ),
-      ),
-    ]);
-  }
 }
+
+const Framing _centred = (zoom: 1, panX: 0, panY: 0);
 
 /// --- Calculating the actual crop ---
 ///
@@ -473,14 +438,12 @@ class _CropJob {
   final double panY;
 }
 
-/// Side of the square cut from an image whose shorter side is [shortSide]: it
-/// shrinks as [zoom] grows, without going under 32 px or over the image.
-int cropSide(int shortSide, double zoom) => (shortSide / zoom).round().clamp(math.min(32, shortSide), shortSide);
-
 /// Must remain a top-level function (contract of compute()).
 String? _cropToDataUrl(_CropJob job) {
-  final decoded = img.decodeImage(job.bytes);
-  if (decoded == null) return null;
+  final file = img.decodeImage(job.bytes);
+  if (file == null) return null;
+  // Framed on the picture as shown: its camera orientation applied.
+  final decoded = img.bakeOrientation(file);
 
   final w = decoded.width;
   final h = decoded.height;

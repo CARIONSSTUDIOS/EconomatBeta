@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Without it, release builds can't reach the server. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Scanning lot and storage labels; the app works without a camera. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="economat"
         android:name="${applicationName}"
